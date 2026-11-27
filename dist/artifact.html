@@ -514,6 +514,7 @@ const ART = (() => {
   ${grad('lilac-puff', ['#e2d2ff', '#b99af0', '#efe6ff', '#a888e6'], 0, 1)}
   <clipPath id="eyeclip"><path d="${EYE_D}"/></clipPath>
   <clipPath id="noarms" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="M-600 -600 H1000 V1600 H-600 Z ${ARM_EX}"/></clipPath>
+  <clipPath id="headclip" clipPathUnits="userSpaceOnUse"><path d="${HEAD_D}"/></clipPath>
   <clipPath id="hairtop" clipPathUnits="userSpaceOnUse"><rect x="-600" y="-600" width="1600" height="712"/></clipPath>
   <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.5"/></filter>
   <pattern id="pat-leo" width="64" height="64" patternUnits="userSpaceOnUse">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</pattern>
@@ -948,10 +949,15 @@ const ART = (() => {
     const hc = hairColors(av.hairColor), hair = HAIR[av.hair] || HAIR.long, model = opts.model || null;
     const photoHair = worn.some(w => !w.item.builtin && w.item.cat === 'hair');
     const layers = [];
-    if (model) layers.push({ z: 10, s: photo(model.item, model.url, 'body') });
-    else {
+    // The face always sits above clothing (z 78): collars and tops stop under the chin.
+    // Only hair (80+), earrings, hair clips, glasses and hats go over it.
+    if (model) {
+      layers.push({ z: 10, s: photo(model.item, model.url, 'body') });
+      layers.push({ z: 78, s: `<g clip-path="url(#headclip)">${photo(model.item, model.url, 'body', true)}</g>` });
+    } else {
       if (!photoHair) layers.push({ z: 0, s: `<g data-cat="hair">${hair.back(hc)}</g>` });
-      layers.push({ z: 10, s: `<g data-cat="body">${body(av)}${head(av, mk)}</g>` });
+      layers.push({ z: 10, s: `<g data-cat="body">${body(av)}</g>` });
+      layers.push({ z: 78, s: `<g data-cat="body">${head(av, mk)}</g>` });
       layers.push({ z: 11, s: `<g data-cat="body">${base(av)}</g>` });
       if (!photoHair) layers.push({ z: 80, s: `<g data-cat="hair">${hair.front(hc)}</g>` });
     }
@@ -2687,7 +2693,7 @@ const Cutout = (() => {
   function renderAll() { renderCats(); renderDrawer(); renderStage(); updateLooksCount(); applyVB(false); }
   function registerSW() {
     try {
-      if ('serviceWorker' in navigator && !window.claude && /^https?:$/.test(location.protocol) && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register('sw.js').catch(() => { });
+      if ('serviceWorker' in navigator && !window.claude && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register('sw.js').catch(() => { });
     } catch (e) { }
   }
   async function boot() {

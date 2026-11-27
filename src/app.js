@@ -1160,7 +1160,7 @@
   function renderAll() { renderCats(); renderDrawer(); renderStage(); updateLooksCount(); applyVB(false); }
   function registerSW() {
     try {
-      if ('serviceWorker' in navigator && !window.claude && /^https?:$/.test(location.protocol) && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register('sw.js').catch(() => { });
+      if ('serviceWorker' in navigator && !window.claude && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register('sw.js').catch(() => { });
     } catch (e) { }
   }
   async function boot() {
