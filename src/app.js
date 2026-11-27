@@ -1171,8 +1171,6 @@
   }
   async function boot() {
     $('#defs').insertAdjacentHTML('afterbegin', `<defs>${ART.DEFS}</defs>`);
-    document.body.style.setProperty('--leo-img', `url("data:image/svg+xml,${encodeURIComponent(ART.leoSVG())}")`);
-    document.body.classList.add('leo');
     renderAll();
     setStatus('loading');
     const mode = await Store.init();

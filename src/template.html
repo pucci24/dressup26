@@ -24,7 +24,7 @@
    category strip and a purple star-panel drawer of clothes. Wide screens put the
    drawer beside the monitor. One committed Y2K look, the same in light and dark. */
 :root{
-  --leo:#e2b06c; --leo-ink:#2d190f;
+  --leo:#f2c48f; --leo-ink:#20131a;
   --bezel:#e8dfc9; --bezel-hi:#fbf6ea; --bezel-lo:#b7a98a; --bezel-ink:#6d5f45;
   --grape:#2b0e47; --violet:#5a1f8f; --violet-2:#6b28a6; --lav:#b98cf2; --tile:#8d55d6;
   --pink:#ff3fa4; --pink-2:#ff8cc6; --butter:#ffe45c; --blue:#4b4ee8;
@@ -40,7 +40,8 @@ html{height:100%;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
 [hidden]{display:none!important}
 body{height:100%;margin:0;font:15px/1.45 var(--f-body);color:var(--ink);background:var(--leo);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0}
-body.leo{background-image:var(--leo-img);background-size:150px 150px}
+body{background-image:url("/*@CHEETAH*/");background-size:360px 360px}
+@media (min-width: 820px){body{background-size:460px 460px}}
 button{font:inherit;color:inherit;cursor:pointer}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid var(--butter);outline-offset:2px}
