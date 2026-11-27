@@ -70,7 +70,7 @@
   let ITEMS = [];
   let LOOKS = [];
   const BUILTIN = new Map(ART.CATALOG.map(i => [i.id, i]));
-  const ui = { cat: 'tops', mk: 'lips', zoom: null, fitting: null, ready: false };
+  const ui = { cat: 'tops', mk: 'lips', btab: 'model', htab: 'style', zoom: null, fitting: null, ready: false };
 
   const stageEl = $('#stage'), screenEl = $('#screen'), drawerIn = $('#drawerInner'), catsEl = $('#cats');
 
@@ -85,7 +85,17 @@
     for (const c of CLOTHING) { if (Array.isArray(S.outfit[c])) S.outfit[c] = S.outfit[c].filter(x => x !== id); else if (S.outfit[c] === id) S.outfit[c] = null; }
     if (S.avatar.model === id) S.avatar.model = 'doll';
   }
-  const photoTile = (i, on, attr = 'data-wear') => `<div class="tile-wrap"><button type="button" class="tile photo${on ? ' on' : ''}" ${attr}="${i.id}" aria-label="${esc(i.name)}" aria-pressed="${on}"><img src="${esc(Store.imageURL(i.id))}" alt="" loading="lazy" draggable="false"></button><button type="button" class="tile-edit" data-edit="${i.id}" aria-label="Edit ${esc(i.name)}">${ICON.pencil}</button></div>`;
+  // One item in the closet strip: a square tile with its name underneath.
+  const cell = (inner, name, extra = '') => `<div class="cell">${inner}${extra}<span class="tname">${esc(name)}</span></div>`;
+  const editBtn = i => `<button type="button" class="tile-edit" data-edit="${i.id}" aria-label="Edit ${esc(i.name)}">${ICON.pencil}</button>`;
+  const photoTile = (i, on, attr = 'data-wear') => cell(`<button type="button" class="tile photo${on ? ' on' : ''}" ${attr}="${i.id}" aria-label="${esc(i.name)}" aria-pressed="${on}"><img src="${esc(Store.imageURL(i.id))}" alt="" loading="lazy" draggable="false"></button>`, i.name, editBtn(i));
+  const iconTile = (attrs, icon, name, on = false, cls = 'add') => cell(`<button type="button" class="tile ${cls}${on ? ' on' : ''}" ${attrs} aria-label="${esc(name)}"${cls === 'none' ? ` aria-pressed="${on}"` : ''}><span class="ic">${icon}</span></button>`, name);
+  const svgTile = (attrs, vb, svg, name, on, cls = '') => cell(`<button type="button" class="tile${cls ? ' ' + cls : ''}${on ? ' on' : ''}" ${attrs} aria-label="${esc(name)}" aria-pressed="${on}"><svg viewBox="${vb}" aria-hidden="true">${svg}</svg></button>`, name);
+  const swatchTile = (key, name, c, v) => { const on = String(S.avatar[key]) === String(v); return cell(`<button type="button" class="tile swatch-tile${on ? ' on' : ''}" data-av="${key}" data-v="${esc(v)}" aria-label="${esc(name)}" aria-pressed="${on}"><span class="swdot" style="--c:${c}"></span></button>`, name); };
+  const groupLabel = t => `<div class="grid-label">${t}</div>`;
+  const note = html => `<p class="grid-note">${html}</p>`;
+  const dhead = (title, right = '') => `<div class="dhead"><span class="px dtitle">${title}</span>${right}</div>`;
+  const subTabs = (key, list, cur, label) => `<div class="seg sm dtabs" role="tablist" aria-label="${esc(label)}">${list.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === cur}" data-${key}="${k}" class="${k === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   function wornList(outfit = S.outfit) {
     const out = [];
     for (const cat of CLOTHING) for (const id of idsWorn(cat, outfit)) {
@@ -252,12 +262,18 @@
   }
 
   /* ---------- drawer ---------- */
+  // Re-render the drawer, keeping the strip's scroll position when the same view is redrawn.
   function renderDrawer() {
-    if (ui.fitting) return renderFitPanel();
-    if (ui.cat === 'makeup') return renderMakeup();
-    if (ui.cat === 'body') return renderBody();
-    if (ui.cat === 'hair') return renderHair();
-    renderCloset(ui.cat);
+    const key = [ui.cat, ui.mk, ui.btab, ui.htab, !!ui.fitting].join('|');
+    const g0 = $('.grid', drawerIn);
+    const keep = g0 && drawerIn.dataset.key === key ? [g0.scrollLeft, g0.scrollTop, drawerIn.scrollTop] : null;
+    if (ui.fitting) renderFitPanel();
+    else if (ui.cat === 'makeup') renderMakeup();
+    else if (ui.cat === 'body') renderBody();
+    else if (ui.cat === 'hair') renderHair();
+    else renderCloset(ui.cat);
+    drawerIn.dataset.key = key;
+    if (keep) { const g = $('.grid', drawerIn); if (g) { g.scrollLeft = keep[0]; g.scrollTop = keep[1]; } drawerIn.scrollTop = keep[2]; }
   }
   const measureG = () => $('#measure');
   function vbFor(item) {
@@ -276,24 +292,19 @@
     const mine = ITEMS.filter(i => i.cat === cat);
     const starter = S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [];
     const worn = new Set(idsWorn(cat));
-    const one = catInfo(cat).one.toLowerCase();
-    let h = `<div class="grid">`;
+    let right = '';
     if (cat === 'tops' || cat === 'shoes') {
       const key = cat === 'tops' ? 'tuck' : 'shoesOver', on = S.outfit[key] ? 1 : 0;
       const labels = cat === 'tops' ? ['Untucked', 'Tucked in'] : ['Under pants', 'Over pants'];
-      h += `<div class="layer-row"><span class="px">LAYER</span><div class="seg sm" role="group" aria-label="${cat === 'tops' ? 'Tuck tops into bottoms' : 'Shoes over or under pants'}">${labels.map((l, i) => `<button type="button" data-layer="${key}" data-v="${i}" class="${on === i ? 'on' : ''}" aria-pressed="${on === i}">${l}</button>`).join('')}</div></div>`;
+      right = `<div class="seg sm" role="group" aria-label="${cat === 'tops' ? 'Tuck tops into bottoms' : 'Shoes over or under pants'}">${labels.map((l, i) => `<button type="button" data-layer="${key}" data-v="${i}" class="${on === i ? 'on' : ''}" aria-pressed="${on === i}">${l}</button>`).join('')}</div>`;
     }
-    h += `<div class="grid-label">MY CLOSET${mine.length ? ' · ' + mine.length : ''}</div>`;
-    h += `<button type="button" class="tile add" data-add="${cat}"><span class="ic">${ICON.plus}</span><span class="cap">ADD PHOTOS</span></button>`;
-    h += `<button type="button" class="tile none${worn.size ? '' : ' on'}" data-none="${cat}" aria-label="Wear no ${esc(one)}"><span class="ic">${ICON.none}</span><span class="cap">NONE</span></button>`;
-    h += mine.map(i => `<div class="tile-wrap"><button type="button" class="tile photo${worn.has(i.id) ? ' on' : ''}" data-wear="${i.id}" aria-label="${esc(i.name)}" aria-pressed="${worn.has(i.id)}"><img src="${esc(Store.imageURL(i.id))}" alt="" loading="lazy" draggable="false"></button><button type="button" class="tile-edit" data-edit="${i.id}" aria-label="Edit ${esc(i.name)}">${ICON.pencil}</button></div>`).join('');
-    if (!mine.length) h += `<p class="grid-note">Add photos of your own ${esc(cat === 'jewelry' ? 'jewelry' : catInfo(cat).label.toLowerCase())} to try them on the doll.</p>`;
-    if (starter.length) {
-      h += `<div class="grid-label">STARTER RACK</div>`;
-      h += starter.map(i => `<button type="button" class="tile${worn.has(i.id) ? ' on' : ''}" data-wear="${i.id}" aria-label="${esc(i.name)}" aria-pressed="${worn.has(i.id)}" title="${esc(i.name)}"><svg viewBox="${vbFor(i)}" aria-hidden="true">${i.svg.replace(/ clip-path="url\(#noarms\)"/g, '')}</svg></button>`).join('');
-    }
-    h += '</div>';
-    drawerIn.innerHTML = h;
+    let h = dhead(`${catInfo(cat).label}<span class="dcount">${mine.length ? ' · ' + mine.length + ' MINE' : ''}</span>`, right) + '<div class="grid">';
+    h += groupLabel('MY CLOSET');
+    h += iconTile(`data-add="${cat}"`, ICON.plus, 'Add photos');
+    h += iconTile(`data-none="${cat}"`, ICON.none, 'None', !worn.size, 'none');
+    h += mine.map(i => photoTile(i, worn.has(i.id))).join('');
+    if (starter.length) h += groupLabel('STARTER') + starter.map(i => svgTile(`data-wear="${i.id}"`, vbFor(i), i.svg.replace(/ clip-path="url\(#noarms\)"/g, ''), i.name, worn.has(i.id))).join('');
+    drawerIn.innerHTML = h + '</div>';
   }
   function mkIcon(t, s) {
     const c = s.color || '#ffc2d8';
@@ -304,18 +315,14 @@
   }
   function renderMakeup() {
     const t = ui.mk, cur = S.makeup[t];
-    let h = `<div class="seg mk-tabs" role="tablist">${MK.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === t}" data-mk="${k}" class="${k === t ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-    if (modelItem()) h += `<p class="grid-note mk-note">Makeup is drawn on the doll's face, so it doesn't show while a photo model is on. Switch back to the drawn doll in BODY to see it.</p>`;
-    h += '<div class="grid">';
-    h += `<button type="button" class="tile none${cur ? '' : ' on'}" data-shade=""><span class="ic">${ICON.none}</span><span class="cap">NONE</span></button>`;
-    h += allShades(t).map(s => {
-      const tile = `<button type="button" class="tile swatch${cur === s.id ? ' on' : ''}" data-shade="${s.id}" aria-pressed="${cur === s.id}">${mkIcon(t, s)}<span class="cap">${esc(s.name)}</span></button>`;
-      return s.builtin ? tile : `<div class="tile-wrap">${tile}<button type="button" class="tile-edit x" data-delshade="${s.id}" aria-label="Delete ${esc(s.name)}">✕</button></div>`;
-    }).join('');
-    h += `<label class="tile add"><input type="color" id="mixColor" value="#ff6fb5" class="vh"><span class="ic">${ICON.palette}</span><span class="cap">MIX A COLOR</span></label>`;
-    h += `<button type="button" class="tile add" data-add="makeup"><span class="ic">${ICON.camera}</span><span class="cap">FROM A PHOTO</span></button>`;
-    h += '</div>';
-    drawerIn.innerHTML = h;
+    let h = dhead('MAKEUP', subTabs('mk', MK, t, 'Makeup type')) + '<div class="grid">';
+    if (modelItem()) h += note('Makeup is drawn on the doll\'s face, so it doesn\'t show on a photo model. Switch to the drawn doll in BODY to see it.');
+    h += iconTile('data-shade=""', ICON.none, 'None', !cur, 'none');
+    h += allShades(t).map(s => cell(`<button type="button" class="tile swatch${cur === s.id ? ' on' : ''}" data-shade="${s.id}" aria-label="${esc(s.name)}" aria-pressed="${cur === s.id}">${mkIcon(t, s)}</button>`, s.name,
+      s.builtin ? '' : `<button type="button" class="tile-edit x" data-delshade="${s.id}" aria-label="Delete ${esc(s.name)}">✕</button>`)).join('');
+    h += cell(`<label class="tile add" aria-label="Mix a color"><input type="color" id="mixColor" value="#ff6fb5" class="vh"><span class="ic">${ICON.palette}</span></label>`, 'Mix a color');
+    h += iconTile('data-add="makeup"', ICON.camera, 'From a photo');
+    drawerIn.innerHTML = h + '</div>';
     $('#mixColor').addEventListener('change', e => {
       const color = e.target.value;
       const sh = { id: rid('s'), type: t, name: `My ${MK.find(m => m[0] === t)[1].toLowerCase()} ${color.toUpperCase()}`, color, gloss: t === 'lips', shimmer: false };
@@ -323,39 +330,36 @@
       changed(true);
     });
   }
-  function swatchRow(key, list, extra = '') {
-    return `<div class="swatches"${extra}>${list.map(([name, c, v]) => `<button type="button" class="sw${String(S.avatar[key]) === String(v) ? ' on' : ''}" style="--c:${c}" data-av="${key}" data-v="${esc(v)}" aria-label="${esc(name)}" title="${esc(name)}"></button>`).join('')}</div>`;
-  }
   function renderBody() {
     const av = S.avatar, m = modelItem(), models = ITEMS.filter(i => i.cat === 'model');
-    let h = `<div class="body-panel">
-      <div class="grid-label">MODEL</div>
-      <div class="grid">
-        <button type="button" class="tile${m ? '' : ' on'}" data-model="doll" aria-label="Drawn doll" title="Drawn doll"><svg viewBox="56 14 288 300" aria-hidden="true">${ART.headOnly(av, makeupObj())}</svg></button>
-        <button type="button" class="tile add" data-add="model"><span class="ic">${ICON.camera}</span><span class="cap">ADD PHOTO</span></button>
-        ${models.map(i => photoTile(i, !!m && m.id === i.id, 'data-model')).join('')}
-      </div>`;
-    if (!models.length) h += `<p class="grid-note">Add a full-length photo of yourself, or anyone, to dress up instead of the drawn doll. Stand against a plain wall with your arms a little away from your sides.</p>`;
-    if (m) h += `<p class="grid-note">Skin, eyes and the base layer belong to the drawn doll. To line your photo up again, tap the pencil on it and choose <b>Adjust fit on doll</b>.</p>`;
-    else h += `<div class="grid-label">SKIN</div>${swatchRow('skin', ART.SKIN.map((c, i) => ['Skin tone ' + (i + 1), c, i]))}
-      <div class="grid-label">EYES</div>${swatchRow('eyes', ART.EYE_COLORS.map(([n, c]) => [n, c, c]))}
-      <div class="grid-label">BASE LAYER</div>${swatchRow('base', ART.BASE_COLORS.map(([n, c]) => [n, c, c]))}`;
-    h += `<div class="grid-label">ROOM</div>
-      <div class="grid">${ART.ROOMS.map(r => `<button type="button" class="tile room${av.room === r.id ? ' on' : ''}" data-av="room" data-v="${r.id}" aria-label="${esc(r.name)}" title="${esc(r.name)}"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/></svg></button>`).join('')}</div>
-    </div>`;
-    drawerIn.innerHTML = h;
+    const tabs = m ? [['model', 'Model'], ['room', 'Room']] : [['model', 'Model'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['base', 'Base'], ['room', 'Room']];
+    if (!tabs.some(x => x[0] === ui.btab)) ui.btab = 'model';
+    let h = dhead('BODY', subTabs('btab', tabs, ui.btab, 'Body settings')) + '<div class="grid">';
+    if (ui.btab === 'model') {
+      h += svgTile('data-model="doll"', '56 14 288 300', ART.headOnly(av, makeupObj()), 'Drawn doll', !m);
+      h += iconTile('data-add="model"', ICON.camera, 'Add photo');
+      h += models.map(i => photoTile(i, !!m && m.id === i.id, 'data-model')).join('');
+      if (!models.length) h += note('Add a full-length photo to dress up instead of the drawn doll. A plain wall behind you works best.');
+      else if (m) h += note('To line your photo up again, tap its pencil and choose <b>Adjust fit on doll</b>.');
+    } else if (ui.btab === 'room') {
+      h += ART.ROOMS.map(r => svgTile(`data-av="room" data-v="${r.id}"`, '0 0 100 100', `<rect width="100" height="100" fill="${r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/>`, r.name, av.room === r.id, 'room')).join('');
+    } else if (ui.btab === 'skin') h += ART.SKIN.map((c, i) => swatchTile('skin', 'Tone ' + (i + 1), c, i)).join('');
+    else if (ui.btab === 'eyes') h += ART.EYE_COLORS.map(([n, c]) => swatchTile('eyes', n, c, c)).join('');
+    else h += ART.BASE_COLORS.map(([n, c]) => swatchTile('base', n, c, c)).join('');
+    drawerIn.innerHTML = h + '</div>';
   }
   function renderHair() {
     const av = S.avatar, m = modelItem(), mine = ITEMS.filter(i => i.cat === 'hair'), cur = S.outfit.hair;
-    let h = `<div class="grid"><div class="grid-label">MY HAIR PHOTOS${mine.length ? ' · ' + mine.length : ''}</div>
-      <button type="button" class="tile add" data-add="hair"><span class="ic">${ICON.plus}</span><span class="cap">ADD PHOTOS</span></button>`;
-    if (m) h += `<button type="button" class="tile none${cur ? '' : ' on'}" data-none="hair"><span class="ic">${ICON.none}</span><span class="cap">OWN HAIR</span></button>`;
-    h += mine.map(i => photoTile(i, cur === i.id)).join('');
-    if (!mine.length) h += `<p class="grid-note">Add photos of hairstyles to try them on. In <b>Touch up</b>, erase the face so only the hair is left and it frames the doll's face.</p>`;
-    if (m) h += `<p class="grid-note">Your photo model keeps its own hair until you put a hair photo on. Drawn hairstyles are for the drawn doll.</p>`;
+    if (m) ui.htab = 'style';
+    let h = dhead('HAIR', m ? '' : subTabs('htab', [['style', 'Styles'], ['color', 'Color']], ui.htab, 'Hair settings')) + '<div class="grid">';
+    if (ui.htab === 'color') h += ART.HAIR_COLORS.map(([n, c]) => swatchTile('hairColor', n, c, c)).join('');
     else {
-      h += `<div class="grid-label">DRAWN STYLES</div>` + Object.entries(ART.HAIR).map(([k, hh]) => `<button type="button" class="tile${!cur && av.hair === k ? ' on' : ''}" data-av="hair" data-v="${k}" aria-label="${esc(hh.name)}" title="${esc(hh.name)}"><svg viewBox="56 14 288 300" aria-hidden="true">${ART.headOnly({ ...av, hair: k }, makeupObj())}</svg></button>`).join('');
-      h += `<div class="grid-label">HAIR COLOR</div>` + swatchRow('hairColor', ART.HAIR_COLORS.map(([n, c]) => [n, c, c]), ' style="grid-column:1/-1"');
+      h += groupLabel('MY PHOTOS');
+      h += iconTile('data-add="hair"', ICON.plus, 'Add photos');
+      if (m) h += iconTile('data-none="hair"', ICON.none, 'Own hair', !cur, 'none');
+      h += mine.map(i => photoTile(i, cur === i.id)).join('');
+      if (m) h += note('Your photo model keeps its own hair until you put a hair photo on.');
+      else h += groupLabel('DRAWN') + Object.entries(ART.HAIR).map(([k, hh]) => svgTile(`data-av="hair" data-v="${k}"`, '56 14 288 300', ART.headOnly({ ...av, hair: k }, makeupObj()), hh.name, !cur && av.hair === k)).join('');
     }
     drawerIn.innerHTML = h + '</div>';
   }
@@ -378,7 +382,7 @@
       S.outfit.jewelry = a.slice(-8);
     } else if (S.outfit[it.cat] === id) S.outfit[it.cat] = null;
     else wearDirect(it);
-    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { }
+    try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) navigator.vibrate(8); } catch (e) { }
     changed();
   }
   function changed(full) {
@@ -425,7 +429,7 @@
     else if (next) wearDirect(itemById(next)); else S.outfit[cat] = null;
     changed();
     const t = next && $(`[data-wear="${next}"]`, drawerIn);
-    if (t) t.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    if (t) t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
   }
   function shuffle() {
     const before = clone({ outfit: S.outfit, makeup: S.makeup });
@@ -1049,6 +1053,8 @@
     if (b.dataset.add) return openAdd(b.dataset.add);
     if (b.dataset.none) { const c = b.dataset.none; S.outfit[c] = c === 'jewelry' ? [] : null; return changed(); }
     if (b.dataset.mk) { ui.mk = b.dataset.mk; renderDrawer(); return updateLabel(); }
+    if (b.dataset.btab) { ui.btab = b.dataset.btab; return renderDrawer(); }
+    if (b.dataset.htab) { ui.htab = b.dataset.htab; return renderDrawer(); }
     if (b.dataset.shade !== undefined) { const v = b.dataset.shade || null; S.makeup[ui.mk] = S.makeup[ui.mk] === v ? null : v; return changed(true); }
     if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
     if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
@@ -1098,7 +1104,7 @@
     { title: 'Welcome to Dressup 26', text: 'This is your closet computer. Dress the doll from the starter rack, then fill the closet with photos of your own clothes.', next: 'Show me around' },
     { target: '#screen', title: 'Your doll', text: 'Tap anything the doll is wearing to jump to it. The arrows flip through pieces one at a time, and the magnifier zooms in on the face.' },
     { target: '#cats', title: 'Closet sections', text: 'Tops, shoes, hair, makeup and more. Slide the strip sideways to see them all. <b>BODY</b> changes the doll, or swaps it for a full-length photo of you.' },
-    { target: '.drawer', title: 'Try things on', text: 'Tap a piece to put it on and tap it again to take it off. The yellow star marks what\'s on now. Tops and shoes have a <b>LAYER</b> switch for tucking in and boots over pants.' },
+    { target: '.drawer', title: 'Try things on', text: 'Swipe the row sideways to see more. Tap a piece to put it on and tap it again to take it off; the yellow star marks what\'s on. Tops and shoes have a switch up top for tucking in and boots over pants.' },
     { target: '#btnAdd', title: 'Add your own clothes', text: 'Choose photos from your library. Each piece is cut out from its background and hung in your closet. Tap the pencil on a piece to fit it to the doll.' },
     { target: '.chin-set.dress', title: 'Make looks', text: '<b>AUTO DRESS</b> picks a surprise outfit. <b>SAVE LOOK</b> keeps the one you made, and <b>LOOKS</b> holds them all.' },
     { title: 'You\'re all set', text: 'Everything you change saves by itself. You can replay this tour from the <b>⋯</b> menu.', next: 'Start dressing' },
