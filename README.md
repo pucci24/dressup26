@@ -1,0 +1,26 @@
+# Dressup 26 — closet dress-up app (HTML)
+
+A single-page mobile web app: photograph your clothes, they get cut out and hung in a
+virtual closet, and you mix them on a doll with tops, jackets, bottoms, dresses, socks,
+shoes, hats, glasses, jewelry, hair and makeup. You can also use a full-length photo as the
+model instead of the drawn doll (BODY → MODEL), and hair photos as hairstyles (HAIR tab).
+Saved looks, auto-dress, backups.
+
+## Files
+- `index.html` — the whole app (built file; open or host this)
+- `manifest.webmanifest`, `sw.js`, `icon*.png`, `icon.svg` — home-screen install + offline
+- `src/` — source: `art.js` (doll + starter wardrobe), `store.js` (saving), `cutout.js`
+  (background removal + touch-up editor), `app.js` (UI), `template.html` (markup + CSS)
+- `build.js` — run `node build.js` after editing `src/` to rebuild `index.html` and
+  `dist/artifact.html` (the claude.ai page version)
+
+## Where data is saved
+- Opened as the claude.ai artifact: saved to your Claude account (syncs across devices).
+- Opened from `index.html` on a web host: saved in that browser (IndexedDB). Add it to the
+  home screen so iOS doesn't clear it, and use Settings → Save backup now and then.
+
+## Put it on your phone (self-hosted)
+The service worker and home-screen install need HTTPS. Any static host works, e.g.
+GitHub Pages or Netlify Drop: upload the contents of this folder (not `src/` or `dist/`).
+For a quick test on the same Wi-Fi: `python3 -m http.server 8026` in this folder, then open
+`http://<your-Mac's-IP>:8026` on the phone (saving works; install/offline need HTTPS).

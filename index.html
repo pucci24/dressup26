@@ -1,0 +1,2743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--PWA-->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b0e47">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dressup 26">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!--/PWA-->
+<!--CONTENT-->
+<title>Dressup 26</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Rubik:wght@400;500;700&family=VT323&display=swap">
+<style>
+/* Layout: a closet computer. A beige CRT monitor holds the doll; under it a pixel
+   category strip and a purple star-panel drawer of clothes. Wide screens put the
+   drawer beside the monitor. One committed Y2K look, the same in light and dark. */
+:root{
+  --leo:#e2b06c; --leo-ink:#2d190f;
+  --bezel:#e8dfc9; --bezel-hi:#fbf6ea; --bezel-lo:#b7a98a; --bezel-ink:#6d5f45;
+  --grape:#2b0e47; --violet:#5a1f8f; --violet-2:#6b28a6; --lav:#b98cf2; --tile:#8d55d6;
+  --pink:#ff3fa4; --pink-2:#ff8cc6; --butter:#ffe45c; --blue:#4b4ee8;
+  --ink:#1c0b29; --paper:#fff8ef; --paper-2:#f3e9ff; --crt:#160a1f; --crt-text:#f1e6cf;
+  --ok:#5ef08a; --warn:#ffc23d; --bad:#ff4d4d;
+  --f-display:"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  --f-pixel:"VT323",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --f-body:"Rubik",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme: light;
+}
+html{height:100%;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--leo)}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;font:15px/1.45 var(--f-body);color:var(--ink);background:var(--leo);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0}
+body.leo{background-image:var(--leo-img);background-size:150px 150px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
+.px{font-family:var(--f-pixel);letter-spacing:.06em}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
+svg{display:block}
+
+/* ---------- frame ---------- */
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1.32fr) auto minmax(0,1fr);gap:8px;padding-block:8px 10px;max-width:1180px;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.logo{margin:0;font:400 30px/1 var(--f-display);color:var(--pink);letter-spacing:-.01em;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--ink);white-space:nowrap;display:flex;align-items:flex-start;gap:3px}
+.logo-num{font-size:.62em;color:var(--butter);background:var(--ink);-webkit-text-stroke:0;text-shadow:none;border-radius:8px;padding:3px 6px 2px;transform:rotate(-6deg);margin-top:-2px}
+.top-actions{display:flex;gap:6px;flex-shrink:0}
+.pill{font:22px/1 var(--f-pixel);letter-spacing:.04em;border:2px solid var(--ink);border-radius:999px;background:var(--paper);padding:6px 12px 4px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.pill b{display:inline-block;min-width:1ch;color:var(--pink)}
+.pill b:empty{display:none}
+.pill.pink{background:var(--pink);color:#fff}
+.pill.icon{padding:6px 9px}
+.pill.icon svg{width:22px;height:18px;fill:currentColor}
+.pill:active,.chunky:active,.arrow:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+
+/* ---------- monitor ---------- */
+.stage-area{min-height:0;display:flex}
+.monitor{flex:1;min-width:0;display:flex;flex-direction:column;background:linear-gradient(var(--bezel-hi),var(--bezel) 24%,#dcd0b4);border-radius:26px;padding:8px 10px 0;
+  box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 var(--bezel-lo),0 5px 0 #8c7d5f,0 14px 26px rgba(45,25,15,.4)}
+.monitor-top{display:flex;align-items:center;gap:8px;padding:0 4px 6px;font-size:19px;color:var(--ink);min-width:0}
+.monitor-top #stageCat{flex-shrink:0}
+.label-box{margin-left:auto;border:2px solid var(--ink);background:#fff;padding:0 8px;border-radius:3px;font-size:18px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen{position:relative;flex:1 1 auto;min-height:0;border-radius:16px;overflow:hidden;background:#ffc6e4;box-shadow:inset 0 0 0 3px #3b2f22}
+.screen.fitting{touch-action:none}
+#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.screen.fitting #stage{cursor:grab}
+.scan{position:absolute;inset:0;pointer-events:none;border-radius:16px;
+  background:repeating-linear-gradient(0deg,rgba(40,0,40,.03) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 45%,transparent 60%,rgba(40,10,40,.28));
+  box-shadow:inset 0 0 0 3px #3b2f22,inset 0 0 18px rgba(0,0,0,.25)}
+.screen.flash .scan{animation:flash .32s steps(4)}
+@keyframes flash{0%{background-color:rgba(255,255,255,.75)}100%{background-color:transparent}}
+.arrow{position:absolute;top:46%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:12px;background:linear-gradient(#fff,#d9d3e6);box-shadow:inset 0 2px 0 #fff,0 3px 0 var(--ink);color:var(--ink);padding:0}
+.arrow svg{width:18px;height:18px;fill:currentColor}
+.arrow.left{left:8px}.arrow.right{right:8px}
+.arrow:active{transform:translateY(calc(-50% + 2px))}
+.zoom{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);display:grid;place-items:center;padding:0;box-shadow:0 2px 0 var(--ink)}
+.zoom svg{width:20px;height:20px}
+.screen.fitting .arrow,.screen.fitting .zoom{display:none}
+.chin-set{display:flex;gap:inherit;justify-content:center}
+.fitset,.is-fitting .chin-set.dress{display:none}
+.is-fitting .fitset{display:flex}
+.chunky{font:20px/1 var(--f-pixel);letter-spacing:.05em;padding:6px 11px 4px;border:2px solid var(--ink);border-radius:10px;background:linear-gradient(#fff,#e6e0ef);box-shadow:inset 0 2px 0 #fff,0 3px 0 var(--ink);color:var(--ink);white-space:nowrap}
+.chunky.blue{background:linear-gradient(#7f83ff,var(--blue));color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 var(--ink)}
+.chunky.pink{background:linear-gradient(var(--pink-2),var(--pink));color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 var(--ink)}
+.monitor-chin{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 0 11px;min-width:0}
+.status{display:none;margin-left:auto;font-size:16px;color:var(--bezel-ink);white-space:nowrap}
+.led{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);border:1px solid rgba(0,0,0,.25)}
+.led[data-s="saving"],.led[data-s="loading"]{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.led[data-s="error"],.led[data-s="memory"]{background:var(--bad);box-shadow:0 0 6px var(--bad)}
+
+/* ---------- category strip ---------- */
+.cats{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;background:var(--crt);border-radius:12px;padding:4px;box-shadow:0 3px 0 rgba(0,0,0,.35);min-width:0}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:0 0 auto;font:21px/1 var(--f-pixel);letter-spacing:.06em;color:var(--crt-text);background:transparent;border:0;padding:6px 10px 4px;border-radius:8px;position:relative}
+.cat.on{background:var(--crt-text);color:var(--crt)}
+.cat .dot{font-style:normal;color:var(--butter);font-size:13px;position:relative;top:-6px;margin-left:2px}
+.cat.on .dot{color:var(--pink)}
+
+/* ---------- drawer ---------- */
+.drawer{position:relative;min-height:0;border-radius:22px;border:3px solid var(--butter);background:repeating-linear-gradient(-28deg,var(--violet) 0 18px,var(--violet-2) 18px 36px);box-shadow:0 0 0 3px var(--pink),0 8px 18px rgba(30,0,50,.4);overflow:hidden}
+.drawer::before{content:"";position:absolute;right:-20px;top:-22px;width:64px;height:64px;background:var(--butter);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);opacity:.9;pointer-events:none;z-index:1}
+.drawer-inner{position:absolute;inset:0;z-index:2;overflow-y:auto;padding:12px 12px 22px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;color:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:9px}
+.grid-label{grid-column:1/-1;font:19px/1 var(--f-pixel);letter-spacing:.1em;color:var(--butter);margin-top:4px}
+.grid-label:first-child{margin-top:0}
+.grid-note{grid-column:1/-1;margin:0;font-size:13px;color:#e9dcff}
+.tile-wrap{position:relative;min-width:0}
+.tile{position:relative;width:100%;aspect-ratio:1;border-radius:14px;border:3px solid #a670e6;background:radial-gradient(circle at 50% 38%,#b07cf0,#7a42c2);padding:6px;display:grid;place-items:center;overflow:hidden;color:#fff;min-width:0}
+.tile>img,.tile:not(.swatch)>svg{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.tile.on{border-color:var(--pink);box-shadow:0 0 0 3px var(--butter),0 0 16px rgba(255,63,164,.8)}
+.tile.on::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:var(--butter);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.tile.add,.tile.none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(43,14,71,.55);border:3px dashed var(--butter);cursor:pointer}
+.tile.none{border-style:solid;border-color:#a670e6}
+.tile.none.on{border-color:var(--pink)}
+.tile .ic{width:30px;height:30px;display:block}
+.tile .ic svg{width:100%;height:100%}
+.tile .cap{font:15px/1 var(--f-pixel);letter-spacing:.05em;text-align:center}
+.tile.swatch{display:flex;flex-direction:column;gap:2px;padding:6px 4px 5px}
+.tile.swatch svg{width:78%;height:auto;flex:1;min-height:0}
+.tile.swatch .cap{font-size:13px;line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-edit{position:absolute;top:-5px;right:-5px;width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);display:grid;place-items:center;padding:4px;z-index:2;box-shadow:0 2px 0 var(--ink)}
+.tile-edit svg{width:15px;height:15px}
+.tile-edit.x{font-size:13px;line-height:1}
+.tile.room>svg{inset:0;width:100%;height:100%}
+.mk-tabs{margin-bottom:10px}
+.layer-row{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.layer-row .px{font-size:18px;color:var(--butter);letter-spacing:.1em;flex-shrink:0}
+.layer-row .seg{flex:1}
+.seg.sm button{padding:6px 4px 5px;font-size:13px}
+.fit-row{display:flex;gap:8px;flex-wrap:wrap}
+.mk-note{margin:0 0 10px}
+.swatches{display:flex;flex-wrap:wrap;gap:9px;margin:2px 0 6px}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 2px 0 rgba(0,0,0,.35);padding:0}
+.sw.on{border-color:var(--butter);box-shadow:0 0 0 3px var(--pink),0 0 12px rgba(255,63,164,.8)}
+.body-panel{display:flex;flex-direction:column;gap:8px}
+.body-panel .grid-label{margin-top:6px}
+
+/* segmented + chips + sliders */
+.seg{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--paper);box-shadow:0 3px 0 var(--ink)}
+.seg button{flex:1;border:0;background:transparent;padding:8px 6px 7px;font:500 14px/1.1 var(--f-body);color:var(--ink);border-left:2px solid var(--ink)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--pink);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--ink);border-radius:999px;background:#fff;padding:6px 12px 5px;font:500 14px/1 var(--f-body);color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--butter)}
+.slider{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px;font:18px/1 var(--f-pixel);letter-spacing:.05em}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:var(--grape);border:2px solid var(--butter)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--pink);border:3px solid #fff;box-shadow:0 2px 0 var(--ink)}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--grape);border:2px solid var(--butter)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--pink);border:3px solid #fff}
+
+/* fit panel */
+.fit{display:flex;flex-direction:column;gap:10px}
+.fit-title{display:flex;align-items:baseline;gap:10px;min-width:0}
+.fit-title .px{font-size:20px;color:var(--butter);flex-shrink:0}
+.fit-title b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fit-hint{margin:0;font-size:13px;color:#eadcff}
+.fit .field-label{color:var(--butter)}
+
+/* ---------- sheets ---------- */
+.sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(28,8,40,.58);padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+.sheet-panel{width:100%;max-width:560px;max-height:100%;display:flex;flex-direction:column;background:var(--paper);border-radius:22px 22px 0 0;border:3px solid var(--ink);border-bottom:0;box-shadow:0 -8px 30px rgba(0,0,0,.35);animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(24px)}to{transform:none}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(16px, env(safe-area-inset-left,0px)) 10px max(16px, env(safe-area-inset-left,0px));background:repeating-linear-gradient(-28deg,var(--violet) 0 14px,var(--violet-2) 14px 28px);color:#fff;border-radius:19px 19px 0 0;border-bottom:3px solid var(--butter)}
+.sheet-head h2{margin:0;font:400 23px/1.1 var(--f-display);letter-spacing:.01em;text-shadow:2px 2px 0 var(--ink)}
+.x{width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-size:16px;padding:0;flex-shrink:0;box-shadow:0 2px 0 var(--ink)}
+.sheet-body{overflow-y:auto;padding:16px max(16px, env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.sheet-body p{margin:0}
+.lede{font-size:15px;max-width:62ch}
+.field-label{font:18px/1 var(--f-pixel);letter-spacing:.1em;color:var(--violet)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field span{font:18px/1 var(--f-pixel);letter-spacing:.1em;color:var(--violet)}
+.field input{font:16px/1.2 var(--f-body);padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:500 15px/1.1 var(--f-body);padding:11px 16px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--ink);text-align:center;position:relative}
+.btn.pink{background:var(--pink);color:#fff}
+.btn.danger{background:var(--bad);color:#fff}
+.btn.ghost-danger{background:transparent;color:#b3122d;border-color:#b3122d;box-shadow:none}
+.btn.ghost{background:transparent;color:#fff;border-color:#fff;box-shadow:none}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn-row.center{justify-content:center}
+.btn-row>.btn{flex:1 1 auto}
+.sheet-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+.sheet-actions .btn{min-width:110px}
+.note{font-size:14px;background:#fff3c4;border:2px solid #e0b400;border-radius:12px;padding:10px 12px}
+.dim{color:#6d5a7d;font-size:14px}
+.pick-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bigbtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:110px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);font:400 18px/1.1 var(--f-display);cursor:pointer;text-align:center;padding:10px}
+.bigbtn.pink{background:var(--pink);color:#fff}
+.bigbtn .ic{width:36px;height:36px}
+.bigbtn .ic svg{width:100%;height:100%}
+.bigbtn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
+.bigbtn:focus-within{outline:3px solid var(--violet);outline-offset:2px}
+.tips{background:var(--paper-2);border:2px dashed var(--lav);border-radius:14px;padding:10px 14px}
+.tips .px{font-size:18px;color:var(--violet)}
+.tips ul{margin:6px 0 0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.checker{background-color:#fff;background-image:linear-gradient(45deg,#ece5f5 25%,transparent 25%),linear-gradient(-45deg,#ece5f5 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ece5f5 75%),linear-gradient(-45deg,transparent 75%,#ece5f5 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+.tri-head{display:flex;justify-content:space-between;font-size:20px;color:var(--violet)}
+.tri-head .dim{color:var(--pink)}
+.tri-preview{position:relative;flex:0 0 auto;display:grid;place-items:center;height:min(38vh,340px);border:2px solid var(--ink);border-radius:16px;overflow:hidden;background:#fff}
+.tri-preview canvas{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;display:block}
+.tri-preview.pickable canvas{cursor:crosshair}
+.tri-preview.loading{gap:10px;align-content:center;color:var(--violet);font-size:20px;background:var(--paper-2)}
+.tri-tap{position:absolute;left:8px;bottom:8px;background:var(--ink);color:var(--butter);padding:3px 8px 2px;border-radius:6px;font-size:16px;pointer-events:none}
+.spinner{width:42px;height:42px;background:var(--pink);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tri-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tri-row .seg{flex:1 1 200px}
+.pick-sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:var(--c);background-image:linear-gradient(var(--c),var(--c)),linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%)}
+.item-preview{position:relative;flex:0 0 auto;height:200px;border:2px solid var(--ink);border-radius:16px}
+.item-preview img{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);object-fit:contain}
+.del-zone{border-top:2px dashed #e2d3f2;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.done{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.done h3{margin:0;font:400 24px/1.15 var(--f-display);text-wrap:balance}
+.done-star{width:64px;height:64px;color:var(--butter);filter:drop-shadow(2px 3px 0 var(--ink))}
+.done-star svg{width:100%;height:100%}
+.done-strip{display:flex;gap:6px;overflow-x:auto;width:100%;padding:8px;border:2px solid var(--ink);border-radius:14px}
+.done-strip img{height:84px;width:auto;flex:0 0 auto}
+.done .sheet-actions{align-self:stretch}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:10px 0}
+.empty p{max-width:44ch}
+.kbd{font-family:var(--f-pixel);font-size:18px;border:2px solid var(--ink);border-radius:6px;padding:0 6px;background:#fff;white-space:nowrap}
+.looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.look{display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);border-radius:16px;padding:8px;background:#fff;min-width:0}
+.look-img{border:0;padding:0;background:#ffc6e4;border-radius:10px;overflow:hidden;aspect-ratio:200/439;display:grid;place-items:center;color:var(--pink)}
+.look-img img{width:100%;height:100%;object-fit:cover}
+.look-img svg{width:50%}
+.look-meta{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:14px}
+.look-meta span{color:#6d5a7d;font-size:13px;white-space:nowrap}
+.look-name{border:0;background:none;padding:2px 0;font:700 14px/1.2 var(--f-body);color:var(--ink);display:inline-flex;gap:5px;align-items:center;text-align:left;min-width:0}
+.look-name svg{width:12px;height:12px;flex-shrink:0;opacity:.55}
+.look-input{width:100%;font:16px/1.2 var(--f-body);border:2px solid var(--ink);border-radius:8px;padding:4px 6px}
+.look-acts{display:flex;gap:5px;align-items:center}
+.mini{flex:1;border:2px solid var(--ink);border-radius:9px;background:var(--paper-2);padding:6px 4px;font:500 13px/1 var(--f-body);color:var(--ink)}
+.mini.danger{flex:0 0 auto;padding:6px 9px;color:#b3122d}
+.confirm{font-size:13px;font-weight:500}
+.menu-sec{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:2px dashed #e2d3f2}
+.menu-sec:last-child{border-bottom:0}
+.toggle{display:flex;gap:10px;align-items:center;font-size:15px}
+.toggle input{width:22px;height:22px;accent-color:var(--pink)}
+.confirm-box{background:var(--paper-2);border:2px solid var(--lav);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+
+/* ---------- touch-up editor ---------- */
+.editor{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--grape);color:#fff;padding:env(safe-area-inset-top,0px) max(12px, env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(12px, env(safe-area-inset-left,0px))}
+.ed-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
+.ed-title{font:22px/1 var(--f-pixel);letter-spacing:.12em;color:var(--butter)}
+.ed-stage{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:14px;border:3px solid var(--butter);touch-action:none}
+.ed-wrap{position:absolute;transform-origin:0 0}
+.ed-wrap canvas{display:block}
+.ed-hint{font-size:13px;color:#e4d4ff;padding:8px 2px 0;min-height:2.6em}
+.ed-tools{display:flex;flex-direction:column;gap:10px;padding:8px 0 12px}
+.ed-sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ed-row{display:flex;gap:8px}
+.ed-row .btn{flex:1;padding:10px 8px}
+
+/* ---------- first-time tour ---------- */
+.tour{position:fixed;inset:0;z-index:80}
+.tour-hole{position:fixed;border-radius:18px;border:3px solid var(--butter);box-shadow:0 0 0 9999px rgba(22,6,34,.74),0 0 18px rgba(255,228,92,.6);pointer-events:none}
+.tour-hole.none{left:50%!important;top:50%!important;width:0!important;height:0!important;border:0}
+.tour-card{position:fixed;left:max(16px, env(safe-area-inset-left, 0px));right:max(16px, env(safe-area-inset-right, 0px));max-width:380px;margin:0 auto;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px}
+.tour-card.mid{top:50%;transform:translateY(-50%);align-items:stretch;text-align:center}
+.tour-card.mid .done-star{align-self:center;width:56px;height:56px}
+.tour-card h3{margin:0;font:400 23px/1.1 var(--f-display);text-wrap:balance}
+.tour-card p{margin:0;font-size:15px}
+.tour-top{display:flex;justify-content:space-between;align-items:center;text-align:left}
+.tour-step{font-size:18px;color:var(--violet)}
+.tour-skip{border:0;background:none;color:var(--violet);font:500 14px/1 var(--f-body);text-decoration:underline;padding:6px 0}
+.tour-acts{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.tour-acts .btn{min-width:100px}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);background:var(--ink);color:#fff;border:2px solid var(--butter);border-radius:14px;padding:10px 14px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.toast button{border:0;background:var(--butter);color:var(--ink);font:500 14px/1 var(--f-body);padding:7px 10px;border-radius:8px;white-space:nowrap}
+
+/* ---------- wide screens: drawer beside the monitor ---------- */
+@media (min-width: 820px){
+  #app{grid-template-columns:minmax(0,1fr) minmax(360px,440px);grid-template-rows:auto auto minmax(0,1fr);column-gap:16px;padding-block:14px 16px}
+  .topbar{grid-column:1/-1}
+  .stage-area{grid-column:1;grid-row:2/4}
+  .cats{grid-column:2;grid-row:2;flex-wrap:wrap}
+  .drawer{grid-column:2;grid-row:3}
+  .logo{font-size:36px}
+  .status{display:inline}
+  .label-box{margin-left:0}
+  .sheet{align-items:center;padding:24px}
+  .sheet-panel{border-radius:22px;border-bottom:3px solid var(--ink);max-height:min(860px,100%)}
+}
+@media (max-height: 700px) and (max-width: 819px){
+  #app{gap:6px;padding-block:6px 8px;grid-template-rows:auto minmax(0,1.25fr) auto minmax(0,1fr)}
+  .logo{font-size:25px}
+  .pill{font-size:19px;padding:5px 10px 3px}
+  .monitor-top{font-size:17px;padding-bottom:4px}
+  .monitor-chin{padding:6px 0 8px}
+  .chunky{font-size:17px;padding:5px 8px 3px}
+}
+@media (max-width: 380px){
+  .logo{font-size:24px}
+  .pill{font-size:18px;padding:5px 9px 3px}
+  .chunky{font-size:17px;padding:5px 8px 3px}
+  .monitor-chin{gap:5px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <h1 class="logo" aria-label="Dressup 26"><span>dressup</span><span class="logo-num">26</span></h1>
+    <div class="top-actions">
+      <button type="button" class="pill" id="btnLooks">LOOKS <b id="looksCount"></b></button>
+      <button type="button" class="pill pink" id="btnAdd">+ ADD</button>
+      <button type="button" class="pill icon" id="btnMenu" aria-label="Closet settings"><svg viewBox="0 0 24 18" aria-hidden="true"><circle cx="4" cy="9" r="2.4"/><circle cx="12" cy="9" r="2.4"/><circle cx="20" cy="9" r="2.4"/></svg></button>
+    </div>
+  </header>
+  <main class="stage-area">
+    <div class="monitor">
+      <div class="monitor-top"><span class="led" id="led" aria-hidden="true"></span><span class="px" id="stageCat">TOPS</span><span class="label-box px" id="stageItem"></span><span class="px status" id="saveStatus" role="status">LOADING…</span></div>
+      <div class="screen" id="screen">
+        <svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="-20 14 440 966" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your dressed-up doll"></svg>
+        <div class="scan" aria-hidden="true"></div>
+        <button type="button" class="arrow left" id="prevBtn" aria-label="Previous piece"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 3 4 10l10 7z"/></svg></button>
+        <button type="button" class="arrow right" id="nextBtn" aria-label="Next piece"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3l10 7-10 7z"/></svg></button>
+        <button type="button" class="zoom" id="zoomBtn" aria-label="Zoom in on face"></button>
+      </div>
+      <div class="monitor-chin">
+        <div class="chin-set dress">
+          <button type="button" class="chunky blue" id="shuffleBtn">AUTO DRESS</button>
+          <button type="button" class="chunky" id="clearBtn">UNDRESS</button>
+          <button type="button" class="chunky pink" id="saveLookBtn">SAVE LOOK</button>
+        </div>
+        <div class="chin-set fitset" id="fitBar">
+          <button type="button" class="chunky" data-f="reset">RESET</button>
+          <button type="button" class="chunky" data-f="cancel">CANCEL</button>
+          <button type="button" class="chunky pink" data-f="save">SAVE FIT</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <nav class="cats" id="cats" role="tablist" aria-label="Closet sections"></nav>
+  <section class="drawer" aria-label="Closet"><div class="drawer-inner" id="drawerInner"></div></section>
+</div>
+<div class="sheet" id="sheet" hidden></div>
+<div class="editor" id="editor" hidden></div>
+<div class="tour" id="tour" hidden><div class="tour-hole none" id="tourHole"></div><div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<svg id="defs" width="0" height="0" style="position:absolute;left:0;top:0" aria-hidden="true" focusable="false"><g id="measure"></g></svg>
+
+<script>
+/* ==========================================================================
+   art.js — the doll, the starter wardrobe and every SVG pattern.
+   All shapes share one coordinate space: a 400-wide body, head at the top
+   (y≈58) and feet at the bottom (y≈955). Garments are generated from the
+   same outline tables as the body, so they always fit.
+   ========================================================================== */
+const ART = (() => {
+  const W = 400;
+  const VB = { x: -20, y: 14, w: 440, h: 966 };
+  const f1 = n => Math.round(n * 10) / 10;
+  const pt = p => f1(p[0]) + ' ' + f1(p[1]);
+  const M = p => 'M' + pt(p);
+  const L = p => ' L' + pt(p);
+  const MIRROR = 'matrix(-1 0 0 1 400 0)';
+  const mir = pts => pts.map(p => [W - p[0], p[1]]);
+  const rev = a => a.slice().reverse();
+  // Catmull-Rom spline through pts as cubic Béziers (current point = pts[0])
+  function cr(pts) {
+    let s = '';
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      s += ' C' + pt([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]) + ' ' +
+        pt([p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]) + ' ' + pt(p2);
+    }
+    return s;
+  }
+  function interp(t, y) {
+    if (y <= t[0][1]) return t[0][0];
+    for (let i = 1; i < t.length; i++) {
+      const a = t[i - 1], b = t[i];
+      if (y <= b[1]) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
+    }
+    return t[t.length - 1][0];
+  }
+
+  /* ---------- colour helpers ---------- */
+  function hex2rgb(h) {
+    h = String(h).replace('#', '');
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16) || 0;
+    return [n >> 16 & 255, n >> 8 & 255, n & 255];
+  }
+  const rgb2hex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  function mix(a, b, t) {
+    const A = hex2rgb(a), B = hex2rgb(b);
+    return rgb2hex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
+  }
+  const dk = (c, t = .3) => mix(c, '#1a0820', t);
+  const lt = (c, t = .3) => mix(c, '#ffffff', t);
+  const INK = '#3a1d3f';
+
+  /* ---------- body outline tables (left half; right is mirrored) ---------- */
+  const OUT = [[186, 222], [186, 256], [166, 271], [140, 290], [146, 330], [144, 362], [152, 396], [160, 425], [150, 466], [138, 505], [141, 560], [149, 630], [156, 705], [154, 772], [166, 878]];
+  const SIDE = OUT.slice(3);
+  const INN = [[200, 553], [196, 600], [190, 705], [192, 780], [188, 878]];
+  const ARM_O = [[140, 290], [124, 340], [114, 420], [106, 500], [100, 560]];
+  const ARM_I = [[152, 332], [140, 362], [130, 430], [124, 500], [116, 560]];
+  const LX = y => interp(SIDE, y), IX = y => interp(INN, y);
+  const AO = y => interp(ARM_O, y), AI = y => interp(ARM_I, y);
+  const FOOT = [[165, 872], [160, 898], [159, 924], [165, 943], [177, 950], [190, 946], [195, 929], [194, 902], [190, 872]];
+
+  const BODY_D = (() => {
+    const innL = rev(INN), innR = mir(INN).slice(1), R = mir(rev(OUT));
+    return M(OUT[0]) + cr(OUT) + L(innL[0]) + cr([...innL, ...innR]) + L(R[0]) + cr(R) + ' Z';
+  })();
+  const ARM_D = M(ARM_O[0]) + cr(ARM_O) + L(ARM_I[4]) + cr(rev(ARM_I)) + ' Z';
+  const HAND_FILL = 'M99 552 C93 572 94 598 102 611 C108 620 119 616 121 602 C123 586 120 568 117 552 Z';
+  const HAND_LINE = 'M99 552 C93 572 94 598 102 611 C108 620 119 616 121 602 C123 586 120 568 117 552 M104 596 C106 604 110 606 113 603';
+  // Arms + hands below the shoulder, padded a little so the arm outline stays visible.
+  // Garment bodies are clipped by this shape, so arms hang in front of skirts, coats and wide tops.
+  const ARM_EX_PTS = (() => {
+    const p = 1.6, y0 = 352;
+    return [[AO(y0) - p, y0], [114 - p, 420], [106 - p, 500], [AO(548) - p, 548],
+      [97, 560], [91.5, 584], [94, 605], [102.5, 617], [112, 621.5], [121, 613], [123.5, 596], [122.5, 575], [119.5, 558],
+      [AI(548) + p, 548], [124 + p, 500], [130 + p, 430], [AI(y0) + p, y0]];
+  })();
+  const ARM_EX = M(ARM_EX_PTS[0]) + cr(ARM_EX_PTS) + ' Z ' + M(mir(ARM_EX_PTS)[0]) + cr(mir(ARM_EX_PTS)) + ' Z';
+  const FOOT_FILL = M(FOOT[0]) + cr(FOOT) + ' Z';
+  const FOOT_LINE = M(FOOT[0]) + cr(FOOT);
+  const HEAD_D = 'M200 58 C246 58 272 94 272 142 C272 186 258 212 237 230 C223 242 212 248 200 248 C188 248 177 242 163 230 C142 212 128 186 128 142 C128 94 154 58 200 58 Z';
+  const EYE_D = 'M144 158 C152 140 180 136 193 161 C183 174 158 177 144 158 Z';
+
+  /* ---------- palettes ---------- */
+  const SKIN = ['#fde4d3', '#f7cfb5', '#ebb894', '#d9a079', '#c08560', '#9e6745', '#7a4b31', '#573421'];
+  const HAIR_COLORS = [['Black', '#1c1418'], ['Espresso', '#3b2219'], ['Chestnut', '#6b3a22'], ['Auburn', '#9a3b1e'], ['Honey', '#c98d4a'], ['Blonde', '#e8c77a'], ['Platinum', '#efe6d2'], ['Bubblegum', '#ff8cc6'], ['Lilac', '#b79cf0'], ['Electric Blue', '#3d6bff']];
+  const EYE_COLORS = [['Brown', '#6b4426'], ['Hazel', '#8a6a2c'], ['Green', '#3f8a4f'], ['Blue', '#3d7fd6'], ['Gray', '#7b8794'], ['Violet', '#8a4fd6']];
+  const BASE_COLORS = [['Lilac', '#f1e4ff'], ['White', '#ffffff'], ['Blush', '#ffd3e8'], ['Black', '#231628'], ['Sky', '#cfe7ff']];
+  const ROOMS = [
+    { id: 'pink', name: 'Pink Room', wall: '#ffc6e4', rug: 'url(#pat-zebra)' },
+    { id: 'leopard', name: 'Leopard', wall: 'url(#pat-leo)', rug: '#ff7fc3' },
+    { id: 'stars', name: 'Starry', wall: 'url(#pat-stars)', rug: '#fff7fb' },
+    { id: 'mint', name: 'Mint Check', wall: 'url(#pat-check)', rug: '#c9a6ff' },
+  ];
+
+  /* ---------- seeded random for patterns ---------- */
+  function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+  /* ---------- defs: gradients, patterns, filters ---------- */
+  function leoTile(size, bg, ring, fill, seed) {
+    const r = rng(seed); let s = `<rect width="${size}" height="${size}" fill="${bg}"/>`;
+    const spots = [];
+    for (let i = 0; i < 9; i++) spots.push([r() * size, r() * size, 5 + r() * 4]);
+    for (const [x0, y0, rad] of spots) {
+      for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+        const x = x0 + dx, y = y0 + dy;
+        if (x < -14 || y < -14 || x > size + 14 || y > size + 14) continue;
+        s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rad)}" ry="${f1(rad * .8)}" fill="${fill}"/>`;
+        let d = '';
+        const n = 3 + ((x0 * 7 | 0) % 2);
+        for (let k = 0; k < n; k++) {
+          const a0 = (k / n) * Math.PI * 2 + x0, a1 = a0 + (Math.PI * 2 / n) * .62;
+          const R = rad + 1.5;
+          d += `M${f1(x + Math.cos(a0) * R)} ${f1(y + Math.sin(a0) * R * .8)} A${f1(R)} ${f1(R * .8)} 0 0 1 ${f1(x + Math.cos(a1) * R)} ${f1(y + Math.sin(a1) * R * .8)} `;
+        }
+        s += `<path d="${d}" stroke="${ring}" stroke-width="3.2" stroke-linecap="round" fill="none"/>`;
+      }
+    }
+    for (let i = 0; i < 6; i++) s += `<circle cx="${f1(r() * size)}" cy="${f1(r() * size)}" r="${f1(1.4 + r() * 1.6)}" fill="${ring}"/>`;
+    return s;
+  }
+  function zebraTile() {
+    let s = '<rect width="60" height="60" fill="#fbf7f2"/>';
+    const r = rng(11);
+    for (let y = 4; y < 64; y += 15) {
+      const w = 4 + r() * 4;
+      s += `<path d="M-6 ${y} C10 ${y - 9} 26 ${y + 9} 40 ${y} S58 ${y - 7} 66 ${y + 2}" stroke="#1b1418" stroke-width="${f1(w)}" fill="none" stroke-linecap="round"/>`;
+    }
+    return s;
+  }
+  function starPath(cx, cy, R, r, n = 5, rot = -90) {
+    let d = '';
+    for (let i = 0; i < n * 2; i++) {
+      const rad = i % 2 ? r : R, a = (rot + i * 180 / n) * Math.PI / 180;
+      d += (i ? 'L' : 'M') + f1(cx + Math.cos(a) * rad) + ' ' + f1(cy + Math.sin(a) * rad) + ' ';
+    }
+    return d + 'Z';
+  }
+  function heartPath(cx, cy, s) {
+    return `M${f1(cx)} ${f1(cy + s * .9)} C${f1(cx - s * 1.4)} ${f1(cy)} ${f1(cx - s * .9)} ${f1(cy - s * 1.1)} ${f1(cx)} ${f1(cy - s * .4)} C${f1(cx + s * .9)} ${f1(cy - s * 1.1)} ${f1(cx + s * 1.4)} ${f1(cy)} ${f1(cx)} ${f1(cy + s * .9)} Z`;
+  }
+  function plaid(id, bg, dark, light, thin) {
+    return `<pattern id="${id}" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="${bg}"/>` +
+      `<rect width="36" height="9" fill="${dark}" opacity=".5"/><rect width="9" height="36" fill="${dark}" opacity=".5"/>` +
+      `<rect y="20" width="36" height="2.2" fill="${light}" opacity=".7"/><rect x="20" width="2.2" height="36" fill="${light}" opacity=".7"/>` +
+      `<rect y="29" width="36" height="1.4" fill="${thin}" opacity=".9"/><rect x="29" width="1.4" height="36" fill="${thin}" opacity=".9"/></pattern>`;
+  }
+  function grad(id, stops, x2 = 1, y2 = 1) {
+    return `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">` +
+      stops.map((c, i) => `<stop offset="${f1(i / (stops.length - 1) * 100)}%" stop-color="${c}"/>`).join('') + '</linearGradient>';
+  }
+  function starsTile() {
+    let s = '<rect width="90" height="90" fill="#d7c4ff"/>';
+    const r = rng(5);
+    for (let i = 0; i < 6; i++) {
+      const x = r() * 90, y = r() * 90, R = 3 + r() * 6;
+      s += `<path d="${starPath(x, y, R, R * .45)}" fill="${i % 2 ? '#fff6b8' : '#ffffff'}" opacity=".85"/>`;
+    }
+    return s;
+  }
+
+  const DEFS = `
+  <linearGradient id="vol" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#240830" stop-opacity=".26"/><stop offset=".24" stop-color="#240830" stop-opacity="0"/><stop offset=".76" stop-color="#240830" stop-opacity="0"/><stop offset="1" stop-color="#240830" stop-opacity=".26"/></linearGradient>
+  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".22" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="iris" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+  <radialGradient id="pearl" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f2e9e6"/><stop offset="1" stop-color="#c9bbb6"/></radialGradient>
+  ${grad('satin-c', ['#efd6b8', '#fff4e6', '#dcbc98', '#fbe6cd', '#e3c5a2'])}
+  ${grad('satin-l', ['#c4a9f0', '#f1e7ff', '#b195e6', '#e6d8ff', '#bea2ee'])}
+  ${grad('satin-b', ['#221824', '#5b4a60', '#1b121d', '#463a4a', '#201722'])}
+  ${grad('silver', ['#c3c9d4', '#ffffff', '#9aa3b2', '#eef1f6', '#b5bcc8'])}
+  ${grad('gold', ['#fbe38a', '#c99a2e', '#ffeaa0', '#b88a24'])}
+  ${grad('irid', ['#ff9de2', '#9ee7ff', '#c3a6ff', '#fff3a6'], 1, 0)}
+  ${grad('lilac-puff', ['#e2d2ff', '#b99af0', '#efe6ff', '#a888e6'], 0, 1)}
+  <clipPath id="eyeclip"><path d="${EYE_D}"/></clipPath>
+  <clipPath id="noarms" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="M-600 -600 H1000 V1600 H-600 Z ${ARM_EX}"/></clipPath>
+  <clipPath id="hairtop" clipPathUnits="userSpaceOnUse"><rect x="-600" y="-600" width="1600" height="712"/></clipPath>
+  <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.5"/></filter>
+  <pattern id="pat-leo" width="64" height="64" patternUnits="userSpaceOnUse">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</pattern>
+  <pattern id="pat-zebra" width="60" height="60" patternUnits="userSpaceOnUse">${zebraTile()}</pattern>
+  ${plaid('pat-plaid-y', '#f3c42f', '#2b2118', '#ffffff', '#b8312f')}
+  ${plaid('pat-plaid-r', '#b3202e', '#1d1a2e', '#f4d35e', '#2f6b4a')}
+  ${plaid('pat-plaid-p', '#ffb3d6', '#b0418a', '#ffffff', '#7b4fd0')}
+  <pattern id="pat-denim" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#7299cc"/><path d="M-1 1 L1 -1 M0 6 L6 0 M5 7 L7 5" stroke="#b4cbea" stroke-width="1.1" opacity=".6"/></pattern>
+  <pattern id="pat-denim-dk" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#2f4d7e"/><path d="M-1 1 L1 -1 M0 6 L6 0 M5 7 L7 5" stroke="#5f7fb4" stroke-width="1.1" opacity=".6"/></pattern>
+  <pattern id="pat-gingham" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="16" fill="#ff8cc6" opacity=".45"/><rect width="16" height="8" fill="#ff8cc6" opacity=".45"/></pattern>
+  <pattern id="pat-stripe" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#ffffff"/><rect width="16" height="8" fill="#ff4fae"/></pattern>
+  <pattern id="pat-argyle" width="28" height="36" patternUnits="userSpaceOnUse"><rect width="28" height="36" fill="#7a2235"/><path d="M14 0 L28 18 L14 36 L0 18 Z" fill="#a8344a"/><path d="M0 0 L28 36 M28 0 L0 36" stroke="#f4d35e" stroke-width="1" opacity=".8"/></pattern>
+  <pattern id="pat-fur" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#ffb3da"/><path d="M2 3 l2 -3 M8 6 l2 -3 M4 10 l2 -3 M10 12 l2 -3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><path d="M6 2 l-1 -2 M1 8 l-1 -2" stroke="#e57ab6" stroke-width="1.4" stroke-linecap="round"/></pattern>
+  <pattern id="pat-fur-tan" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#d8b48a"/><path d="M2 3 l2 -3 M8 6 l2 -3 M4 10 l2 -3 M10 12 l2 -3" stroke="#f3e0c6" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><path d="M6 2 l-1 -2 M1 8 l-1 -2" stroke="#a9845e" stroke-width="1.4" stroke-linecap="round"/></pattern>
+  <pattern id="pat-velour" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#ff7ec2"/><circle cx="3" cy="3" r="2.6" fill="#ff9dd1" opacity=".6"/><circle cx="8" cy="8" r="2.2" fill="#f065ae" opacity=".5"/></pattern>
+  <pattern id="pat-stars" width="90" height="90" patternUnits="userSpaceOnUse">${starsTile()}</pattern>
+  <pattern id="pat-check" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#cdf6e6"/><rect width="20" height="20" fill="#a9ecd4"/><rect x="20" y="20" width="20" height="20" fill="#a9ecd4"/></pattern>
+  <radialGradient id="spot" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  `;
+
+  /* ---------- garment helpers ---------- */
+  function g(d, fill, o = {}) {
+    const stroke = o.stroke || (String(fill).startsWith('url') ? INK : dk(fill, .45));
+    const op = o.op != null ? ` opacity="${o.op}"` : '';
+    return `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${o.sw || 2}" stroke-linejoin="round"${op}/>` +
+      (o.flat ? '' : `<path d="${d}" fill="url(#vol)"${op}/>`) +
+      (o.gloss ? `<path d="${d}" fill="url(#gloss)"${op}/>` : '');
+  }
+  const both = s => s + `<g transform="${MIRROR}">${s}</g>`;
+  const armclip = s => `<g clip-path="url(#noarms)">${s}</g>`;
+  // a part drawn on a different layer than the rest of the piece (e.g. a collar behind the neck)
+  const backPart = s => `<g data-part="back">${s}</g>`;
+  const line = (d, c, w = 1.6, op = .6, extra = '') => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" opacity="${op}"${extra}/>`;
+
+  function sideL(y0, y1, pad, flare = 0) {
+    const ys = [y0, ...[330, 362, 396, 425, 466, 505].filter(y => y > y0 + 8 && y < y1 - 8), y1];
+    return ys.map(y => [(y <= 505 ? LX(y) : LX(505) - flare * (y - 505) / 100) - pad, y]);
+  }
+  const hemQ = (b, y) => ` Q200 ${f1(y)} ${pt(b)}`;
+
+  function torsoD({ hem = 470, neck = 'crew', pad = 3, flare = 0 }) {
+    if (neck === 'bandeau' || neck === 'cami') {
+      const top = neck === 'bandeau' ? 318 : 322;
+      const s = sideL(top, hem, pad, flare), R = mir(rev(s));
+      return M(s[0]) + cr(s) + hemQ(R[0], s.at(-1)[1] + 6) + cr(R) + ` Q200 ${neck === 'bandeau' ? top - 9 : top + 28} ${pt(s[0])} Z`;
+    }
+    if (neck === 'halter') {
+      const s = sideL(345, hem, pad, flare), r = mir(s);
+      return M([186, 245]) + L([214, 245]) + ` C222 282 244 318 ${pt(r[0])}` + cr(r) + hemQ(s.at(-1), s.at(-1)[1] + 6) + cr(rev(s)) + ' C156 318 178 282 186 245 Z';
+    }
+    if (neck === 'vest') {
+      const left = [[183, 258], [166, 270], [151, 283], [155, 314], [LX(345) - pad, 345], ...sideL(345, hem, pad, flare).slice(1)];
+      const right = mir(rev(left));
+      return M(left[0]) + cr(left) + hemQ(right[0], hem + 6) + cr(right) + L([200, 338]) + ' Z';
+    }
+    const nx = { crew: 182, scoop: 172, v: 180, turtle: 183, wide: 160 }[neck] || 182;
+    const left = [[nx, 258 + (nx < 175 ? 5 : 0)], [nx < 175 ? 152 : 162, nx < 175 ? 276 : 270], [137 - pad + 3, 287], ...sideL(322, hem, pad, flare)];
+    const right = mir(rev(left));
+    const depth = { crew: 276, scoop: 314, v: 334, turtle: 268, wide: 300 }[neck] || 276;
+    return M(left[0]) + cr(left) + hemQ(right[0], hem + 6) + cr(right) +
+      (neck === 'v' ? L([200, depth]) + ' Z' : ` Q200 ${depth} ${pt(left[0])} Z`);
+  }
+  function sleeveD(len, { pad = 3, puff = 0, bell = 0 } = {}) {
+    const o = ARM_O.filter(p => p[1] < len - 6).map(p => [p[0] - pad - (p[1] < 360 ? puff : 0), p[1]]);
+    o.push([AO(len) - pad - bell, len]);
+    const i = ARM_I.filter(p => p[1] < len - 6).map(p => [p[0] + pad, p[1]]);
+    i.push([AI(len) + pad + bell * .4, len]);
+    const top = [158, 279];
+    return M(top) + cr([top, ...o]) + L(i.at(-1)) + cr(rev(i)) + ' Z';
+  }
+  function pantsD({ waist = 446, hem = 888, flare = 0, wide = 0, pad = 3 }) {
+    const Wd = y => wide * Math.max(0, y - 505) / 380;
+    const F = y => y > 705 ? flare * (y - 705) / Math.max(1, hem - 705) : 0;
+    const oys = [466, 505, 560, 630, 705, 772, 840].filter(y => y > waist + 8 && y < hem - 8);
+    const outer = [[LX(waist) - pad, waist], ...oys.map(y => [LX(y) - pad - Wd(y) - F(y), y]), [LX(Math.min(hem, 878)) - pad - Wd(hem) - F(hem), hem]];
+    const ix = y => Math.min(199, IX(Math.min(y, 878)) + pad + Wd(y) * .5 + F(y) * .55);
+    const iys = [840, 772, 705, 630, 600].filter(y => y < hem - 8 && y > 568);
+    const inner = [[ix(hem), hem], ...iys.map(y => [ix(y), y]), [200, 562]];
+    const innerR = mir(rev(inner)).slice(1);
+    return M(outer[0]) + cr(outer) + L(inner[0]) + cr([...inner, ...innerR]) + L(mir([outer.at(-1)])[0]) + cr(mir(rev(outer))) + ` Q200 ${waist + 7} ${pt(outer[0])} Z`;
+  }
+  function skirtD({ waist = 432, hem = 575, flare = 24, pad = 3 }) {
+    const p = [[LX(waist) - pad, waist]];
+    if (waist < 458 && hem > 480) p.push([LX(466) - pad, 466]);
+    if (hem > 520) { p.push([LX(505) - pad - flare * .12, 505]); p.push([LX(505) - pad - flare, hem]); }
+    else p.push([LX(hem) - pad - flare, hem]);
+    const R = mir(rev(p));
+    return M(p[0]) + cr(p) + ` Q200 ${hem + 9} ${pt(R[0])}` + cr(R) + ` Q200 ${waist + 6} ${pt(p[0])} Z`;
+  }
+  function pleats(waist, hem, flare, n, color, op = .55) {
+    let d = '';
+    const y0 = Math.max(waist + 26, 472), x0 = LX(y0) - 3, x1 = LX(505) - 3 - flare;
+    for (let i = 1; i < n; i++) {
+      const t = i / n, a = x0 + (W - 2 * x0) * t, b = x1 + (W - 2 * x1) * t;
+      const yb = hem + 8.5 * (1 - Math.pow(2 * t - 1, 2));
+      d += `M${f1(a)} ${y0} L${f1(b)} ${f1(yb - 1)} `;
+    }
+    return line(d, color, 1.6, op);
+  }
+  function bandD(y, h, pad) {
+    return M([LX(y) - pad, y]) + ` Q200 ${y + 6} ${pt([W - LX(y) + pad, y])}` + L([W - LX(y + h) + pad, y + h]) + ` Q200 ${y + h + 6} ${pt([LX(y + h) - pad, y + h])} Z`;
+  }
+  function sockD(top, pad = 2) {
+    const oys = [630, 705, 772, 840].filter(y => y > top + 8);
+    const outer = [[LX(top) - pad, top], ...oys.map(y => [LX(y) - pad, y]), [LX(870) - pad, 870]];
+    const foot = [[160 - pad * .6, 898], [158 - pad * .6, 924], [164 - pad * .3, 944 + pad * .4], [177, 951 + pad * .5], [191 + pad * .3, 947 + pad * .4], [196 + pad * .6, 929], [195 + pad * .6, 902]];
+    const iys = [840, 772, 705, 630, 600].filter(y => y > top + 8);
+    const inner = [[IX(870) + pad, 870], ...iys.map(y => [Math.min(199, IX(y) + pad), y]), [Math.min(199, IX(top) + pad), top]];
+    return M(outer[0]) + cr([...outer, ...foot, ...inner]) + ' Z';
+  }
+  function cuffD(top, h, pad) {
+    return M([LX(top) - pad - 1, top]) + L([Math.min(200, IX(top) + pad + 1), top]) + L([Math.min(200, IX(top + h) + pad + 1), top + h]) + L([LX(top + h) - pad - 1, top + h]) + ' Z';
+  }
+
+  /* ---------- garment builders ---------- */
+  function top({ fill, stroke, hem = 470, neck = 'crew', sleeve = 0, puff = 0, bell = 0, pad = 3, gloss = false, extra = '' }) {
+    const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .45));
+    let s = '';
+    if (sleeve) s += both(g(sleeveD(sleeve, { pad, puff, bell }), fill, { stroke: st, gloss }));
+    s += armclip(g(torsoD({ hem, neck, pad }), fill, { stroke: st, gloss }));
+    if (neck === 'cami') s += both(`<path d="M163 329 L173 262" stroke="${st}" stroke-width="3.2" stroke-linecap="round"/>`);
+    if (neck === 'turtle') s += g('M183 224 L217 224 L218 262 Q200 270 182 262 Z', fill, { stroke: st }) + line('M184 236 L216 236 M184 248 L216 248', dk(fill === '#ffffff' ? '#d8d0e0' : fill, .25), 1.4, .7);
+    return s + extra;
+  }
+  function skirt({ fill, stroke, waist = 432, hem = 575, flare = 24, pleat = 0, band = true, gloss = false, extra = '' }) {
+    const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .45));
+    let s = g(skirtD({ waist, hem, flare }), fill, { stroke: st, gloss });
+    if (pleat) s += pleats(waist, hem, flare, pleat, st);
+    if (band) s += g(bandD(waist, 11, 3), fill, { stroke: st, flat: true });
+    return s + extra;
+  }
+  function jacket({ fill, stroke, hem = 520, pad = 5, lapel = 'notch', closed = false, sleeve = 556, flare = 0, puff = 0, gloss = false, extra = '' }) {
+    const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .45));
+    let s = backPart(g('M174 244 Q200 232 226 244 L228 272 Q200 262 172 272 Z', String(fill).startsWith('url') ? fill : dk(fill, .12), { stroke: st, flat: true }));
+    s += both(g(sleeveD(sleeve, { pad: pad + puff * .3, puff }), fill, { stroke: st, gloss }));
+    let body = '';
+    const side = sideL(322, hem, pad, flare);
+    const ex = closed ? 203 : 177;
+    const panel = M([184, 254]) + cr([[184, 254], [162, 268], [137 - pad + 3, 286], ...side]) +
+      ` Q${f1((side.at(-1)[0] + ex) / 2)} ${hem + 6} ${pt([ex, hem])}` + L([ex, closed ? 384 : 372]) + L([186, 257]) + ' Z';
+    body += both(g(panel, fill, { stroke: st, gloss }));
+    if (lapel === 'notch') body += both(g('M186 257 L158 300 L171 311 L177 372 Z', String(fill).startsWith('url') ? fill : dk(fill, .1), { stroke: st, flat: true }) + line('M171 311 L177 372', st, 1.2, .5));
+    if (lapel === 'collar') body += both(g('M186 254 L158 288 L181 296 Z', String(fill).startsWith('url') ? fill : dk(fill, .08), { stroke: st, flat: true }));
+    return s + armclip(body) + extra;
+  }
+  function socks({ fill, stroke, top = 690, pad = 2, cuff = true, op, extra = '' }) {
+    const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .4));
+    let s = g(sockD(top, pad), fill, { stroke: st, sw: 1.8, op });
+    if (cuff) s += g(cuffD(top, 13, pad), fill, { stroke: st, flat: true, op }) + line(`M${f1(LX(top + 4) - pad + 3)} ${top + 4} L${f1(IX(top + 4) + pad - 3)} ${top + 4} M${f1(LX(top + 9) - pad + 3)} ${top + 9} L${f1(IX(top + 9) + pad - 3)} ${top + 9}`, st, 1, .35);
+    return both(s + extra);
+  }
+
+  /* ---------- the starter wardrobe ---------- */
+  const C = [];
+  const BACK_Z = { jackets: 5, glasses: 79 };
+  const BACK_RE = /<g data-part="back">([\s\S]*?)<\/g>/;
+  const add = (cat, id, name, svg, z) => {
+    const it = { id: 'b-' + id, cat, name, svg, builtin: true, z };
+    const m = BACK_RE.exec(svg);
+    if (m) it.parts = [{ z: BACK_Z[cat] || 5, svg: m[1] }, { z: z || 0, svg: svg.replace(m[0], '') }];
+    C.push(it);
+  };
+
+  // TOPS
+  add('tops', 'tee-pink', 'Baby Tee · Pink', top({ fill: '#ff9ccf', hem: 404, sleeve: 348, extra: `<path d="${heartPath(200, 330, 9)}" fill="#ff4fae"/>` }));
+  add('tops', 'tee-white', 'Baby Tee · White', top({ fill: '#fffaf6', stroke: '#9a8aa6', hem: 404, sleeve: 348, extra: `<path d="${starPath(200, 334, 13, 6)}" fill="#ffd84a" stroke="#c99a2e" stroke-width="1.2"/>` }));
+  add('tops', 'tee-blue', 'Baby Tee · Sky', top({ fill: '#9fd4ff', hem: 404, sleeve: 348 }));
+  add('tops', 'tube-leo', 'Tube Top · Leopard', top({ fill: 'url(#pat-leo)', neck: 'bandeau', hem: 402 }));
+  add('tops', 'tube-pink', 'Tube Top · Hot Pink', top({ fill: '#ff4fae', neck: 'bandeau', hem: 402, extra: line('M146 336 Q200 330 254 336', '#fff', 2, .35) }));
+  add('tops', 'tube-silver', 'Tube Top · Chrome', top({ fill: 'url(#silver)', stroke: '#6d7686', neck: 'bandeau', hem: 400 }));
+  add('tops', 'cami-lilac', 'Satin Cami · Lilac', top({ fill: 'url(#satin-l)', stroke: '#7b5bb8', neck: 'cami', hem: 452, gloss: true, extra: `<path d="M190 340 L200 348 L210 340" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>` }));
+  add('tops', 'cami-black', 'Satin Cami · Black', top({ fill: 'url(#satin-b)', stroke: '#0e0910', neck: 'cami', hem: 452, gloss: true }));
+  add('tops', 'halter-red', 'Halter · Cherry', top({ fill: '#e0263f', neck: 'halter', hem: 414 }));
+  add('tops', 'halter-zebra', 'Halter · Zebra', top({ fill: 'url(#pat-zebra)', neck: 'halter', hem: 414 }));
+  add('tops', 'vest-argyle', 'Sweater Vest', top({ fill: 'url(#pat-argyle)', stroke: '#3d0f1a', neck: 'vest', hem: 478, extra: g(bandD(466, 12, 4), '#7a2235', { stroke: '#3d0f1a', flat: true }) }));
+  add('tops', 'turtle-white', 'Turtleneck · White', top({ fill: '#ffffff', stroke: '#9a8aa6', neck: 'turtle', hem: 470, sleeve: 552 }));
+  add('tops', 'turtle-black', 'Turtleneck · Black', top({ fill: '#221a26', neck: 'turtle', hem: 470, sleeve: 552 }));
+  add('tops', 'puff-gingham', 'Puff Sleeve Top', top({ fill: 'url(#pat-gingham)', stroke: '#c0508e', neck: 'scoop', hem: 420, sleeve: 352, puff: 12 }));
+
+  // JACKETS
+  add('jackets', 'blazer-plaid', 'Plaid Blazer', jacket({ fill: 'url(#pat-plaid-y)', stroke: '#4a3410', hem: 522, extra: both('<circle cx="183" cy="448" r="3.5" fill="#2b2118"/><circle cx="183" cy="482" r="3.5" fill="#2b2118"/>' + line('M144 470 L170 470', '#2b2118', 2, .8)) }));
+  add('jackets', 'denim', 'Denim Jacket', jacket({ fill: 'url(#pat-denim)', stroke: '#2c4a78', hem: 446, lapel: 'collar', extra: both(g('M150 330 L174 330 L174 352 L162 358 L150 352 Z', 'url(#pat-denim)', { stroke: '#2c4a78', flat: true }) + '<circle cx="162" cy="340" r="2.2" fill="#c9a24a"/>' + g(M([LX(432) - 6, 432]) + L([177, 432]) + L([177, 446]) + L([LX(446) - 6, 446]) + ' Z', 'url(#pat-denim)', { stroke: '#2c4a78', flat: true })) }));
+  add('jackets', 'fur-pink', 'Faux Fur Coat', jacket({ fill: 'url(#pat-fur)', stroke: '#c05a96', hem: 648, pad: 8, flare: 14, lapel: 'none', extra: both(line('M186 256 L178 300 L178 648', '#ffd6ec', 13, 1, ' stroke-linejoin="round"') + line('M95 548 L125 548', '#ffd6ec', 14, 1)) }));
+  add('jackets', 'moto', 'Moto Jacket', jacket({ fill: '#221a26', stroke: '#0b070c', hem: 456, gloss: true, extra: both(line('M177 372 L177 456', '#c9ced8', 2, .9) + '<circle cx="154" cy="300" r="2.6" fill="#c9ced8"/>' + line('M146 420 L170 414', '#c9ced8', 1.6, .8)) }));
+  add('jackets', 'puffer', 'Cropped Puffer', jacket({ fill: 'url(#lilac-puff)', stroke: '#6f52a8', hem: 444, pad: 10, lapel: 'none', puff: 8, extra: both(line('M138 342 Q160 350 177 344 M136 378 Q160 386 177 380 M134 414 Q158 422 177 416', '#6f52a8', 1.6, .6) + line('M104 400 Q114 406 128 400 M100 470 Q110 476 124 470', '#6f52a8', 1.6, .6)) }));
+  add('jackets', 'cardigan', 'Mint Cardigan', jacket({ fill: '#a8ecd1', stroke: '#4f9f84', hem: 486, lapel: 'none', closed: true, extra: g(bandD(474, 12, 5), '#a8ecd1', { stroke: '#4f9f84', flat: true }) + [396, 420, 444, 466].map(y => `<circle cx="200" cy="${y}" r="3.6" fill="#fff" stroke="#4f9f84" stroke-width="1.2"/>`).join('') }));
+
+  // BOTTOMS
+  const jeansBits = (w, st) => both(line(`M166 ${w + 12} Q168 ${w + 34} ${f1(LX(w + 40) - 2)} ${w + 42}`, st, 1.6, .7)) + line(`M200 ${w + 12} L200 528 Q201 540 210 534`, st, 1.6, .7) + `<circle cx="206" cy="${w + 6}" r="2.6" fill="#c9a24a"/>`;
+  add('bottoms', 'pleat-plaid-y', 'Pleated Mini · Yellow Plaid', skirt({ fill: 'url(#pat-plaid-y)', stroke: '#4a3410', hem: 572, flare: 26, pleat: 9 }));
+  add('bottoms', 'pleat-plaid-r', 'Pleated Mini · Red Plaid', skirt({ fill: 'url(#pat-plaid-r)', stroke: '#3a0d14', hem: 572, flare: 26, pleat: 9 }));
+  add('bottoms', 'pleat-pink', 'Pleated Mini · Pink', skirt({ fill: '#ff8cc6', hem: 572, flare: 26, pleat: 9 }));
+  add('bottoms', 'pleat-black', 'Pleated Mini · Black', skirt({ fill: '#251c29', hem: 572, flare: 26, pleat: 9, stroke: '#0b070c' }));
+  add('bottoms', 'flare-light', 'Low-Rise Flares · Light', g(pantsD({ waist: 462, hem: 905, flare: 24, pad: 6.5 }), 'url(#pat-denim)', { stroke: '#2c4a78' }) + g(bandD(462, 11, 3), 'url(#pat-denim)', { stroke: '#2c4a78', flat: true }) + jeansBits(462, '#2c4a78'));
+  add('bottoms', 'flare-dark', 'Low-Rise Flares · Dark', g(pantsD({ waist: 462, hem: 905, flare: 24, pad: 6.5 }), 'url(#pat-denim-dk)', { stroke: '#121f38' }) + g(bandD(462, 11, 3), 'url(#pat-denim-dk)', { stroke: '#121f38', flat: true }) + jeansBits(462, '#c9a24a'));
+  add('bottoms', 'cargo', 'Cargo Pants', g(pantsD({ waist: 446, hem: 892, wide: 16, pad: 6.5 }), '#8a8a5c') + g(bandD(446, 11, 3), '#8a8a5c', { flat: true }) + both(g('M140 640 L170 640 L170 690 L140 690 Z', '#7d7d50', { flat: true }) + line('M140 652 L170 652', '#4f4f30', 1.4, .7)) + line('M200 458 L200 530', '#4f4f30', 1.6, .7));
+  add('bottoms', 'track-pink', 'Velour Track Pants', g(pantsD({ waist: 452, hem: 898, flare: 10, pad: 6.5 }), 'url(#pat-velour)', { stroke: '#b0417f' }) + g(bandD(452, 12, 3), '#ff9dd1', { stroke: '#b0417f', flat: true }) + both(line(`M${f1(LX(470) - 1)} 470 L${f1(LX(505) - 1)} 505 L${f1(LX(705) - 2)} 705 L${f1(LX(878) - 12)} 896`, '#fff', 3.5, .85)));
+  add('bottoms', 'denim-mini', 'Denim Mini', skirt({ fill: 'url(#pat-denim)', stroke: '#2c4a78', waist: 452, hem: 560, flare: 8, extra: line('M200 463 L200 560', '#2c4a78', 1.6, .7) + both(line('M168 464 Q170 480 152 486', '#2c4a78', 1.4, .6)) }));
+  add('bottoms', 'maxi-satin', 'Satin Maxi Skirt', skirt({ fill: 'url(#satin-c)', stroke: '#a3805c', waist: 432, hem: 900, flare: 44, gloss: true, extra: line('M180 520 Q176 700 170 896 M222 520 Q228 700 234 896', '#a3805c', 1.4, .35) }));
+  add('bottoms', 'shorts-denim', 'Denim Shorts', g(pantsD({ waist: 452, hem: 596, wide: 0, pad: 4 }), 'url(#pat-denim)', { stroke: '#2c4a78' }) + g(bandD(452, 11, 4), 'url(#pat-denim)', { stroke: '#2c4a78', flat: true }) + jeansBits(452, '#2c4a78') + both(line(`M${f1(LX(596) - 4)} 594 L196 594`, '#e7f0ff', 3, .7)));
+
+  // DRESSES
+  add('dresses', 'slip-champ', 'Slip Dress · Champagne', top({ fill: 'url(#satin-c)', stroke: '#a3805c', neck: 'cami', hem: 446, gloss: true }) + skirt({ fill: 'url(#satin-c)', stroke: '#a3805c', waist: 436, hem: 770, flare: 24, band: false, gloss: true }));
+  add('dresses', 'slip-black', 'Slip Dress · Black', top({ fill: 'url(#satin-b)', stroke: '#0b070c', neck: 'cami', hem: 446, gloss: true }) + skirt({ fill: 'url(#satin-b)', stroke: '#0b070c', waist: 436, hem: 770, flare: 24, band: false, gloss: true }));
+  add('dresses', 'leo-mini', 'Leopard Mini Dress', top({ fill: 'url(#pat-leo)', neck: 'halter', hem: 440 }) + skirt({ fill: 'url(#pat-leo)', waist: 430, hem: 590, flare: 14, band: false }));
+  add('dresses', 'babydoll', 'Babydoll Dress', skirt({ fill: 'url(#pat-gingham)', stroke: '#c0508e', waist: 392, hem: 612, flare: 52, band: false, pleat: 7 }) + top({ fill: 'url(#pat-gingham)', stroke: '#c0508e', neck: 'scoop', hem: 400, sleeve: 352, puff: 12 }) + g(bandD(392, 8, 4), '#ff8cc6', { stroke: '#c0508e', flat: true }));
+  add('dresses', 'pinafore', 'Plaid Pinafore', top({ fill: '#ffffff', stroke: '#9a8aa6', neck: 'crew', hem: 440, sleeve: 352, puff: 6 }) + skirt({ fill: 'url(#pat-plaid-r)', stroke: '#3a0d14', waist: 420, hem: 600, flare: 22, band: false, pleat: 8 }) + g(M([166, 340]) + L([234, 340]) + L([238, 430]) + L([162, 430]) + ' Z', 'url(#pat-plaid-r)', { stroke: '#3a0d14' }) + both(line('M170 342 L176 268', '#3a0d14', 7, 1) + line('M170 342 L176 268', '#b3202e', 4.5, 1)));
+
+  // SOCKS
+  add('socks', 'knee-white', 'Knee Socks · White', socks({ fill: '#ffffff', stroke: '#a99bb5', top: 690 }));
+  add('socks', 'knee-black', 'Knee Socks · Black', socks({ fill: '#231a27', top: 690 }));
+  add('socks', 'knee-pink', 'Knee Socks · Pink', socks({ fill: '#ffa8d4', top: 690 }));
+  add('socks', 'ankle-ruffle', 'Ruffle Ankle Socks', both(g(sockD(846, 2), '#ffffff', { stroke: '#a99bb5', sw: 1.6 }) + [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${f1(LX(846) - 2 + i * ((IX(846) + 2) - (LX(846) - 2)) / 5)}" cy="846" r="5" fill="#fff" stroke="#a99bb5" stroke-width="1.2"/>`).join('')));
+  add('socks', 'thigh-stripe', 'Striped Thigh-Highs', socks({ fill: 'url(#pat-stripe)', stroke: '#9b2a6b', top: 592 }));
+  add('socks', 'warmers', 'Fluffy Leg Warmers', both(g(M([LX(700) - 9, 700]) + cr([[LX(700) - 9, 700], [LX(772) - 10, 772], [LX(860) - 12, 878]]) + L([IX(878) + 12, 878]) + cr([[IX(878) + 12, 878], [IX(772) + 10, 772], [Math.min(201, IX(700) + 9), 700]]) + ' Z', 'url(#pat-fur)', { stroke: '#c05a96' }) + line(`M${f1(LX(712) - 9)} 712 L${f1(IX(712) + 8)} 712 M${f1(LX(866) - 11)} 866 L${f1(IX(866) + 11)} 866`, '#c05a96', 1.4, .5)));
+  add('socks', 'tights', 'Sheer Tights', both(g(sockD(556, 1.5), '#1b1220', { stroke: '#0b070c', sw: 1.2, op: .5, flat: true })) + g('M150 556 Q200 548 250 556 L252 566 L148 566 Z', '#1b1220', { flat: true, op: .5, stroke: '#0b070c', sw: .8 }));
+
+  // SHOES (left foot, mirrored)
+  const sneaker = (c, sole) => both(
+    `<rect x="147" y="926" width="58" height="30" rx="9" fill="${sole}" stroke="${dk(sole, .45)}" stroke-width="2"/>` + line('M150 941 L202 941', dk(sole, .3), 1.6, .6) +
+    g('M162 858 C157 872 153 896 152 914 C151 922 152 928 154 931 L200 931 C201 916 200 896 197 878 C196 870 194 862 192 858 Z', c) +
+    g('M153 914 C162 903 192 903 200 914 L200 931 L154 931 Z', lt(c, .35), { flat: true }) +
+    `<ellipse cx="177" cy="859" rx="15" ry="4.5" fill="${dk(c, .35)}"/>` + line('M165 876 L190 876 M164 888 L191 888 M163 900 L192 900', dk(c, .5), 2.2, .8) +
+    `<path d="${starPath(160, 910, 5, 2.2)}" fill="#ffd84a"/>`);
+  const maryjane = (c) => both(
+    `<rect x="151" y="941" width="52" height="19" rx="6" fill="${dk(c, .35)}"/>` +
+    g('M156 901 C154 918 156 936 163 944 C170 952 186 953 193 946 C199 940 200 920 198 901 C188 913 166 913 156 901 Z', c, { gloss: true }) +
+    g('M157 891 C170 896 186 896 197 891 L197 898 C186 903 170 903 157 898 Z', c, { flat: true }) + `<circle cx="189" cy="895" r="2.6" fill="#e9d48a"/>` +
+    `<ellipse cx="169" cy="930" rx="6" ry="3" fill="#fff" opacity=".45"/>`);
+  const boots = (c, top, stroke) => both(
+    `<rect x="149" y="939" width="56" height="23" rx="7" fill="${dk(c, .5)}"/>` + g(sockD(top, 5), c, { stroke: stroke || dk(c, .5) }) +
+    g(cuffD(top, 9, 5), dk(c, .12), { stroke: stroke || dk(c, .5), flat: true }) + line(`M${f1(LX(top + 30) - 1)} ${top + 30} L${f1(LX(860) - 1)} 860`, '#fff', 3, .35));
+  add('shoes', 'sneaker-white', 'Platform Sneakers', sneaker('#ffffff', '#f4eef8'));
+  add('shoes', 'sneaker-pink', 'Platform Sneakers · Pink', sneaker('#ff9ccf', '#ffffff'));
+  add('shoes', 'mj-black', 'Mary Janes · Black', maryjane('#1d1520'));
+  add('shoes', 'mj-red', 'Mary Janes · Cherry', maryjane('#d1213a'));
+  add('shoes', 'boots-white', 'Knee Boots · White', boots('#f7f3fb', 690, '#a49bb0'));
+  add('shoes', 'boots-black', 'Knee Boots · Black', boots('#1d1520', 690));
+  add('shoes', 'sandals', 'Platform Sandals', both(
+    g('M150 929 L204 929 L208 962 L146 962 Z', '#9d5cf0', { stroke: '#5a2aa0' }) + line('M150 935 L204 935', '#d6b8ff', 2, .7) +
+    g(cuffD(858, 9, 3), '#9d5cf0', { stroke: '#5a2aa0', flat: true }) + line('M177 866 L177 906', '#9d5cf0', 4, 1) +
+    g('M157 906 C168 900 188 900 197 906 L197 917 C188 911 168 911 157 917 Z', '#9d5cf0', { stroke: '#5a2aa0', flat: true })));
+  add('shoes', 'fluffy', 'Fluffy Boots', both(
+    `<rect x="146" y="942" width="62" height="18" rx="8" fill="#8c6a48"/>` + g(sockD(780, 9), 'url(#pat-fur-tan)', { stroke: '#8c6a48' }) +
+    Array.from({ length: 7 }, (_, i) => `<circle cx="${f1(LX(780) - 10 + i * ((IX(780) + 10) - (LX(780) - 10)) / 6)}" cy="780" r="8" fill="#f3e0c6" stroke="#c9a782" stroke-width="1.2"/>`).join('')));
+  add('shoes', 'flats', 'Ballet Flats', both(
+    `<rect x="154" y="945" width="46" height="7" rx="3" fill="#c0508e"/>` +
+    g('M156 906 C154 922 156 937 163 944 C170 951 186 951 193 945 C199 939 200 922 198 906 C188 916 166 916 156 906 Z', '#ffb3d6', { stroke: '#c0508e' }) +
+    `<path d="M171 912 L177 916 L171 920 Z M183 912 L177 916 L183 920 Z" fill="#ff4fae"/>`));
+  add('shoes', 'loafers', 'Chunky Loafers', both(
+    `<path d="M149 936 L205 936 L205 961 L149 961 Z" fill="#141015"/>` + line('M154 958 L158 958 M163 958 L167 958 M172 958 L176 958 M181 958 L185 958 M190 958 L194 958', '#4a3f4d', 2, 1) +
+    g('M155 895 C153 914 155 932 162 940 C170 948 186 948 194 942 C200 934 201 914 199 895 C190 905 164 905 155 895 Z', '#2a1d24', { gloss: true }) +
+    g('M158 911 L196 911 L196 920 L158 920 Z', '#3a2a33', { flat: true }) + `<rect x="172" y="913" width="10" height="3.5" rx="1.5" fill="#141015"/>`));
+
+  // HATS
+  add('hats', 'bucket-denim', 'Bucket Hat · Denim', g('M126 98 C124 58 156 26 200 26 C244 26 276 58 274 98 Z', 'url(#pat-denim)', { stroke: '#2c4a78' }) + g('M124 92 L276 92 C296 98 312 112 316 126 C280 136 120 136 84 126 C88 112 104 98 124 92 Z', 'url(#pat-denim)', { stroke: '#2c4a78' }) + line('M98 122 C150 130 250 130 302 122', '#e7f0ff', 1.6, .8, ' stroke-dasharray="4 4"'));
+  add('hats', 'bucket-leo', 'Bucket Hat · Leopard', g('M126 98 C124 58 156 26 200 26 C244 26 276 58 274 98 Z', 'url(#pat-leo)') + g('M124 92 L276 92 C296 98 312 112 316 126 C280 136 120 136 84 126 C88 112 104 98 124 92 Z', 'url(#pat-leo)') + line('M98 122 C150 130 250 130 302 122', '#2d190f', 1.4, .6, ' stroke-dasharray="4 4"'));
+  add('hats', 'bucket-fuzzy', 'Fuzzy Bucket Hat', g('M124 98 C122 56 156 22 200 22 C244 22 278 56 276 98 Z', 'url(#pat-fur)', { stroke: '#c05a96', sw: 3 }) + g('M122 90 L278 90 C298 96 314 110 318 126 C282 138 118 138 82 126 C86 110 102 96 122 90 Z', 'url(#pat-fur)', { stroke: '#c05a96', sw: 3 }));
+  add('hats', 'beret-red', 'Beret · Red', g('M118 92 C100 58 150 28 214 30 C280 32 312 62 300 86 C290 102 250 104 210 100 C170 98 130 104 118 92 Z', '#d1213a') + g('M136 92 C170 102 236 102 270 90 L270 99 C236 112 170 112 136 102 Z', dk('#d1213a', .2), { flat: true }) + '<path d="M218 32 l4 -10" stroke="#8a1424" stroke-width="4" stroke-linecap="round"/>');
+  add('hats', 'beret-black', 'Beret · Black', g('M118 92 C100 58 150 28 214 30 C280 32 312 62 300 86 C290 102 250 104 210 100 C170 98 130 104 118 92 Z', '#231a27') + g('M136 92 C170 102 236 102 270 90 L270 99 C236 112 170 112 136 102 Z', '#110c13', { flat: true }) + '<path d="M218 32 l4 -10" stroke="#110c13" stroke-width="4" stroke-linecap="round"/>');
+  add('hats', 'cowboy', 'Cowgirl Hat', g('M146 94 C140 50 160 24 182 28 C192 30 196 40 200 40 C204 40 208 30 218 28 C240 24 260 50 254 94 Z', '#ff8cc6') + g('M147 82 L253 82 L254 95 L146 95 Z', '#ff4fae', { flat: true }) + `<path d="${starPath(200, 88, 6, 2.6)}" fill="#ffd84a"/>` + g('M58 82 C80 100 110 106 146 102 L254 102 C290 106 320 100 342 82 C338 104 320 120 290 124 C240 130 160 130 110 124 C80 120 62 104 58 82 Z', '#ff8cc6'));
+  add('hats', 'cap', 'Baseball Cap', g('M130 104 C126 60 158 30 200 30 C242 30 274 60 270 104 Z', '#ffffff', { stroke: '#9a8aa6' }) + line('M200 31 L200 104 M164 38 C150 60 146 84 148 104 M236 38 C250 60 254 84 252 104', '#c8bcd4', 1.4, .9) + '<circle cx="200" cy="31" r="4" fill="#ff4fae"/>' + g('M128 100 C160 90 240 90 272 100 C268 118 236 127 200 127 C164 127 132 118 128 100 Z', '#ff4fae', { stroke: '#b0417f' }));
+  add('hats', 'headband', 'Fuzzy Headband', line('M124 142 C120 80 160 46 200 46 C240 46 280 80 276 142', '#ff8cc6', 17, 1) + line('M124 142 C120 80 160 46 200 46 C240 46 280 80 276 142', '#ffd6ec', 5, .9, ' stroke-dasharray="2 7"'));
+  add('hats', 'tiara', 'Tiara', g('M150 86 L160 60 L172 78 L186 48 L200 72 L214 48 L228 78 L240 60 L250 86 Q200 76 150 86 Z', 'url(#silver)', { stroke: '#6d7686', flat: true }) + '<circle cx="186" cy="52" r="3.4" fill="#9ee7ff"/><circle cx="214" cy="52" r="3.4" fill="#9ee7ff"/><circle cx="200" cy="74" r="4.2" fill="#ff8cc6"/><circle cx="160" cy="64" r="2.6" fill="#c3a6ff"/><circle cx="240" cy="64" r="2.6" fill="#c3a6ff"/>');
+
+  // GLASSES
+  const temple = c => backPart(line('M141 150 L127 148 M259 150 L273 148', c, 3, 1));
+  add('glasses', 'cat-black', 'Cat-Eye Shades', temple('#1d1520') + both(g('M142 150 C150 136 182 136 196 150 C198 168 186 180 168 180 C150 180 140 168 142 150 Z', '#2a1d30', { stroke: '#120c14', sw: 4, flat: true, op: .9 }) + '<path d="M142 150 L128 134 L152 141 Z" fill="#120c14"/>' + line('M152 150 C158 144 168 143 174 145', '#fff', 2.4, .5)) + line('M196 154 Q200 148 204 154', '#120c14', 3.4, 1));
+  const ovals = (c, name, id) => add('glasses', id, name, temple('#d9c36a') + both(`<ellipse cx="170" cy="160" rx="23" ry="13.5" fill="${c}" opacity=".55" stroke="#d9c36a" stroke-width="2"/>` + line('M156 155 C162 151 170 150 176 151', '#fff', 2, .6)) + line('M193 158 Q200 152 207 158', '#d9c36a', 2, 1));
+  ovals('#ff8cc6', 'Tiny Tints · Pink', 'oval-pink');
+  ovals('#ffd84a', 'Tiny Tints · Yellow', 'oval-yellow');
+  ovals('#7fc4ff', 'Tiny Tints · Blue', 'oval-blue');
+  add('glasses', 'round-gold', 'Round Wire Frames', temple('#c99a2e') + both('<circle cx="170" cy="160" r="21" fill="#fff" fill-opacity=".14" stroke="url(#gold)" stroke-width="2.6"/>') + line('M191 158 Q200 151 209 158', '#c99a2e', 2.2, 1));
+  add('glasses', 'shield', 'Chrome Shield Shades', temple('#9aa3b2') + g('M128 142 C160 132 240 132 272 142 C274 164 258 184 232 184 C214 184 206 172 200 172 C194 172 186 184 168 184 C142 184 126 164 128 142 Z', 'url(#irid)', { stroke: '#9aa3b2', sw: 2.4, flat: true, op: .88 }) + line('M140 146 C170 140 230 140 260 146', '#fff', 2, .6));
+  add('glasses', 'heart-red', 'Heart Shades', temple('#d1213a') + both(`<path d="${heartPath(170, 158, 20)}" fill="#d1213a" fill-opacity=".72" stroke="#8a1424" stroke-width="3"/>`) + line('M188 156 Q200 148 212 156', '#8a1424', 3, 1));
+
+  // JEWELRY (z set per piece)
+  add('jewelry', 'choker', 'Velvet Choker', g('M183 242 Q200 249 217 242 L217 253 Q200 260 183 253 Z', '#1b1220', { flat: true, stroke: '#0b070c', sw: 1 }) + `<path d="${heartPath(200, 262, 5)}" fill="url(#silver)" stroke="#6d7686" stroke-width=".8"/>`, 56);
+  add('jewelry', 'pearls', 'Pearl Necklace', (() => { let s = ''; for (let i = 0; i <= 22; i++) { const t = i / 22, x = (1 - t) * (1 - t) * 184 + 2 * (1 - t) * t * 200 + t * t * 216, y = (1 - t) * (1 - t) * 258 + 2 * (1 - t) * t * 340 + t * t * 258; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="3.8" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".6"/>`; } return s; })(), 56);
+  add('jewelry', 'heart-chain', 'Heart Pendant', line('M185 258 Q200 326 215 258', '#c99a2e', 1.6, 1) + `<path d="${heartPath(200, 300, 7)}" fill="url(#gold)" stroke="#9a7420" stroke-width="1"/>`, 56);
+  add('jewelry', 'hoops-gold', 'Gold Hoops', both('<circle cx="127" cy="192" r="13" fill="none" stroke="url(#gold)" stroke-width="3.2"/>'), 86);
+  add('jewelry', 'hoops-silver', 'Silver Hoops', both('<circle cx="127" cy="196" r="17" fill="none" stroke="url(#silver)" stroke-width="3"/>'), 86);
+  add('jewelry', 'star-drops', 'Star Drops', both(line('M129 180 L129 196', '#c9ced8', 1.4, 1) + `<path d="${starPath(129, 204, 9, 4)}" fill="#ffd84a" stroke="#c99a2e" stroke-width="1"/>`), 86);
+  add('jewelry', 'bangles', 'Jelly Bangles', '<ellipse cx="109" cy="532" rx="11.5" ry="4.2" fill="none" stroke="#ff4fae" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="540" rx="11.5" ry="4.2" fill="none" stroke="#7fc4ff" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="548" rx="11.5" ry="4.2" fill="none" stroke="#ffd84a" stroke-width="3.4" opacity=".9"/>', 64);
+  add('jewelry', 'butterflies', 'Butterfly Clips', [[150, 96, -30, '#ff8cc6'], [172, 76, -12, '#9ee7ff'], [228, 76, 12, '#c3a6ff'], [250, 96, 30, '#ffd84a']].map(([x, y, r, c]) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="-6" cy="-4" rx="6.5" ry="5" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="6" cy="-4" rx="6.5" ry="5" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="-4.5" cy="4" rx="4.5" ry="3.6" fill="${lt(c, .3)}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="4.5" cy="4" rx="4.5" ry="3.6" fill="${lt(c, .3)}" stroke="${dk(c, .4)}" stroke-width="1"/><rect x="-1.2" y="-8" width="2.4" height="15" rx="1.2" fill="${dk(c, .5)}"/></g>`).join(''), 88);
+
+  for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
+
+  /* ---------- makeup shades ---------- */
+  const SHADES = {
+    eyes: [['Pink Shimmer', '#ff8fcf', 1], ['Lilac', '#b68cff', 0], ['Ice Blue', '#8fd3ff', 1], ['Gold', '#e8c15a', 1], ['Smoky', '#5a4a5e', 0], ['Teal', '#2fb5a5', 0], ['Peach', '#ffb38a', 0], ['Grape Glitter', '#8a3fd1', 1]],
+    liner: [['Black Wing', '#1a1020'], ['Brown', '#5b3420'], ['Electric Blue', '#2f6bff'], ['Purple', '#7c2fd6'], ['White', '#ffffff']],
+    cheeks: [['Pink', '#ff7fae'], ['Peach', '#ff9f7a'], ['Berry', '#c8487a'], ['Bronze', '#b8754a'], ['Coral', '#ff6f61']],
+    lips: [['Nude Gloss', '#c98a7a', 1], ['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 0], ['Berry', '#8e2a52', 0], ['Mocha', '#7a4535', 0], ['Frosty Lilac', '#c9a6e8', 1], ['Grape', '#6a2a8a', 0], ['Clear Gloss', '', 1]],
+  };
+  const MAKEUP = [];
+  for (const type of Object.keys(SHADES)) SHADES[type].forEach(([name, color, gl], i) => MAKEUP.push({ id: `m-${type}-${i}`, type, name, color, gloss: !!gl, shimmer: !!gl, builtin: true }));
+
+  /* ---------- hair ---------- */
+  const capCenter = c => `<path d="M200 44 C146 44 122 90 124 146 C125 168 128 184 132 194 C134 158 140 120 160 100 C176 88 190 84 200 84 C210 84 224 88 240 100 C260 120 266 158 268 194 C272 184 275 168 276 146 C278 90 254 44 200 44 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` + line('M200 46 L200 84', c.d, 1.6, .7) + line('M156 70 C170 58 186 54 194 55', c.l, 5, .5);
+  const capBack = c => `<ellipse cx="200" cy="146" rx="79" ry="94" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>`;
+  const longBack = (c, bottom = 470, wide = 0) => `<path d="M200 40 C128 40 ${106 - wide} 100 ${110 - wide} 170 C${113 - wide} 240 ${100 - wide} 360 ${110 - wide} ${bottom} C138 ${bottom + 12} 160 ${bottom + 6} 176 ${bottom - 4} L200 ${bottom + 2} L224 ${bottom - 4} C240 ${bottom + 6} 262 ${bottom + 12} ${290 + wide} ${bottom} C${300 + wide} 360 ${287 + wide} 240 ${290 + wide} 170 C${294 + wide} 100 272 40 200 40 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` + line(`M150 250 C146 320 148 400 150 ${bottom - 10} M250 250 C254 320 252 400 250 ${bottom - 10}`, c.d, 2, .45);
+  function curlCircle(x, y, r, c) {
+    return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` + line(`M${f1(x - r * .45)} ${f1(y + r * .1)} A${f1(r * .42)} ${f1(r * .42)} 0 1 1 ${f1(x + r * .25)} ${f1(y + r * .35)}`, c.d, 1.6, .55);
+  }
+  const HAIR = {
+    long: {
+      name: 'Long & Sleek', back: c => longBack(c),
+      front: c => `<path d="M200 42 C142 42 116 88 118 150 C119 200 122 250 112 310 C126 318 142 312 152 298 C142 250 134 200 136 160 C138 118 166 84 200 78 C234 84 262 118 264 160 C266 200 258 250 248 298 C258 312 274 318 288 310 C278 250 281 200 282 150 C284 88 258 42 200 42 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` +
+        line('M200 80 C176 88 156 112 150 150 M200 80 C224 88 244 112 250 150 M128 130 C124 190 126 250 118 300 M272 130 C276 190 274 250 282 300', c.d, 1.8, .55) + line('M150 70 C166 54 186 50 196 52', c.l, 5, .55),
+    },
+    bob: {
+      name: 'Bob & Bangs', back: c => `<path d="M200 42 C126 42 110 100 112 170 C112 215 116 245 124 258 C160 268 240 268 276 258 C284 245 288 215 288 170 C290 100 274 42 200 42 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>`,
+      front: c => `<path d="M200 42 C140 42 114 90 116 150 C116 200 120 238 128 256 C138 262 148 256 152 246 C144 210 138 170 140 126 C152 120 162 116 172 118 C182 112 192 118 200 113 C208 118 218 112 228 118 C238 116 250 120 260 126 C262 170 256 210 248 246 C252 256 262 262 272 256 C280 238 284 200 284 150 C286 90 260 42 200 42 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` +
+        line('M172 60 C166 80 164 100 166 116 M200 56 L200 110 M228 60 C234 80 236 100 234 116 M130 140 C128 180 132 220 140 250 M270 140 C272 180 268 220 260 250', c.d, 1.6, .5) + line('M150 66 C166 52 186 48 196 50', c.l, 5, .55),
+    },
+    pony: {
+      name: 'High Pony',
+      back: c => capBack(c) + `<path d="M192 44 C250 18 314 60 306 150 C302 222 280 292 266 352 C252 322 244 272 242 222 C240 152 236 92 192 44 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` + line('M250 60 C282 90 290 160 274 290 M236 80 C262 120 266 200 258 300', c.d, 1.8, .5),
+      front: c => `<path d="M200 46 C146 46 122 92 124 146 C124 164 127 176 131 184 C134 150 142 116 164 98 C184 86 216 86 236 98 C258 116 266 150 269 184 C273 176 276 164 276 146 C278 92 254 46 200 46 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` +
+        line('M164 98 C170 80 186 62 198 50 M236 98 C230 80 214 62 202 50 M200 88 L200 52', c.d, 1.6, .5) + `<ellipse cx="200" cy="46" rx="16" ry="9" fill="#ff4fae" stroke="#b0417f" stroke-width="2"/>` + line('M150 76 C162 62 176 56 186 55', c.l, 5, .5),
+    },
+    curls: {
+      name: 'Big Curls',
+      back: c => { let s = `<ellipse cx="200" cy="172" rx="120" ry="130" fill="${c.c}"/>`; for (let a = -214; a <= 34; a += 15.5) { const r = a * Math.PI / 180; s += curlCircle(200 + 122 * Math.cos(r), 168 + 130 * Math.sin(r), 31, c); } return s; },
+      front: c => { let s = ''; for (let a = -168; a <= -12; a += 13) { const r = a * Math.PI / 180; s += curlCircle(200 + 80 * Math.cos(r), 150 + 96 * Math.sin(r), 19, c); } return s + curlCircle(124, 170, 17, c) + curlCircle(276, 170, 17, c); },
+    },
+    buns: {
+      name: 'Space Buns', back: c => longBack(c, 430, -6),
+      front: c => capCenter(c) + curlCircle(146, 58, 31, c) + curlCircle(254, 58, 31, c) + `<path d="M134 140 C126 176 128 214 138 244 C140 214 140 176 142 144 Z M266 140 C274 176 272 214 262 244 C260 214 260 176 258 144 Z" fill="${c.c}" stroke="${c.d}" stroke-width="1.6"/>`,
+    },
+    pixie: {
+      name: 'Pixie', back: c => capBack(c),
+      front: c => `<path d="M200 44 C142 44 118 90 120 148 C120 168 124 182 130 192 C132 168 134 146 142 128 C166 120 200 104 230 100 C246 110 258 124 266 140 C268 160 270 176 270 190 C278 176 281 160 280 146 C282 88 258 44 200 44 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` +
+        line('M150 120 C170 106 200 96 230 100 M160 70 C180 80 200 84 230 80 M240 60 C250 80 260 100 266 130', c.d, 1.6, .5) + line('M156 64 C170 54 186 50 196 51', c.l, 5, .5),
+    },
+    braids: {
+      name: 'Twin Braids', back: c => capBack(c),
+      front: c => {
+        let s = capCenter(c), b = '';
+        for (let i = 0; i < 11; i++) { const y = 200 + i * 22, x = 140 + i * .8; b += `<ellipse cx="${f1(x + (i % 2 ? -2.5 : 2.5))}" cy="${y}" rx="14" ry="15" fill="${c.c}" stroke="${c.d}" stroke-width="1.8"/>` + line(`M${f1(x - 8)} ${y - 6} L${f1(x + 7)} ${y + 6}`, c.d, 1.4, .5); }
+        b += `<rect x="142" y="430" width="16" height="8" rx="3" fill="#ff4fae"/><path d="M142 438 L136 470 L150 458 L162 472 L158 438 Z" fill="${c.c}" stroke="${c.d}" stroke-width="1.6"/>`;
+        return s + both(b);
+      },
+    },
+  };
+
+  /* ---------- doll rendering ---------- */
+  function hairColors(hex) { return { c: hex, d: dk(hex, .35), l: lt(hex, .45) }; }
+  function face(av, mk) {
+    const skin = SKIN[av.skin] || SKIN[2];
+    const shade = dk(skin, .18), line2 = dk(skin, .45);
+    const hc = hairColors(av.hairColor);
+    let eye = '';
+    if (mk.eyes) eye += `<path d="M141 157 C148 137 181 131 195 160 C198 144 188 122 166 121 C148 122 138 138 141 157 Z" fill="${mk.eyes.color}" opacity=".85"/>` + (mk.eyes.shimmer ? line('M150 140 C160 128 178 128 186 136', '#fff', 3, .55) : '');
+    eye += line('M147 145 C158 131 182 130 194 147', shade, 1.6, .6);
+    eye += `<path d="${EYE_D}" fill="#fffdfb"/>`;
+    eye += `<g clip-path="url(#eyeclip)"><circle cx="171" cy="158" r="14" fill="${av.eyes}"/><circle cx="171" cy="158" r="14" fill="url(#iris)"/><circle cx="171" cy="158" r="6.5" fill="#160a12"/><circle cx="176" cy="152" r="3.6" fill="#fff"/><circle cx="166" cy="164" r="1.7" fill="#fff" opacity=".8"/></g>`;
+    eye += `<path d="M141 157 C149 138 181 132 195 160" fill="none" stroke="#1d0f1a" stroke-width="4.2" stroke-linecap="round"/>`;
+    eye += line('M146 151 L135 145 M149 146 L139 137 M154 142 L147 132 M160 139 L156 129', '#1d0f1a', 2.2, 1);
+    if (mk.liner) eye += `<path d="M140 158 C148 136 182 130 196 160 C182 141 152 141 140 158 Z M141 156 L125 142 L149 150 Z" fill="${mk.liner.color}"/>`;
+    eye += line('M150 167 C160 176 181 177 191 165', '#1d0f1a', 1.4, .45);
+    eye += `<path d="M139 131 C149 113 178 108 196 120 C180 117 156 119 142 135 Z" fill="${dk(hc.c, .2)}"/>`;
+    const cheek = mk.cheeks ? mk.cheeks.color : mix(skin, '#ff6f8a', .5);
+    const cheekOp = mk.cheeks ? .55 : .22;
+    const lc = mk.lips && mk.lips.color ? mk.lips.color : mix(skin, '#c0506a', .42);
+    const gloss = mk.lips ? mk.lips.gloss : false;
+    return both(`<ellipse cx="151" cy="197" rx="18" ry="10" fill="${cheek}" opacity="${cheekOp}" filter="url(#soft)"/>` + eye) +
+      line('M195 196 C197 201 203 201 205 196', line2, 2, .55) + line('M198 186 L199 192', lt(skin, .5), 2, .4) +
+      `<path d="M178 214 C185 205 194 203 200 208 C206 203 215 205 222 214 C212 217 188 217 178 214 Z" fill="${dk(lc, .12)}"/>` +
+      `<path d="M178 214 C187 229 213 229 222 214 C211 219 189 219 178 214 Z" fill="${lc}"/>` +
+      line('M180 214 C190 217 210 217 220 214', dk(lc, .5), 1.4, .9) +
+      (gloss ? '<ellipse cx="205" cy="221" rx="7" ry="2.4" fill="#fff" opacity=".6"/><ellipse cx="193" cy="210" rx="3" ry="1.4" fill="#fff" opacity=".45"/>' : '');
+  }
+  function head(av, mk) {
+    const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5);
+    return both(`<ellipse cx="130" cy="166" rx="10" ry="16" fill="${skin}" stroke="${ol}" stroke-width="2"/>` + line('M130 158 C126 164 127 172 131 176', ol, 1.4, .5)) +
+      `<path d="${HEAD_D}" fill="${skin}" stroke="${ol}" stroke-width="2.2"/>` + face(av, mk);
+  }
+  function body(av) {
+    const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5), sh = dk(skin, .16);
+    return both(`<path d="${ARM_D}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/><path d="${ARM_D}" fill="url(#vol)"/><path d="${HAND_FILL}" fill="${skin}"/>` + line(HAND_LINE, ol, 2, 1)) +
+      `<path d="${BODY_D}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/><path d="${BODY_D}" fill="url(#vol)" opacity=".7"/>` +
+      both(`<path d="${FOOT_FILL}" fill="${skin}"/>` + line(FOOT_LINE, ol, 2, 1) + line('M170 700 C174 706 180 707 184 704', sh, 1.6, .7) + line('M170 282 Q182 288 193 285', sh, 1.6, .6)) +
+      `<path d="M186 226 C194 240 206 240 214 226 L214 246 C206 253 194 253 186 246 Z" fill="${sh}" opacity=".55"/>` +
+      line('M198 448 Q200 452 202 448', sh, 1.6, .8);
+  }
+  function base(av) {
+    const c = av.base || BASE_COLORS[0][1], st = dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
+    const b = `<path d="${M([LX(328) - 1, 328])} Q200 352 ${pt([W - LX(328) + 1, 328])} L${pt([W - LX(356) + 1, 356])} Q200 362 ${pt([LX(356) - 1, 356])} Z" fill="${c}" stroke="${st}" stroke-width="1.6"/>`;
+    const a = [LX(470) - 1, 470], bb = [LX(500) - 1, 500];
+    const p = `<path d="${M(a)} L${pt(bb)} Q178 522 199 562 L201 562 Q222 522 ${pt([W - bb[0], 500])} L${pt([W - a[0], 470])} Q200 477 ${pt(a)} Z" fill="${c}" stroke="${st}" stroke-width="1.6"/>`;
+    return b + p;
+  }
+
+  const CAT_Z = { socks: 20, shoes: 30, bottoms: 40, dresses: 45, tops: 50, jewelry: 56, jackets: 60, glasses: 90, hats: 95 };
+  const SUB_Z = { neck: 56, ears: 86, wrist: 64, hair: 88 };
+
+  function room(av) {
+    const r = ROOMS.find(x => x.id === av.room) || ROOMS[0];
+    return `<rect x="-600" y="-600" width="1600" height="2400" fill="${r.wall}"/>` +
+      `<rect x="-600" y="-600" width="1600" height="2400" fill="url(#spot)"/>` +
+      `<ellipse cx="200" cy="958" rx="168" ry="30" fill="${r.rug}" stroke="${INK}" stroke-opacity=".25" stroke-width="2"/>` +
+      `<ellipse cx="200" cy="958" rx="150" ry="22" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 6"/>` +
+      `<path d="${starPath(36, 120, 14, 6)}" fill="#fff" opacity=".7"/><path d="${starPath(372, 260, 10, 4.5)}" fill="#fff" opacity=".7"/><path d="${starPath(350, 70, 6, 2.6)}" fill="#fff" opacity=".8"/>`;
+  }
+
+  /* A photo piece placed in doll coordinates by its fit box. */
+  const ARMS_FRONT = { tops: 1, jackets: 1, dresses: 1, bottoms: 1 };
+  function photo(it, url, dataCat, plain) {
+    const ft = it.fit || { cx: 200, cy: 400, w: 100, h: 100, r: 0, z: 0 };
+    const sx = ft.flip ? -1 : 1;
+    const img = `<image href="${url}" x="${f1(-ft.w / 2)}" y="${f1(-ft.h / 2)}" width="${f1(ft.w)}" height="${f1(ft.h)}" preserveAspectRatio="none"/>`;
+    let s = `<g data-cat="${dataCat || it.cat}"${plain ? '' : ` data-id="${it.id}"`} transform="translate(${f1(ft.cx)} ${f1(ft.cy)}) rotate(${f1(ft.r || 0)})${sx < 0 ? ' scale(-1 1)' : ''}">${img}</g>`;
+    if (it.cat === 'jewelry' && it.sub === 'ears') s += `<g data-cat="${it.cat}" transform="translate(${f1(W - ft.cx)} ${f1(ft.cy)}) rotate(${f1(-(ft.r || 0))}) scale(${-sx} 1)">${img}</g>`;
+    if (ARMS_FRONT[it.cat] && ft.arms !== false) s = armclip(s);
+    return s;
+  }
+  function selBox(it) {
+    const ft = it.fit;
+    return `<g pointer-events="none" transform="translate(${f1(ft.cx)} ${f1(ft.cy)}) rotate(${f1(ft.r || 0)})"><rect x="${f1(-ft.w / 2 - 4)}" y="${f1(-ft.h / 2 - 4)}" width="${f1(ft.w + 8)}" height="${f1(ft.h + 8)}" fill="none" stroke="#ff4fae" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/></g>`;
+  }
+  /* Dashed outline of the drawn doll, used to line up a photo model. */
+  function guide() {
+    const st = 'fill="none" stroke="#ff1f93" stroke-width="2.5" stroke-dasharray="7 6" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+    return `<g pointer-events="none"><path d="${BODY_D}" ${st}/><path d="${HEAD_D}" ${st}/>` + both(`<path d="${ARM_D}" ${st}/><path d="${FOOT_LINE}" ${st}/><path d="${EYE_D}" ${st}/>`) + `</g>`;
+  }
+
+  /* Build the full doll. worn: [{item, url}] (built-in or photo pieces).
+     opts: {fitId, withRoom, model: {item, url} for a photo model, guide} */
+  function doll(av, mk, worn, opts = {}) {
+    const hc = hairColors(av.hairColor), hair = HAIR[av.hair] || HAIR.long, model = opts.model || null;
+    const photoHair = worn.some(w => !w.item.builtin && w.item.cat === 'hair');
+    const layers = [];
+    if (model) layers.push({ z: 10, s: photo(model.item, model.url, 'body') });
+    else {
+      if (!photoHair) layers.push({ z: 0, s: `<g data-cat="hair">${hair.back(hc)}</g>` });
+      layers.push({ z: 10, s: `<g data-cat="body">${body(av)}${head(av, mk)}</g>` });
+      layers.push({ z: 11, s: `<g data-cat="body">${base(av)}</g>` });
+      if (!photoHair) layers.push({ z: 80, s: `<g data-cat="hair">${hair.front(hc)}</g>` });
+    }
+    let sel = model && opts.fitId === model.item.id ? model.item : null;
+    const lay = opts.layers || {};
+    const zOf = it => {
+      if (it.cat === 'tops' && lay.tuck) return 36;          // tucked in: under bottoms
+      if (it.cat === 'shoes' && lay.shoesOver) return 42;    // boots over pants
+      if (it.cat === 'jewelry') return it.builtin ? (it.z || 56) : (SUB_Z[it.sub] || 56);
+      return CAT_Z[it.cat] || 50;
+    };
+    for (const w of worn) {
+      const it = w.item;
+      if (it.builtin) {
+        if (it.parts) for (const p of it.parts) layers.push({ z: p.z || zOf(it), s: `<g data-cat="${it.cat}">${p.svg}</g>` });
+        else layers.push({ z: zOf(it), s: `<g data-cat="${it.cat}">${it.svg}</g>` });
+        continue;
+      }
+      if (opts.fitId === it.id) sel = it;
+      const z = (it.fit && it.fit.z) || 0;
+      if (it.cat === 'hair') {
+        // wrap (z 0): hair sits behind the head, and the part above the hairline is drawn over it
+        if (z <= 0) layers.push({ z: 2, s: photo(it, w.url) });
+        if (z > 0) layers.push({ z: 82, s: photo(it, w.url) });
+        if (z === 0) layers.push({ z: 81, s: `<g clip-path="url(#hairtop)">${photo(it, w.url, 'hair', true)}</g>` });
+        continue;
+      }
+      layers.push({ z: zOf(it) + z, s: photo(it, w.url) });
+    }
+    if (sel && sel.fit) layers.push({ z: 998, s: selBox(sel) });
+    if (opts.guide) layers.push({ z: 999, s: guide() });
+    layers.sort((a, b) => a.z - b.z);
+    return (opts.withRoom ? room(av) : '') + layers.map(l => l.s).join('');
+  }
+  function headOnly(av, mk) {
+    const hc = hairColors(av.hairColor), hair = HAIR[av.hair] || HAIR.long, skin = SKIN[av.skin] || SKIN[2];
+    return hair.back(hc) + `<path d="M186 222 L186 262 L214 262 L214 222 Z" fill="${skin}"/>` + head(av, mk) + hair.front(hc);
+  }
+
+  return {
+    W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
+    doll, headOnly, room, mix, dk, lt, starPath, heartPath, CAT_Z,
+    leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
+  };
+})();
+
+/* ==========================================================================
+   store.js — where the closet lives.
+   cloud : inside a claude.ai artifact (db + assets), synced to the account
+   local : IndexedDB in this browser (standalone / home-screen app)
+   memory: storage blocked; nothing survives a reload
+   ========================================================================== */
+const Store = (() => {
+  let mode = 'memory';
+  let db = null, assets = null, uid = null, idb = null;
+  const urls = new Map();       // item id -> display URL
+  const mem = { items: new Map(), looks: new Map(), state: null };
+  const chains = new Map();
+
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9-]/g, '');
+  const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg || 'timeout')), ms))]);
+  function serial(key, fn) {
+    const prev = chains.get(key) || Promise.resolve();
+    const next = prev.catch(() => {}).then(fn);
+    chains.set(key, next);
+    return next;
+  }
+  const clean = o => JSON.parse(JSON.stringify(o));
+
+  /* ---------- IndexedDB ---------- */
+  function idbOpen() {
+    return new Promise((res, rej) => {
+      let r;
+      try { r = indexedDB.open('dressup26', 1); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore('items', { keyPath: 'id' });
+        d.createObjectStore('looks', { keyPath: 'id' });
+        d.createObjectStore('kv');
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error('blocked'));
+    });
+  }
+  function tx(store, rw, fn) {
+    return new Promise((res, rej) => {
+      const t = idb.transaction(store, rw ? 'readwrite' : 'readonly');
+      const req = fn(t.objectStore(store));
+      let out;
+      if (req) req.onsuccess = () => { out = req.result; };
+      t.oncomplete = () => res(out);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error('Storage write was cancelled'));
+    });
+  }
+
+  /* ---------- cloud refs ---------- */
+  const stateRef = () => db.doc(`data/users/${uid}/state`);
+  const itemsCol = () => db.doc(`data/users/${uid}/closet`).collection('items');
+  const looksCol = () => db.doc(`data/users/${uid}/closet`).collection('looks');
+
+  async function init() {
+    if (window.claude && typeof window.claude.use === 'function') {
+      try {
+        const [d, a, u] = await withTimeout(Promise.all([claude.use('db'), claude.use('assets'), claude.use('user')]), 12000);
+        const id = u ? await u.id() : null;
+        if (d && a && id) { db = d; assets = a; uid = id; mode = 'cloud'; return mode; }
+      } catch (e) { /* fall through to local */ }
+    }
+    try {
+      if (!window.indexedDB) throw new Error('no idb');
+      idb = await withTimeout(idbOpen(), 6000);
+      mode = 'local';
+      try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+    } catch (e) { mode = 'memory'; }
+    return mode;
+  }
+
+  /* ---------- load everything ---------- */
+  async function loadAll() {
+    if (mode === 'cloud') {
+      const [st, it, lk] = await withTimeout(Promise.all([stateRef().get(), itemsCol().get(), looksCol().get()]), 15000, 'Your saved closet did not answer in time.');
+      const items = it.docs.map(d => ({ id: d.id, ...clean(d.data()) }));
+      for (const i of items) urls.set(i.id, '/_blob/' + i.asset);
+      const looks = lk.docs.map(d => ({ id: d.id, ...clean(d.data()) }));
+      return { state: st.exists ? clean(st.data()) : null, items: sortNew(items), looks: sortNew(looks) };
+    }
+    if (mode === 'local') {
+      const [state, items, looks] = await Promise.all([
+        tx('kv', false, s => s.get('state')),
+        tx('items', false, s => s.getAll()),
+        tx('looks', false, s => s.getAll()),
+      ]);
+      const out = [];
+      for (const r of items || []) {
+        const { blob, ...meta } = r;
+        if (blob) urls.set(r.id, URL.createObjectURL(blob));
+        out.push(meta);
+      }
+      return { state: state || null, items: sortNew(out), looks: sortNew(looks || []) };
+    }
+    return { state: mem.state, items: [...mem.items.values()], looks: [...mem.looks.values()] };
+  }
+  const sortNew = a => a.sort((x, y) => (y.created || 0) - (x.created || 0));
+
+  /* ---------- items ---------- */
+  async function addItem(meta, blob) {
+    const id = 'u' + uuid().slice(0, 18);
+    const item = { ...meta, id, created: Date.now() };
+    if (mode === 'cloud') {
+      const up = await assets.upload(blob, { type: blob.type || 'image/png' });
+      item.asset = up.id;
+      const { id: _, ...doc } = item;
+      await serial(id, () => itemsCol().doc(id).set(clean(doc)));
+      urls.set(id, up.url || '/_blob/' + up.id);
+    } else if (mode === 'local') {
+      await tx('items', true, s => s.put({ ...item, blob }));
+      urls.set(id, URL.createObjectURL(blob));
+    } else {
+      mem.items.set(id, item);
+      urls.set(id, URL.createObjectURL(blob));
+    }
+    return item;
+  }
+  async function updateItem(item) {
+    const { id, ...doc } = item;
+    if (mode === 'cloud') return serial(id, () => itemsCol().doc(id).set(clean(doc)));
+    if (mode === 'local') {
+      const old = await tx('items', false, s => s.get(id));
+      return tx('items', true, s => s.put({ ...clean(item), blob: old && old.blob }));
+    }
+    mem.items.set(id, clean(item));
+  }
+  async function replaceImage(item, blob) {
+    if (mode === 'cloud') {
+      const up = await assets.upload(blob, { type: blob.type || 'image/png' });
+      const oldAsset = item.asset;
+      item.asset = up.id;
+      await updateItem(item);
+      urls.set(item.id, up.url || '/_blob/' + up.id);
+      if (oldAsset) assets.delete(oldAsset).catch(() => {});
+      return item;
+    }
+    const old = urls.get(item.id);
+    if (mode === 'local') await tx('items', true, s => s.put({ ...clean(item), blob }));
+    urls.set(item.id, URL.createObjectURL(blob));
+    if (old && old.startsWith('blob:')) URL.revokeObjectURL(old);
+    return item;
+  }
+  async function deleteItem(item) {
+    if (mode === 'cloud') {
+      await serial(item.id, () => itemsCol().doc(item.id).delete());
+      if (item.asset) await assets.delete(item.asset).catch(() => {});
+    } else if (mode === 'local') {
+      await tx('items', true, s => s.delete(item.id));
+    } else mem.items.delete(item.id);
+    const u = urls.get(item.id);
+    if (u && u.startsWith('blob:')) URL.revokeObjectURL(u);
+    urls.delete(item.id);
+  }
+  const imageURL = id => urls.get(id) || '';
+
+  /* ---------- looks ---------- */
+  async function addLook(look) {
+    const id = 'l' + uuid().slice(0, 18);
+    const rec = { ...clean(look), id, created: Date.now() };
+    if (mode === 'cloud') { const { id: _, ...doc } = rec; await serial(id, () => looksCol().doc(id).set(doc)); }
+    else if (mode === 'local') await tx('looks', true, s => s.put(rec));
+    else mem.looks.set(id, rec);
+    return rec;
+  }
+  async function updateLook(rec) {
+    const { id, ...doc } = clean(rec);
+    if (mode === 'cloud') return serial(id, () => looksCol().doc(id).set(doc));
+    if (mode === 'local') return tx('looks', true, st => st.put(clean(rec)));
+    mem.looks.set(id, clean(rec));
+  }
+  async function deleteLook(id) {
+    if (mode === 'cloud') await serial(id, () => looksCol().doc(id).delete());
+    else if (mode === 'local') await tx('looks', true, s => s.delete(id));
+    else mem.looks.delete(id);
+  }
+
+  /* ---------- state (doll, outfit, settings) ---------- */
+  async function saveState(state) {
+    const s = clean(state);
+    if (mode === 'cloud') return serial('state', () => stateRef().set(s));
+    if (mode === 'local') return tx('kv', true, st => st.put(s, 'state'));
+    mem.state = s;
+  }
+
+  /* ---------- helpers ---------- */
+  async function blobFor(id) {
+    const u = urls.get(id);
+    if (!u) return null;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error('Could not load a closet photo');
+    return r.blob();
+  }
+
+  return {
+    init, loadAll, addItem, updateItem, replaceImage, deleteItem, imageURL, addLook, updateLook, deleteLook, saveState, blobFor,
+    get mode() { return mode; },
+  };
+})();
+
+/* ==========================================================================
+   cutout.js — photo loading, automatic background removal and the
+   touch-up editor (magic erase, erase/restore brush, pinch zoom, undo).
+   A mask is a Uint8ClampedArray of alpha values (255 keep, 0 removed).
+   ========================================================================== */
+const Cutout = (() => {
+  function loadFile(file, max = 1000) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const s = Math.min(1, max / Math.max(w, h));
+        w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        res(c);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That file isn't a photo this browser can open. Try a JPG or PNG.")); };
+      img.src = url;
+    });
+  }
+  const getData = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+
+  // perceptual-ish distance², scaled so values compare to tol² on a 0..255 scale
+  function d2(d, i, r, g, b) { const dr = d[i] - r, dg = d[i + 1] - g, db = d[i + 2] - b; return (2 * dr * dr + 4 * dg * dg + 3 * db * db) / 9; }
+
+  function borderCenters(img) {
+    const { width: w, height: h, data: d } = img;
+    const S = [], step = Math.max(1, Math.floor((w + h) / 500));
+    for (let x = 0; x < w; x += step) S.push(x, (h - 1) * w + x);
+    for (let y = 0; y < h; y += step) S.push(y * w, y * w + w - 1);
+    let C = [];
+    for (let k = 0; k < 4; k++) { const i = S[Math.floor((k + .5) / 4 * S.length)] * 4; C.push([d[i], d[i + 1], d[i + 2], 0]); }
+    for (let it = 0; it < 8; it++) {
+      const acc = C.map(() => [0, 0, 0, 0]);
+      for (const p of S) {
+        const i = p * 4; let best = 0, bd = Infinity;
+        for (let k = 0; k < C.length; k++) { const v = d2(d, i, C[k][0], C[k][1], C[k][2]); if (v < bd) { bd = v; best = k; } }
+        const a = acc[best]; a[0] += d[i]; a[1] += d[i + 1]; a[2] += d[i + 2]; a[3]++;
+      }
+      C = acc.map((a, k) => a[3] ? [a[0] / a[3], a[1] / a[3], a[2] / a[3], a[3]] : [C[k][0], C[k][1], C[k][2], 0]);
+    }
+    return C.filter(c => c[3] >= S.length * .1);
+  }
+
+  function alphaMask(img) {
+    const { width: w, height: h, data: d } = img, N = w * h;
+    let clear = 0, n = 0;
+    for (let x = 0; x < w; x += 4) { n += 2; if (d[x * 4 + 3] < 20) clear++; if (d[((h - 1) * w + x) * 4 + 3] < 20) clear++; }
+    if (clear / n < .6) return null;
+    const m = new Uint8ClampedArray(N);
+    for (let p = 0; p < N; p++) m[p] = d[p * 4 + 3];
+    return m;
+  }
+
+  function autoMask(img, tol = 30) {
+    const pre = alphaMask(img);
+    if (pre) return { mask: pre, ok: true };
+    const { width: w, height: h, data: d } = img, N = w * h;
+    const C = borderCenters(img);
+    const T2 = tol * tol, Tl2 = (tol * .45) ** 2, Tw2 = (tol * 2.4) ** 2;
+    const near = p => { const i = p * 4; let bd = Infinity; for (let k = 0; k < C.length; k++) { const v = d2(d, i, C[k][0], C[k][1], C[k][2]); if (v < bd) bd = v; } return bd; };
+    const bg = new Uint8Array(N), q = new Int32Array(N);
+    let qh = 0, qt = 0;
+    const seed = p => { if (!bg[p] && near(p) < T2) { bg[p] = 1; q[qt++] = p; } };
+    for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+    while (qh < qt) {
+      const p = q[qh++], x = p % w, pi = p * 4;
+      const r = d[pi], g = d[pi + 1], b = d[pi + 2];
+      for (let k = 0; k < 4; k++) {
+        let n;
+        if (k === 0) { if (x === 0) continue; n = p - 1; }
+        else if (k === 1) { if (x === w - 1) continue; n = p + 1; }
+        else if (k === 2) { if (p < w) continue; n = p - w; }
+        else { if (p >= N - w) continue; n = p + w; }
+        if (bg[n]) continue;
+        const dn = near(n);
+        if (dn < T2 || (d2(d, n * 4, r, g, b) < Tl2 && dn < Tw2)) { bg[n] = 1; q[qt++] = n; }
+      }
+    }
+    const mask = new Uint8ClampedArray(N);
+    for (let p = 0; p < N; p++) mask[p] = bg[p] ? 0 : 255;
+    removeIslands(mask, w, h, Math.max(40, N * .003));
+    let fg = 0;
+    for (let p = 0; p < N; p++) if (mask[p]) fg++;
+    const ratio = fg / N;
+    if (ratio < .02 || ratio > .985) return { mask: new Uint8ClampedArray(N).fill(255), ok: false };
+    return { mask, ok: true };
+  }
+
+  function removeIslands(mask, w, h, min) {
+    const N = w * h, lab = new Int32Array(N).fill(-1), q = new Int32Array(N);
+    for (let s = 0; s < N; s++) {
+      if (!mask[s] || lab[s] !== -1) continue;
+      let qh = 0, qt = 0; q[qt++] = s; lab[s] = s;
+      while (qh < qt) {
+        const p = q[qh++], x = p % w;
+        if (x > 0 && mask[p - 1] && lab[p - 1] === -1) { lab[p - 1] = s; q[qt++] = p - 1; }
+        if (x < w - 1 && mask[p + 1] && lab[p + 1] === -1) { lab[p + 1] = s; q[qt++] = p + 1; }
+        if (p >= w && mask[p - w] && lab[p - w] === -1) { lab[p - w] = s; q[qt++] = p - w; }
+        if (p < N - w && mask[p + w] && lab[p + w] === -1) { lab[p + w] = s; q[qt++] = p + w; }
+      }
+      if (qt < min) for (let i = 0; i < qt; i++) mask[q[i]] = 0;
+    }
+  }
+
+  function magic(img, mask, x, y, tol, value = 0) {
+    const { width: w, height: h, data: d } = img;
+    x = Math.max(0, Math.min(w - 1, x | 0)); y = Math.max(0, Math.min(h - 1, y | 0));
+    const p0 = y * w + x, i0 = p0 * 4, r = d[i0], g = d[i0 + 1], b = d[i0 + 2], T2 = tol * tol, N = w * h;
+    const seen = new Uint8Array(N), q = new Int32Array(N);
+    let qh = 0, qt = 0; q[qt++] = p0; seen[p0] = 1;
+    let x0 = x, y0 = y, x1 = x, y1 = y;
+    while (qh < qt) {
+      const p = q[qh++], px = p % w, py = (p / w) | 0;
+      mask[p] = value;
+      if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      const ns = [px > 0 ? p - 1 : -1, px < w - 1 ? p + 1 : -1, p >= w ? p - w : -1, p < N - w ? p + w : -1];
+      for (const n of ns) { if (n < 0 || seen[n]) continue; seen[n] = 1; if (d2(d, n * 4, r, g, b) < T2) q[qt++] = n; }
+    }
+    return [x0, y0, x1 + 1, y1 + 1];
+  }
+
+  // Apply mask, soften the edge by a pixel, trim to content, cap size.
+  function render(src, mask, max = 820) {
+    const w = src.width, h = src.height, img = getData(src), d = img.data;
+    const soft = new Uint8ClampedArray(mask.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      if (!mask[p]) continue;
+      let s = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) { s += 255; n++; continue; }
+        s += mask[yy * w + xx]; n++;
+      }
+      soft[p] = Math.min(mask[p], s / n);
+    }
+    let minx = w, miny = h, maxx = -1, maxy = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = y * w + x, a = soft[p] * d[p * 4 + 3] / 255;
+      d[p * 4 + 3] = a;
+      if (a > 14) { if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }
+    }
+    if (maxx < 0) return null;
+    const pad = 2;
+    minx = Math.max(0, minx - pad); miny = Math.max(0, miny - pad); maxx = Math.min(w - 1, maxx + pad); maxy = Math.min(h - 1, maxy + pad);
+    const cw = maxx - minx + 1, ch = maxy - miny + 1;
+    const full = document.createElement('canvas'); full.width = w; full.height = h;
+    full.getContext('2d').putImageData(img, 0, 0);
+    const s = Math.min(1, max / Math.max(cw, ch));
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(cw * s)); out.height = Math.max(1, Math.round(ch * s));
+    const ctx = out.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(full, minx, miny, cw, ch, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  function toBlob(canvas) {
+    return new Promise(res => {
+      canvas.toBlob(b => {
+        if (b && b.type === 'image/webp') return res(b);
+        canvas.toBlob(p => res(p), 'image/png');
+      }, 'image/webp', .9);
+    });
+  }
+
+  /* ---------- the touch-up editor ---------- */
+  function openEditor(src, mask0, { tol = 30 } = {}) {
+    return new Promise(resolve => {
+      const ov = document.getElementById('editor');
+      const w = src.width, h = src.height, img = getData(src);
+      let mask = new Uint8ClampedArray(mask0);
+      const undo = [];
+      let tool = 'magic', brush = 26, tolerance = tol;
+      ov.innerHTML = `
+        <div class="ed-head">
+          <button class="btn ghost" data-a="cancel" type="button">Cancel</button>
+          <div class="ed-title">TOUCH UP</div>
+          <button class="btn pink" data-a="done" type="button">Done</button>
+        </div>
+        <div class="ed-stage checker" id="edStage"><div class="ed-wrap" id="edWrap"><canvas id="edCanvas"></canvas></div></div>
+        <div class="ed-hint" id="edHint"></div>
+        <div class="ed-tools">
+          <div class="seg" role="group" aria-label="Tool">
+            <button type="button" data-t="magic" class="on">Magic erase</button>
+            <button type="button" data-t="erase">Erase</button>
+            <button type="button" data-t="restore">Restore</button>
+          </div>
+          <div class="ed-sliders">
+            <label class="slider"><span>Brush</span><input id="edBrush" type="range" min="6" max="90" value="${brush}"></label>
+            <label class="slider"><span>Match</span><input id="edTol" type="range" min="6" max="80" value="${tolerance}"></label>
+          </div>
+          <div class="ed-row">
+            <button class="btn" type="button" data-a="undo">Undo</button>
+            <button class="btn" type="button" data-a="auto">Auto cut</button>
+            <button class="btn" type="button" data-a="all">Keep all</button>
+          </div>
+        </div>`;
+      ov.hidden = false;
+      const cv = ov.querySelector('#edCanvas'), wrap = ov.querySelector('#edWrap'), stage = ov.querySelector('#edStage');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      const out = ctx.createImageData(w, h);
+      const hints = { magic: 'Tap a background area to erase everything that colour around it. Pinch with two fingers to zoom.', erase: 'Paint over anything that should go. Pinch with two fingers to zoom.', restore: 'Paint to bring back parts of the photo. Faded areas are what you removed.' };
+      const hint = () => { ov.querySelector('#edHint').textContent = hints[tool]; };
+      function draw(x0 = 0, y0 = 0, x1 = w, y1 = h) {
+        x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(w, Math.ceil(x1)); y1 = Math.min(h, Math.ceil(y1));
+        const d = img.data, o = out.data, ghost = tool === 'restore' ? 70 : 0;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+          const p = y * w + x, i = p * 4;
+          o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2];
+          o[i + 3] = (mask[p] || ghost) * d[i + 3] / 255;
+        }
+        ctx.putImageData(out, 0, 0, x0, y0, x1 - x0, y1 - y0);
+      }
+      // fit canvas into stage
+      let view = { s: 1, tx: 0, ty: 0 };
+      function layout() {
+        const r = stage.getBoundingClientRect();
+        const sc = Math.min(r.width / w, r.height / h);
+        cv.style.width = (w * sc) + 'px'; cv.style.height = (h * sc) + 'px';
+        wrap.style.left = ((r.width - w * sc) / 2) + 'px'; wrap.style.top = ((r.height - h * sc) / 2) + 'px';
+        applyView();
+      }
+      const applyView = () => { wrap.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`; };
+      const toImg = (cx, cy) => { const r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * w, (cy - r.top) / r.height * h, w / r.width]; };
+      const pushUndo = () => { undo.push(mask.slice()); if (undo.length > 20) undo.shift(); };
+
+      function stamp(x, y, rad, val, box) {
+        const r2 = rad * rad, xa = Math.max(0, Math.floor(x - rad)), xb = Math.min(w - 1, Math.ceil(x + rad)), ya = Math.max(0, Math.floor(y - rad)), yb = Math.min(h - 1, Math.ceil(y + rad));
+        for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) { const dx = xx - x, dy = yy - y; if (dx * dx + dy * dy <= r2) mask[yy * w + xx] = val; }
+        box[0] = Math.min(box[0], xa); box[1] = Math.min(box[1], ya); box[2] = Math.max(box[2], xb + 1); box[3] = Math.max(box[3], yb + 1);
+      }
+
+      const pts = new Map();
+      let mode = null, last = null, gesture = null, moved = 0, downAt = null;
+      stage.addEventListener('pointerdown', e => {
+        stage.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 1) {
+          mode = 'paint'; moved = 0; downAt = [e.clientX, e.clientY];
+          pushUndo();
+          last = toImg(e.clientX, e.clientY);
+          if (tool !== 'magic') { const box = [w, h, 0, 0]; stamp(last[0], last[1], brush / 2 * last[2], tool === 'erase' ? 0 : 255, box); draw(...box); }
+        } else if (pts.size === 2) {
+          if (mode === 'paint' && undo.length) { mask = undo.pop(); draw(); }
+          mode = 'gesture';
+          const [a, b] = [...pts.values()];
+          gesture = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, s: view.s, tx: view.tx, ty: view.ty };
+        }
+      });
+      stage.addEventListener('pointermove', e => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (mode === 'paint') {
+          moved = Math.max(moved, Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]));
+          if (tool === 'magic') return;
+          const cur = toImg(e.clientX, e.clientY), rad = brush / 2 * cur[2];
+          const box = [w, h, 0, 0], dist = Math.hypot(cur[0] - last[0], cur[1] - last[1]), steps = Math.max(1, Math.ceil(dist / Math.max(1, rad / 3)));
+          for (let i = 1; i <= steps; i++) stamp(last[0] + (cur[0] - last[0]) * i / steps, last[1] + (cur[1] - last[1]) * i / steps, rad, tool === 'erase' ? 0 : 255, box);
+          draw(...box); last = cur;
+        } else if (mode === 'gesture' && pts.size >= 2) {
+          const [a, b] = [...pts.values()];
+          const dd = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+          const s = Math.max(1, Math.min(8, gesture.s * dd / gesture.d));
+          const r = stage.getBoundingClientRect(), wl = parseFloat(wrap.style.left) || 0, wt = parseFloat(wrap.style.top) || 0;
+          // keep the point under the starting midpoint under the fingers
+          const ox = gesture.mx - r.left - wl, oy = gesture.my - r.top - wt;
+          const ix = (ox - gesture.tx) / gesture.s, iy = (oy - gesture.ty) / gesture.s;
+          view = { s, tx: mx - r.left - wl - ix * s, ty: my - r.top - wt - iy * s };
+          applyView();
+        }
+      });
+      const end = e => {
+        if (!pts.has(e.pointerId)) return;
+        pts.delete(e.pointerId);
+        if (mode === 'paint' && tool === 'magic' && moved < 10 && e.type === 'pointerup') {
+          const p = toImg(e.clientX, e.clientY);
+          const box = magic(img, mask, p[0], p[1], tolerance, 0);
+          draw(...box);
+        } else if (mode === 'paint' && tool === 'magic' && undo.length) undo.pop();
+        if (pts.size === 0) mode = null;
+      };
+      stage.addEventListener('pointerup', end);
+      stage.addEventListener('pointercancel', end);
+
+      ov.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+        tool = b.dataset.t;
+        ov.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b));
+        hint(); draw();
+      }));
+      ov.querySelector('#edBrush').addEventListener('input', e => { brush = +e.target.value; });
+      ov.querySelector('#edTol').addEventListener('input', e => { tolerance = +e.target.value; });
+      const close = val => { ov.hidden = true; ov.innerHTML = ''; window.removeEventListener('resize', layout); resolve(val); };
+      ov.querySelector('[data-a="cancel"]').addEventListener('click', () => close(null));
+      ov.querySelector('[data-a="done"]').addEventListener('click', () => close({ mask, tol: tolerance }));
+      ov.querySelector('[data-a="undo"]').addEventListener('click', () => { if (undo.length) { mask = undo.pop(); draw(); } });
+      ov.querySelector('[data-a="auto"]').addEventListener('click', () => { pushUndo(); mask = autoMask(img, tolerance).mask; draw(); });
+      ov.querySelector('[data-a="all"]').addEventListener('click', () => { pushUndo(); mask = new Uint8ClampedArray(w * h).fill(255); draw(); });
+      window.addEventListener('resize', layout);
+      hint(); draw();
+      requestAnimationFrame(layout);
+    });
+  }
+
+  // Average colour of a small square around (x,y) — for picking makeup shades from photos.
+  function sample(canvas, x, y, r = 3) {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const x0 = Math.max(0, Math.round(x - r)), y0 = Math.max(0, Math.round(y - r));
+    const ww = Math.min(canvas.width - x0, r * 2 + 1), hh = Math.min(canvas.height - y0, r * 2 + 1);
+    const d = ctx.getImageData(x0, y0, ww, hh).data;
+    let R = 0, G = 0, B = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 20) continue; R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
+    if (!n) return null;
+    return '#' + [R / n, G / n, B / n].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  }
+
+  return { loadFile, getData, autoMask, render, toBlob, openEditor, sample };
+})();
+
+/* ==========================================================================
+   app.js — UI: stage, category bar, closet drawer, fitting, import flow,
+   looks, settings, backup.
+   ========================================================================== */
+(() => {
+  'use strict';
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const f1 = n => Math.round(n * 10) / 10;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rid = p => p + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+  const CATS = [
+    { id: 'tops', label: 'TOPS', one: 'Top' },
+    { id: 'jackets', label: 'JACKETS', one: 'Jacket' },
+    { id: 'bottoms', label: 'BOTTOMS', one: 'Bottoms' },
+    { id: 'dresses', label: 'DRESSES', one: 'Dress' },
+    { id: 'socks', label: 'SOCKS', one: 'Socks' },
+    { id: 'shoes', label: 'SHOES', one: 'Shoes' },
+    { id: 'hats', label: 'HATS', one: 'Hat' },
+    { id: 'glasses', label: 'GLASSES', one: 'Glasses' },
+    { id: 'jewelry', label: 'JEWELRY', one: 'Jewelry' },
+    { id: 'hair', label: 'HAIR', one: 'Hair' },
+    { id: 'makeup', label: 'MAKEUP', one: 'Makeup' },
+    { id: 'body', label: 'BODY', one: 'Body' },
+  ];
+  // outfit slots; "hair" is a photo hairstyle worn instead of the drawn one
+  const CLOTHING = ['tops', 'jackets', 'bottoms', 'dresses', 'socks', 'shoes', 'hats', 'glasses', 'jewelry', 'hair'];
+  // kinds of photo someone can add ("model" = a full-length photo used instead of the drawn doll)
+  const PHOTO_TYPES = [...CLOTHING, 'model'];
+  const catInfo = id => CATS.find(c => c.id === id) || (id === 'model' ? { id: 'model', label: 'MODEL', one: 'Model' } : CATS[0]);
+  const MK = [['eyes', 'Eyes'], ['liner', 'Liner'], ['cheeks', 'Cheeks'], ['lips', 'Lips']];
+  const SUBS = [['neck', 'Neck'], ['ears', 'Ears'], ['wrist', 'Wrist'], ['hair', 'Hair']];
+
+  const ICON = {
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+    none: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6.5 17.5 17.5 6.5" stroke="currentColor" stroke-width="2.6"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
+    photos: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m5 17 5-5 3 3 2-2 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="9" r="1.8" fill="currentColor"/></svg>',
+    pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+    star: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${ART.starPath(20, 21, 18, 8)}" fill="currentColor"/></svg>`,
+    zoom: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    zoomOut: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m15 15 5 5M7 10h6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    palette: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="7.5" cy="11" r="1.6" fill="currentColor"/><circle cx="10" cy="7" r="1.6" fill="currentColor"/><circle cx="15" cy="7" r="1.6" fill="currentColor"/></svg>',
+  };
+
+  const DEFAULT_STATE = () => ({
+    v: 1,
+    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', room: 'pink', model: 'doll' },
+    outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', hats: null, glasses: null, jewelry: ['b-hoops-gold'], hair: null, tuck: false, shoesOver: false },
+    makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1' },
+    shades: [],
+    settings: { starter: true, tour: false },
+  });
+  function merge(base, over) {
+    if (!over || typeof over !== 'object') return base;
+    for (const k of Object.keys(base)) {
+      if (!(k in over)) continue;
+      const b = base[k], o = over[k];
+      if (b && typeof b === 'object' && !Array.isArray(b) && o && typeof o === 'object' && !Array.isArray(o)) base[k] = merge(b, o);
+      else if (o !== undefined) base[k] = o;
+    }
+    return base;
+  }
+
+  let S = DEFAULT_STATE();
+  let ITEMS = [];
+  let LOOKS = [];
+  const BUILTIN = new Map(ART.CATALOG.map(i => [i.id, i]));
+  const ui = { cat: 'tops', mk: 'lips', zoom: null, fitting: null, ready: false };
+
+  const stageEl = $('#stage'), screenEl = $('#screen'), drawerIn = $('#drawerInner'), catsEl = $('#cats');
+
+  /* ---------- lookups ---------- */
+  const itemById = id => ITEMS.find(i => i.id === id) || BUILTIN.get(id) || null;
+  const allShades = t => [...ART.MAKEUP.filter(m => m.type === t), ...S.shades.filter(s => s.type === t)];
+  const shadeById = id => ART.MAKEUP.find(m => m.id === id) || S.shades.find(s => s.id === id) || null;
+  const idsWorn = (cat, outfit = S.outfit) => { const v = outfit[cat]; return Array.isArray(v) ? v : (v ? [v] : []); };
+  const isWorn = id => S.avatar.model === id || CLOTHING.some(c => idsWorn(c).includes(id));
+  const modelItem = (av = S.avatar) => (av && av.model && av.model !== 'doll' && ITEMS.find(i => i.id === av.model && i.cat === 'model')) || null;
+  function unwear(id) {
+    for (const c of CLOTHING) { if (Array.isArray(S.outfit[c])) S.outfit[c] = S.outfit[c].filter(x => x !== id); else if (S.outfit[c] === id) S.outfit[c] = null; }
+    if (S.avatar.model === id) S.avatar.model = 'doll';
+  }
+  const photoTile = (i, on, attr = 'data-wear') => `<div class="tile-wrap"><button type="button" class="tile photo${on ? ' on' : ''}" ${attr}="${i.id}" aria-label="${esc(i.name)}" aria-pressed="${on}"><img src="${esc(Store.imageURL(i.id))}" alt="" loading="lazy" draggable="false"></button><button type="button" class="tile-edit" data-edit="${i.id}" aria-label="Edit ${esc(i.name)}">${ICON.pencil}</button></div>`;
+  function wornList(outfit = S.outfit) {
+    const out = [];
+    for (const cat of CLOTHING) for (const id of idsWorn(cat, outfit)) {
+      const it = itemById(id);
+      if (it) out.push({ item: it, url: it.builtin ? '' : Store.imageURL(it.id) });
+    }
+    return out;
+  }
+  function makeupObj(mk = S.makeup) { const o = {}; for (const [t] of MK) o[t] = mk && mk[t] ? shadeById(mk[t]) : null; return o; }
+  const pool = cat => [...ITEMS.filter(i => i.cat === cat), ...(S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [])];
+
+  /* ---------- default placement for photo pieces (doll coordinates) ---------- */
+  function defaultFit(cat, sub, iw, ih) {
+    const a = ih / Math.max(1, iw);
+    const byW = (w, cx, top) => ({ cx, cy: top + w * a / 2, w, h: w * a });
+    const byH = (h, cx, top) => ({ cx, cy: top + h / 2, w: h / a, h });
+    let r;
+    switch (cat) {
+      case 'tops': r = byH(215, 200, 262); if (r.w > 300) r = byW(300, 200, 262); if (r.w < 130) r = byW(130, 200, 262); break;
+      case 'jackets': r = byH(275, 200, 254); if (r.w > 330) r = byW(330, 200, 254); if (r.w < 170) r = byW(170, 200, 254); break;
+      case 'dresses': r = byW(190, 200, 262); if (r.h > 660) r = byH(660, 200, 262); if (r.h < 260) r = byH(300, 200, 262); break;
+      case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 438 + 226, w: 152, h: 452 } : byW(152, 200, 434); break;
+      case 'socks': r = byW(104, 200, 0); if (r.h > 380) r = byH(380, 200, 0); r.cy = 952 - r.h / 2; break;
+      case 'shoes': r = byW(128, 200, 0); if (r.h > 220) r = byH(220, 200, 0); r.cy = 962 - r.h / 2; break;
+      case 'hats': r = byW(210, 200, 0); if (r.h > 160) r = byH(160, 200, 0); r.cy = 120 - r.h / 2 + r.h * .15; break;
+      case 'glasses': r = byW(164, 200, 0); r.cy = 160; break;
+      case 'hair': r = byW(204, 200, 34); if (r.h > 560) r = byH(560, 200, 34); break;
+      case 'model': r = byH(912, 200, 40); break;
+      case 'jewelry':
+        if (sub === 'ears') { r = byH(40, 128, 176); if (r.w > 34) r = byW(34, 128, 176); }
+        else if (sub === 'wrist') { r = byW(34, 109, 524); }
+        else if (sub === 'hair') { r = byW(48, 158, 70); }
+        else { r = byW(84, 200, 250); if (r.h > 130) r = byH(130, 200, 250); }
+        break;
+      default: r = byW(150, 200, 300);
+    }
+    return { cx: f1(r.cx), cy: f1(r.cy), w: f1(r.w), h: f1(r.h), r: 0, z: 0 };
+  }
+
+  /* ---------- status + toast ---------- */
+  function setStatus(kind) {
+    const labels = { loading: 'LOADING CLOSET…', saving: 'SAVING…', saved: Store.mode === 'cloud' ? 'SAVED TO ACCOUNT' : 'SAVED ON DEVICE', error: 'NOT SAVED', memory: 'NOT SAVING' };
+    const led = $('#led');
+    led.dataset.s = kind; led.title = labels[kind] || '';
+    $('#saveStatus').textContent = labels[kind] || '';
+  }
+  let toastT = 0;
+  function toast(msg, opt = {}) {
+    const t = $('#toast');
+    t.innerHTML = `<span>${esc(msg)}</span>` + (opt.action ? `<button type="button">${esc(opt.action)}</button>` : '');
+    t.hidden = false;
+    if (opt.action) t.querySelector('button').onclick = () => { t.hidden = true; opt.onAction(); };
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { t.hidden = true; }, opt.ms || (opt.action ? 5000 : 2800));
+  }
+  function errMsg(e) {
+    const code = e && e.code;
+    if (code === 'quota_or_state' || code === 'quota_exceeded') return 'Your closet storage is full. Delete a few pieces and try again.';
+    if (code === 'too_large') return 'That photo is too large to save. Try a smaller one.';
+    if (code === 'rate_limited' || code === 'resource_exhausted') return 'Saving too fast. Wait a moment and try again.';
+    if (e && e.name === 'QuotaExceededError') return 'This device is out of storage for the closet. Delete a few pieces and try again.';
+    return (e && e.message) || 'Something went wrong. Try again.';
+  }
+
+  /* ---------- saving ---------- */
+  let saveTimer = 0, savePending = false;
+  function scheduleSave() {
+    if (!ui.ready) return;
+    savePending = true;
+    setStatus(Store.mode === 'memory' ? 'memory' : 'saving');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 900);
+  }
+  async function flushSave() {
+    clearTimeout(saveTimer);
+    if (!savePending || !ui.ready) return;
+    savePending = false;
+    try { await Store.saveState(S); setStatus(Store.mode === 'memory' ? 'memory' : 'saved'); }
+    catch (e) { setStatus('error'); toast(errMsg(e)); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+
+  /* ---------- stage ---------- */
+  const FULL = [ART.VB.x, ART.VB.y, ART.VB.w, ART.VB.h];
+  const FACE = [90, 30, 220, 252];
+  let vbCur = FULL.slice(), vbRaf = 0;
+  function wantVB() {
+    if (ui.fitting) {
+      const it = fitItem();
+      if (it) {
+        const s = Math.max(it.fit.w, it.fit.h) * 2.3;
+        if (s < ART.VB.h * .75) { const z = Math.max(230, s); return [it.fit.cx - z / 2, it.fit.cy - z / 2, z, z]; }
+      }
+      return FULL;
+    }
+    const zoomed = ui.zoom == null ? ui.cat === 'makeup' : ui.zoom;
+    return zoomed ? FACE : FULL;
+  }
+  function applyVB(animate) {
+    const to = wantVB();
+    const zoomed = to !== FULL;
+    const zb = $('#zoomBtn');
+    zb.innerHTML = zoomed ? ICON.zoomOut : ICON.zoom;
+    zb.setAttribute('aria-label', zoomed ? 'Show whole doll' : 'Zoom in on face');
+    cancelAnimationFrame(vbRaf);
+    if (!animate || reduceMotion) { vbCur = to.slice(); stageEl.setAttribute('viewBox', vbCur.map(f1).join(' ')); return; }
+    const from = vbCur.slice(), t0 = performance.now(), dur = 320;
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+      vbCur = from.map((v, i) => v + (to[i] - v) * e);
+      stageEl.setAttribute('viewBox', vbCur.map(f1).join(' '));
+      if (t < 1) vbRaf = requestAnimationFrame(step);
+    };
+    vbRaf = requestAnimationFrame(step);
+  }
+  function renderStage() {
+    const m = modelItem(), fi = fitItem();
+    stageEl.innerHTML = ART.doll(S.avatar, makeupObj(), wornList(), {
+      fitId: ui.fitting && ui.fitting.id, withRoom: true,
+      model: m ? { item: m, url: Store.imageURL(m.id) } : null,
+      guide: !!(fi && fi.cat === 'model'),
+      layers: { tuck: !!S.outfit.tuck, shoesOver: !!S.outfit.shoesOver },
+    });
+    updateLabel();
+  }
+  function updateLabel() {
+    const c = catInfo(ui.cat);
+    let txt = '';
+    if (ui.cat === 'hair') {
+      const ph = S.outfit.hair && itemById(S.outfit.hair);
+      txt = ph ? ph.name : modelItem() ? 'Own hair' : ((ART.HAIR[S.avatar.hair] || {}).name || '');
+    } else if (CLOTHING.includes(ui.cat)) {
+      const ids = idsWorn(ui.cat);
+      txt = ids.length ? ids.map(id => (itemById(id) || {}).name).filter(Boolean).join(' + ') : 'Nothing on';
+    } else if (ui.cat === 'makeup') {
+      const sh = S.makeup[ui.mk] && shadeById(S.makeup[ui.mk]);
+      txt = MK.find(m => m[0] === ui.mk)[1] + ' · ' + (sh ? sh.name : 'none');
+    } else { const m = modelItem(); txt = m ? m.name : 'Drawn doll'; }
+    $('#stageCat').textContent = ui.fitting ? 'FITTING' : c.label;
+    $('#stageItem').textContent = txt;
+  }
+  function flash() {
+    if (reduceMotion) return;
+    screenEl.classList.remove('flash'); void screenEl.offsetWidth; screenEl.classList.add('flash');
+  }
+
+  /* ---------- category bar ---------- */
+  function renderCats() {
+    catsEl.innerHTML = CATS.map(c => {
+      let has = false;
+      if (CLOTHING.includes(c.id)) has = idsWorn(c.id).length > 0;
+      else if (c.id === 'makeup') has = MK.some(([t]) => S.makeup[t]);
+      return `<button type="button" role="tab" class="cat${c.id === ui.cat ? ' on' : ''}" aria-selected="${c.id === ui.cat}" data-cat="${c.id}">${c.label}${has ? '<i class="dot" aria-hidden="true">✦</i>' : ''}</button>`;
+    }).join('');
+    const on = catsEl.querySelector('.on');
+    if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  function setCat(cat) {
+    if (ui.fitting) endFit(true);
+    ui.cat = cat; ui.zoom = null;
+    try { localStorage.setItem('dressup26.cat', cat); } catch (e) { }
+    renderCats(); renderDrawer(); updateLabel(); applyVB(true);
+    drawerIn.scrollTop = 0;
+  }
+
+  /* ---------- drawer ---------- */
+  function renderDrawer() {
+    if (ui.fitting) return renderFitPanel();
+    if (ui.cat === 'makeup') return renderMakeup();
+    if (ui.cat === 'body') return renderBody();
+    if (ui.cat === 'hair') return renderHair();
+    renderCloset(ui.cat);
+  }
+  const measureG = () => $('#measure');
+  function vbFor(item) {
+    if (item.vb) return item.vb;
+    const g = measureG();
+    g.innerHTML = item.svg;
+    let b = null;
+    try { b = g.getBBox(); } catch (e) { }
+    g.innerHTML = '';
+    if (!b || !b.width) return '100 100 200 200';
+    const size = Math.max(b.width, b.height) * 1.12 + 6, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    item.vb = `${f1(cx - size / 2)} ${f1(cy - size / 2)} ${f1(size)} ${f1(size)}`;
+    return item.vb;
+  }
+  function renderCloset(cat) {
+    const mine = ITEMS.filter(i => i.cat === cat);
+    const starter = S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [];
+    const worn = new Set(idsWorn(cat));
+    const one = catInfo(cat).one.toLowerCase();
+    let h = `<div class="grid">`;
+    if (cat === 'tops' || cat === 'shoes') {
+      const key = cat === 'tops' ? 'tuck' : 'shoesOver', on = S.outfit[key] ? 1 : 0;
+      const labels = cat === 'tops' ? ['Untucked', 'Tucked in'] : ['Under pants', 'Over pants'];
+      h += `<div class="layer-row"><span class="px">LAYER</span><div class="seg sm" role="group" aria-label="${cat === 'tops' ? 'Tuck tops into bottoms' : 'Shoes over or under pants'}">${labels.map((l, i) => `<button type="button" data-layer="${key}" data-v="${i}" class="${on === i ? 'on' : ''}" aria-pressed="${on === i}">${l}</button>`).join('')}</div></div>`;
+    }
+    h += `<div class="grid-label">MY CLOSET${mine.length ? ' · ' + mine.length : ''}</div>`;
+    h += `<button type="button" class="tile add" data-add="${cat}"><span class="ic">${ICON.plus}</span><span class="cap">ADD PHOTOS</span></button>`;
+    h += `<button type="button" class="tile none${worn.size ? '' : ' on'}" data-none="${cat}" aria-label="Wear no ${esc(one)}"><span class="ic">${ICON.none}</span><span class="cap">NONE</span></button>`;
+    h += mine.map(i => `<div class="tile-wrap"><button type="button" class="tile photo${worn.has(i.id) ? ' on' : ''}" data-wear="${i.id}" aria-label="${esc(i.name)}" aria-pressed="${worn.has(i.id)}"><img src="${esc(Store.imageURL(i.id))}" alt="" loading="lazy" draggable="false"></button><button type="button" class="tile-edit" data-edit="${i.id}" aria-label="Edit ${esc(i.name)}">${ICON.pencil}</button></div>`).join('');
+    if (!mine.length) h += `<p class="grid-note">Add photos of your own ${esc(cat === 'jewelry' ? 'jewelry' : catInfo(cat).label.toLowerCase())} to try them on the doll.</p>`;
+    if (starter.length) {
+      h += `<div class="grid-label">STARTER RACK</div>`;
+      h += starter.map(i => `<button type="button" class="tile${worn.has(i.id) ? ' on' : ''}" data-wear="${i.id}" aria-label="${esc(i.name)}" aria-pressed="${worn.has(i.id)}" title="${esc(i.name)}"><svg viewBox="${vbFor(i)}" aria-hidden="true">${i.svg.replace(/ clip-path="url\(#noarms\)"/g, '')}</svg></button>`).join('');
+    }
+    h += '</div>';
+    drawerIn.innerHTML = h;
+  }
+  function mkIcon(t, s) {
+    const c = s.color || '#ffc2d8';
+    if (t === 'eyes') return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 26 C14 8 46 4 54 24 C56 12 44 4 30 4 C18 4 8 12 8 26Z" fill="${c}"/><path d="M10 26 C18 14 42 12 52 26 C42 36 18 36 10 26Z" fill="#fff"/><circle cx="31" cy="26" r="7" fill="#5a3a2a"/><circle cx="33" cy="23" r="2" fill="#fff"/><path d="M8 26 C16 12 44 10 54 26" fill="none" stroke="#1d0f1a" stroke-width="3" stroke-linecap="round"/></svg>`;
+    if (t === 'liner') return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M10 28 C18 14 42 12 52 28 C42 38 18 38 10 28Z" fill="#fff"/><circle cx="31" cy="28" r="7" fill="#5a3a2a"/><path d="M6 28 C14 10 44 8 54 26 L58 14 L50 26 C44 16 16 16 6 28Z" fill="${c}" stroke="${c === '#ffffff' ? '#bbb' : c}" stroke-width="1"/></svg>`;
+    if (t === 'cheeks') return `<svg viewBox="0 0 60 44" aria-hidden="true"><circle cx="30" cy="22" r="19" fill="#f6cfb5"/><circle cx="30" cy="22" r="12" fill="${c}" opacity=".75"/><circle cx="25" cy="17" r="4" fill="#fff" opacity=".35"/></svg>`;
+    return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 22 C16 10 26 8 30 14 C34 8 44 10 52 22 C42 25 18 25 8 22Z" fill="${ART.dk(c, .12)}"/><path d="M8 22 C18 40 42 40 52 22 C42 27 18 27 8 22Z" fill="${c}"${s.color ? '' : ' opacity=".55"'}/>${s.gloss ? '<ellipse cx="36" cy="30" rx="6" ry="2" fill="#fff" opacity=".7"/>' : ''}</svg>`;
+  }
+  function renderMakeup() {
+    const t = ui.mk, cur = S.makeup[t];
+    let h = `<div class="seg mk-tabs" role="tablist">${MK.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === t}" data-mk="${k}" class="${k === t ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    if (modelItem()) h += `<p class="grid-note mk-note">Makeup is drawn on the doll's face, so it doesn't show while a photo model is on. Switch back to the drawn doll in BODY to see it.</p>`;
+    h += '<div class="grid">';
+    h += `<button type="button" class="tile none${cur ? '' : ' on'}" data-shade=""><span class="ic">${ICON.none}</span><span class="cap">NONE</span></button>`;
+    h += allShades(t).map(s => {
+      const tile = `<button type="button" class="tile swatch${cur === s.id ? ' on' : ''}" data-shade="${s.id}" aria-pressed="${cur === s.id}">${mkIcon(t, s)}<span class="cap">${esc(s.name)}</span></button>`;
+      return s.builtin ? tile : `<div class="tile-wrap">${tile}<button type="button" class="tile-edit x" data-delshade="${s.id}" aria-label="Delete ${esc(s.name)}">✕</button></div>`;
+    }).join('');
+    h += `<label class="tile add"><input type="color" id="mixColor" value="#ff6fb5" class="vh"><span class="ic">${ICON.palette}</span><span class="cap">MIX A COLOR</span></label>`;
+    h += `<button type="button" class="tile add" data-add="makeup"><span class="ic">${ICON.camera}</span><span class="cap">FROM A PHOTO</span></button>`;
+    h += '</div>';
+    drawerIn.innerHTML = h;
+    $('#mixColor').addEventListener('change', e => {
+      const color = e.target.value;
+      const sh = { id: rid('s'), type: t, name: `My ${MK.find(m => m[0] === t)[1].toLowerCase()} ${color.toUpperCase()}`, color, gloss: t === 'lips', shimmer: false };
+      S.shades.push(sh); S.makeup[t] = sh.id;
+      changed(true);
+    });
+  }
+  function swatchRow(key, list, extra = '') {
+    return `<div class="swatches"${extra}>${list.map(([name, c, v]) => `<button type="button" class="sw${String(S.avatar[key]) === String(v) ? ' on' : ''}" style="--c:${c}" data-av="${key}" data-v="${esc(v)}" aria-label="${esc(name)}" title="${esc(name)}"></button>`).join('')}</div>`;
+  }
+  function renderBody() {
+    const av = S.avatar, m = modelItem(), models = ITEMS.filter(i => i.cat === 'model');
+    let h = `<div class="body-panel">
+      <div class="grid-label">MODEL</div>
+      <div class="grid">
+        <button type="button" class="tile${m ? '' : ' on'}" data-model="doll" aria-label="Drawn doll" title="Drawn doll"><svg viewBox="56 14 288 300" aria-hidden="true">${ART.headOnly(av, makeupObj())}</svg></button>
+        <button type="button" class="tile add" data-add="model"><span class="ic">${ICON.camera}</span><span class="cap">ADD PHOTO</span></button>
+        ${models.map(i => photoTile(i, !!m && m.id === i.id, 'data-model')).join('')}
+      </div>`;
+    if (!models.length) h += `<p class="grid-note">Add a full-length photo of yourself, or anyone, to dress up instead of the drawn doll. Stand against a plain wall with your arms a little away from your sides.</p>`;
+    if (m) h += `<p class="grid-note">Skin, eyes and the base layer belong to the drawn doll. To line your photo up again, tap the pencil on it and choose <b>Adjust fit on doll</b>.</p>`;
+    else h += `<div class="grid-label">SKIN</div>${swatchRow('skin', ART.SKIN.map((c, i) => ['Skin tone ' + (i + 1), c, i]))}
+      <div class="grid-label">EYES</div>${swatchRow('eyes', ART.EYE_COLORS.map(([n, c]) => [n, c, c]))}
+      <div class="grid-label">BASE LAYER</div>${swatchRow('base', ART.BASE_COLORS.map(([n, c]) => [n, c, c]))}`;
+    h += `<div class="grid-label">ROOM</div>
+      <div class="grid">${ART.ROOMS.map(r => `<button type="button" class="tile room${av.room === r.id ? ' on' : ''}" data-av="room" data-v="${r.id}" aria-label="${esc(r.name)}" title="${esc(r.name)}"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/></svg></button>`).join('')}</div>
+    </div>`;
+    drawerIn.innerHTML = h;
+  }
+  function renderHair() {
+    const av = S.avatar, m = modelItem(), mine = ITEMS.filter(i => i.cat === 'hair'), cur = S.outfit.hair;
+    let h = `<div class="grid"><div class="grid-label">MY HAIR PHOTOS${mine.length ? ' · ' + mine.length : ''}</div>
+      <button type="button" class="tile add" data-add="hair"><span class="ic">${ICON.plus}</span><span class="cap">ADD PHOTOS</span></button>`;
+    if (m) h += `<button type="button" class="tile none${cur ? '' : ' on'}" data-none="hair"><span class="ic">${ICON.none}</span><span class="cap">OWN HAIR</span></button>`;
+    h += mine.map(i => photoTile(i, cur === i.id)).join('');
+    if (!mine.length) h += `<p class="grid-note">Add photos of hairstyles to try them on. In <b>Touch up</b>, erase the face so only the hair is left and it frames the doll's face.</p>`;
+    if (m) h += `<p class="grid-note">Your photo model keeps its own hair until you put a hair photo on. Drawn hairstyles are for the drawn doll.</p>`;
+    else {
+      h += `<div class="grid-label">DRAWN STYLES</div>` + Object.entries(ART.HAIR).map(([k, hh]) => `<button type="button" class="tile${!cur && av.hair === k ? ' on' : ''}" data-av="hair" data-v="${k}" aria-label="${esc(hh.name)}" title="${esc(hh.name)}"><svg viewBox="56 14 288 300" aria-hidden="true">${ART.headOnly({ ...av, hair: k }, makeupObj())}</svg></button>`).join('');
+      h += `<div class="grid-label">HAIR COLOR</div>` + swatchRow('hairColor', ART.HAIR_COLORS.map(([n, c]) => [n, c, c]), ' style="grid-column:1/-1"');
+    }
+    drawerIn.innerHTML = h + '</div>';
+  }
+
+  /* ---------- wearing ---------- */
+  function wearDirect(it) {
+    const cat = it.cat;
+    if (cat === 'model') { S.avatar.model = it.id; return; }
+    if (cat === 'jewelry') { if (!S.outfit.jewelry.includes(it.id)) S.outfit.jewelry = [...S.outfit.jewelry, it.id].slice(-8); return; }
+    S.outfit[cat] = it.id;
+    if (cat === 'dresses') { S.outfit.tops = null; S.outfit.bottoms = null; }
+    if (cat === 'tops' || cat === 'bottoms') S.outfit.dresses = null;
+  }
+  function toggleWear(id) {
+    const it = itemById(id);
+    if (!it) return;
+    if (it.cat === 'jewelry') {
+      const a = S.outfit.jewelry.slice(), i = a.indexOf(id);
+      if (i >= 0) a.splice(i, 1); else a.push(id);
+      S.outfit.jewelry = a.slice(-8);
+    } else if (S.outfit[it.cat] === id) S.outfit[it.cat] = null;
+    else wearDirect(it);
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { }
+    changed();
+  }
+  function changed(full) {
+    renderStage(); renderCats();
+    if (full) renderDrawer(); else updateSelection();
+    scheduleSave();
+  }
+  function updateSelection() {
+    if (ui.fitting) return;
+    if (CLOTHING.includes(ui.cat) && ui.cat !== 'hair') {
+      const worn = new Set(idsWorn(ui.cat));
+      $$('[data-wear]', drawerIn).forEach(t => { const on = worn.has(t.dataset.wear); t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
+      const n = $('[data-none]', drawerIn); if (n) n.classList.toggle('on', !worn.size);
+    } else renderDrawer();
+  }
+  function cycle(dir) {
+    if (ui.fitting) return;
+    const cat = ui.cat;
+    if (cat === 'makeup') {
+      const list = [null, ...allShades(ui.mk).map(s => s.id)];
+      const i = list.indexOf(S.makeup[ui.mk] || null);
+      S.makeup[ui.mk] = list[(i + dir + list.length) % list.length];
+      return changed();
+    }
+    if (cat === 'body') {
+      const ids = ['doll', ...ITEMS.filter(i => i.cat === 'model').map(i => i.id)];
+      if (ids.length > 1) { const i = Math.max(0, ids.indexOf(S.avatar.model || 'doll')); S.avatar.model = ids[(i + dir + ids.length) % ids.length]; }
+      else S.avatar.skin = (S.avatar.skin + dir + ART.SKIN.length) % ART.SKIN.length;
+      return changed(true);
+    }
+    if (cat === 'hair') {
+      const photos = ITEMS.filter(i => i.cat === 'hair').map(i => 'p:' + i.id);
+      const list = modelItem() ? ['own', ...photos] : [...Object.keys(ART.HAIR).map(k => 's:' + k), ...photos];
+      const cur = S.outfit.hair ? 'p:' + S.outfit.hair : modelItem() ? 'own' : 's:' + S.avatar.hair;
+      const next = list[(Math.max(0, list.indexOf(cur)) + dir + list.length) % list.length];
+      if (next.startsWith('p:')) S.outfit.hair = next.slice(2);
+      else { S.outfit.hair = null; if (next.startsWith('s:')) S.avatar.hair = next.slice(2); }
+      return changed(true);
+    }
+    const list = [null, ...pool(cat).map(i => i.id)];
+    const cur = idsWorn(cat).at(-1) || null;
+    const next = list[(list.indexOf(cur) + dir + list.length) % list.length];
+    if (cat === 'jewelry') S.outfit.jewelry = next ? [next] : [];
+    else if (next) wearDirect(itemById(next)); else S.outfit[cat] = null;
+    changed();
+    const t = next && $(`[data-wear="${next}"]`, drawerIn);
+    if (t) t.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  function shuffle() {
+    const before = clone({ outfit: S.outfit, makeup: S.makeup });
+    const rand = a => a[Math.floor(Math.random() * a.length)];
+    const pick = cat => {
+      const mine = ITEMS.filter(i => i.cat === cat), st = S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [];
+      const p = mine.length && (Math.random() < .7 || !st.length) ? mine : st;
+      return p.length ? rand(p).id : null;
+    };
+    const o = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, hats: null, glasses: null, jewelry: [], hair: S.outfit.hair, tuck: Math.random() < .3, shoesOver: Math.random() < .3 };
+    if (pool('dresses').length && (Math.random() < .25 || !pool('tops').length)) o.dresses = pick('dresses');
+    else { o.tops = pick('tops'); o.bottoms = pick('bottoms'); }
+    o.shoes = pick('shoes');
+    if (Math.random() < .4) o.socks = pick('socks');
+    if (Math.random() < .35) o.jackets = pick('jackets');
+    if (Math.random() < .3) o.hats = pick('hats');
+    if (Math.random() < .3) o.glasses = pick('glasses');
+    const jp = pool('jewelry');
+    for (let i = 0, n = Math.floor(Math.random() * 3); i < n && jp.length; i++) { const id = rand(jp).id; if (!o.jewelry.includes(id)) o.jewelry.push(id); }
+    S.outfit = o;
+    const mk = (t, p) => Math.random() < p ? rand(allShades(t)).id : null;
+    S.makeup = { eyes: mk('eyes', .8), liner: mk('liner', .6), cheeks: mk('cheeks', .8), lips: mk('lips', .9) };
+    flash();
+    changed(true);
+    toast('New look!', { action: 'Undo', onAction: () => { S.outfit = before.outfit; S.makeup = before.makeup; changed(true); } });
+  }
+  function undress() {
+    const before = clone(S.outfit);
+    S.outfit = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, hats: null, glasses: null, jewelry: [], hair: S.outfit.hair, tuck: S.outfit.tuck, shoesOver: S.outfit.shoesOver };
+    changed(true);
+    toast('Undressed', { action: 'Undo', onAction: () => { S.outfit = before; changed(true); } });
+  }
+
+  /* ---------- fitting a photo piece ---------- */
+  function fitItem() { return ui.fitting ? ITEMS.find(i => i.id === ui.fitting.id) : null; }
+  function startFit(it) {
+    if (!isWorn(it.id)) wearDirect(it);
+    if (!it.fit) it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih);
+    ui.fitting = { id: it.id, orig: clone(it.fit) };
+    ui.cat = it.cat === 'model' ? 'body' : it.cat;
+    screenEl.classList.add('fitting'); document.body.classList.add('is-fitting');
+    renderCats(); renderStage(); renderDrawer(); applyVB(true);
+    scheduleSave();
+  }
+  function endFit(save) {
+    const it = fitItem(), orig = ui.fitting && ui.fitting.orig;
+    ui.fitting = null;
+    fptr.clear();
+    screenEl.classList.remove('fitting'); document.body.classList.remove('is-fitting');
+    if (it) {
+      if (!save && orig) it.fit = clone(orig);
+      if (save) Store.updateItem(it).catch(e => toast(errMsg(e)));
+    }
+    renderCats(); renderStage(); renderDrawer(); applyVB(true);
+  }
+  const cancelFit = () => endFit(false);
+  function renderFitPanel() {
+    const it = fitItem();
+    if (!it) { ui.fitting = null; return renderDrawer(); }
+    const asp0 = it.ih / it.iw, stretch = Math.round((it.fit.h / it.fit.w) / asp0 * 100);
+    const zl = it.cat === 'tops' ? ['Tucked in', 'Normal', 'Over all'] : it.cat === 'hair' ? ['Behind', 'Wrap head', 'Over face'] : ['Behind', 'Normal', 'In front'];
+    const isModel = it.cat === 'model';
+    drawerIn.innerHTML = `<div class="fit">
+      <div class="fit-title"><span class="px">${isModel ? 'ALIGN MODEL' : 'ADJUST FIT'}</span><b>${esc(it.name)}</b></div>
+      <p class="fit-hint">${isModel
+        ? 'Line your photo up with the dashed doll outline: top of the head, eyes, shoulders, hips and feet. Clothes are placed by that outline. Drag to move, pinch to resize, or use the sliders, then tap <b>SAVE FIT</b>.'
+        : 'Drag the piece on the doll to move it. Pinch to resize and turn it, or use the sliders. Tap <b>SAVE FIT</b> under the screen when it looks right.'}</p>
+      <label class="slider"><span>Size</span><input type="range" id="fSize" min="12" max="480" value="${Math.round(it.fit.w)}"></label>
+      <label class="slider"><span>Stretch</span><input type="range" id="fStretch" min="40" max="260" value="${Math.max(40, Math.min(260, stretch))}"></label>
+      <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-90" max="90" value="${Math.round(it.fit.r || 0)}"></label>
+      ${isModel ? '' : `<div class="field-label">LAYER</div>
+      <div class="seg" id="fLayer">${[-15, 0, 15].map((z, i) => `<button type="button" data-z="${z}" class="${(it.fit.z || 0) === z ? 'on' : ''}">${zl[i]}</button>`).join('')}</div>`}
+      ${['tops', 'jackets', 'dresses', 'bottoms'].includes(it.cat) ? `<div class="field-label">DOLL'S ARMS</div>
+      <div class="seg" id="fArms"><button type="button" data-arms="1" class="${it.fit.arms !== false ? 'on' : ''}">In front of it</button><button type="button" data-arms="0" class="${it.fit.arms === false ? 'on' : ''}">Behind it</button></div>` : ''}
+      <div class="fit-row"><button type="button" class="chip" data-flip="1">Flip sideways</button></div>
+    </div>`;
+    let raf = 0;
+    const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderStage(); }); };
+    $('#fSize').addEventListener('input', e => { const ratio = it.fit.h / it.fit.w; it.fit.w = +e.target.value; it.fit.h = it.fit.w * ratio; redraw(); });
+    $('#fStretch').addEventListener('input', e => { it.fit.h = it.fit.w * asp0 * (+e.target.value) / 100; redraw(); });
+    $('#fTurn').addEventListener('input', e => { it.fit.r = +e.target.value; redraw(); });
+  }
+  function syncFitSliders() {
+    const it = fitItem(); if (!it) return;
+    const s = $('#fSize'), st = $('#fStretch'), tu = $('#fTurn');
+    if (s) s.value = Math.round(it.fit.w);
+    if (st) st.value = Math.round((it.fit.h / it.fit.w) / (it.ih / it.iw) * 100);
+    if (tu) tu.value = Math.round(it.fit.r || 0);
+  }
+  // gestures on the screen while fitting
+  const fptr = new Map();
+  let fbase = null, fraf = 0;
+  const stageScale = () => { const m = stageEl.getScreenCTM(); return m ? m.a : 1; };
+  function fitBase() { const it = fitItem(); if (!it) return; fbase = { fit: clone(it.fit), p: [...fptr.values()].map(q => ({ ...q })) }; }
+  function fitApply() {
+    const it = fitItem(); if (!it || !fbase) return;
+    const k = stageScale(), p = [...fptr.values()];
+    if (p.length === 1 && fbase.p.length === 1) {
+      it.fit.cx = fbase.fit.cx + (p[0].x - fbase.p[0].x) / k;
+      it.fit.cy = fbase.fit.cy + (p[0].y - fbase.p[0].y) / k;
+    } else if (p.length >= 2 && fbase.p.length >= 2) {
+      const [a0, b0] = fbase.p, [a, b] = p;
+      const d0 = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1, d = Math.hypot(b.x - a.x, b.y - a.y);
+      const s = Math.max(.15, Math.min(6, d / d0));
+      const ang = (Math.atan2(b.y - a.y, b.x - a.x) - Math.atan2(b0.y - a0.y, b0.x - a0.x)) * 180 / Math.PI;
+      it.fit.w = Math.max(8, fbase.fit.w * s); it.fit.h = Math.max(8, fbase.fit.h * s);
+      let r = (fbase.fit.r || 0) + ang; while (r > 180) r -= 360; while (r < -180) r += 360;
+      it.fit.r = r;
+      it.fit.cx = fbase.fit.cx + ((a.x + b.x) / 2 - (a0.x + b0.x) / 2) / k;
+      it.fit.cy = fbase.fit.cy + ((a.y + b.y) / 2 - (a0.y + b0.y) / 2) / k;
+    }
+    if (!fraf) fraf = requestAnimationFrame(() => { fraf = 0; renderStage(); });
+  }
+  screenEl.addEventListener('pointerdown', e => {
+    if (!ui.fitting || e.target.closest('button')) return;
+    e.preventDefault();
+    try { screenEl.setPointerCapture(e.pointerId); } catch (_) { }
+    fptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    fitBase();
+  });
+  screenEl.addEventListener('pointermove', e => {
+    if (!ui.fitting || !fptr.has(e.pointerId)) return;
+    const p = fptr.get(e.pointerId); p.x = e.clientX; p.y = e.clientY;
+    fitApply();
+  });
+  const fitUp = e => { if (!fptr.has(e.pointerId)) return; fptr.delete(e.pointerId); fitBase(); syncFitSliders(); };
+  screenEl.addEventListener('pointerup', fitUp);
+  screenEl.addEventListener('pointercancel', fitUp);
+  screenEl.addEventListener('wheel', e => {
+    const it = fitItem(); if (!it) return;
+    e.preventDefault();
+    const s = Math.exp(-e.deltaY * .0015);
+    it.fit.w = Math.max(8, it.fit.w * s); it.fit.h = Math.max(8, it.fit.h * s);
+    renderStage(); syncFitSliders();
+  }, { passive: false });
+
+  /* ---------- sheets ---------- */
+  function openSheet(title, build) {
+    const sh = $('#sheet');
+    sh.innerHTML = `<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet-head"><h2 id="sheetTitle">${esc(title)}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div><div class="sheet-body"></div></div>`;
+    sh.hidden = false;
+    sh.onclick = e => { if (e.target === sh || e.target.closest('[data-close]')) closeSheet(); };
+    build($('.sheet-body', sh));
+    const x = $('[data-close]', sh); if (x) x.focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    const sh = $('#sheet');
+    if (sh.hidden) return;
+    sh.hidden = true; sh.innerHTML = '';
+    imp.queue = []; imp.body = null;
+  }
+
+  /* ---------- adding photos ---------- */
+  const imp = { queue: [], i: 0, cur: null, cat: 'tops', sub: 'neck', mkType: 'lips', added: [], shades: 0, body: null, nameDraft: '' };
+  function openAdd(cat) {
+    if (!ui.ready) { toast('Your closet is still loading. Try again in a moment.'); return; }
+    imp.cat = cat && (PHOTO_TYPES.includes(cat) || cat === 'makeup') ? cat : 'tops';
+    if (cat === 'makeup') imp.mkType = ui.mk;
+    imp.queue = []; imp.added = []; imp.shades = 0; imp.nameDraft = '';
+    openSheet('Add to your closet', renderAddStart);
+  }
+  function renderAddStart(body) {
+    imp.body = body;
+    body.innerHTML = `
+      <p class="lede">Pick photos of your clothes from your photo library, as many as you like, then sort them one at a time. Each piece is cut out from its background and hung in your closet.</p>
+      <div class="pick-row">
+        <label class="bigbtn pink"><span class="ic">${ICON.photos}</span><span>Choose photos</span><input type="file" id="pickLib" accept="image/*" multiple class="vh"></label>
+        <label class="bigbtn"><span class="ic">${ICON.camera}</span><span>Take a photo</span><input type="file" id="pickCam" accept="image/*" capture="environment" class="vh"></label>
+      </div>
+      <div class="tips"><div class="px">TIPS FOR CLEAN CUTOUTS</div><ul>
+        <li>Lay clothes flat on the floor or bed, or hang them on a plain wall. A background that contrasts with the piece cuts out best.</li>
+        <li>One piece per photo. You can touch up any cutout with your finger.</li>
+        <li>Choose <b>Model</b> for a full-length photo of yourself to dress up instead of the drawn doll, or <b>Hair</b> for hairstyles to try on.</li>
+        <li>Snap a lipstick or eyeshadow and choose <b>Makeup</b> to add its color to your makeup bag.</li>
+      </ul></div>`;
+    const onPick = e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) startQueue(files); };
+    $('#pickLib', body).addEventListener('change', onPick);
+    $('#pickCam', body).addEventListener('change', onPick);
+  }
+  async function startQueue(files) {
+    imp.queue = files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || ''));
+    if (!imp.queue.length) { toast('Those files are not photos. Pick JPG, PNG or HEIC images.'); return; }
+    imp.i = 0;
+    await loadCurrent();
+  }
+  async function loadCurrent() {
+    const body = imp.body;
+    imp.cur = null; renderTriage();
+    await nextFrame();
+    const file = imp.queue[imp.i];
+    let cur;
+    try {
+      const canvas = await Cutout.loadFile(file, 1000);
+      await nextFrame();
+      const { mask, ok } = Cutout.autoMask(Cutout.getData(canvas), 30);
+      cur = { canvas, mask, ok, cut: ok, tol: 30, color: null, preview: null };
+    } catch (e) { cur = { error: errMsg(e) }; }
+    if (imp.body !== body || $('#sheet').hidden) return;
+    imp.cur = cur;
+    renderTriage();
+  }
+  function renderTriage() {
+    const body = imp.body; if (!body) return;
+    const cur = imp.cur, n = imp.queue.length, cat = imp.cat, isMk = cat === 'makeup';
+    const done = imp.added.length + imp.shades;
+    const head = `<div class="tri-head"><span class="px">PHOTO ${imp.i + 1} OF ${n}</span>${done ? `<span class="px dim">${done} ADDED</span>` : ''}</div>`;
+    if (!cur) { body.innerHTML = head + `<div class="tri-preview loading"><div class="spinner" aria-hidden="true"></div><span class="px">CUTTING OUT…</span></div>`; return; }
+    if (cur.error) {
+      body.innerHTML = head + `<p class="note">${esc(cur.error)}</p><div class="sheet-actions"><button type="button" class="btn pink" data-a="skip">Next photo</button></div>`;
+      $('[data-a="skip"]', body).onclick = nextInQueue;
+      return;
+    }
+    body.innerHTML = head + `
+      <div class="tri-preview${isMk ? ' pickable' : ' checker'}"><canvas id="triCanvas"></canvas>${isMk ? '<div class="tri-tap px">TAP THE COLOR YOU WANT</div>' : ''}</div>
+      ${isMk ? `<div class="tri-row"><span class="pick-sw" style="--c:${cur.color || 'transparent'}"></span><span>${cur.color ? 'Picked ' + cur.color.toUpperCase() : 'No color picked yet'}</span></div>`
+        : `<div class="tri-row"><div class="seg" id="triCut"><button type="button" data-cut="1" class="${cur.cut ? 'on' : ''}">Cut out</button><button type="button" data-cut="0" class="${cur.cut ? '' : 'on'}">Whole photo</button></div><button type="button" class="btn" data-a="touch">Touch up</button></div>
+           ${!cur.ok && cur.cut ? '<p class="note">The background wasn’t plain enough to cut out automatically. Tap <b>Touch up</b> and use Magic erase on the background.</p>' : ''}`}
+      <div class="field-label">WHAT IS IT?</div>
+      <div class="chips" id="triCat">${[...PHOTO_TYPES, 'makeup'].map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-c="${c}">${catInfo(c).one}</button>`).join('')}</div>
+      ${cat === 'jewelry' ? `<div class="field-label">WEAR IT ON</div><div class="chips">${SUBS.map(([k, l]) => `<button type="button" class="chip${k === imp.sub ? ' on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>` : ''}
+      ${cat === 'hair' ? '<p class="note">Tap <b>Touch up</b> and erase the face so only the hair is left. It wraps around the doll\'s head.</p>' : ''}
+      ${cat === 'model' ? '<p class="note">A full-length photo against a plain wall works best. After adding it you\'ll line it up with the doll outline so clothes land in the right places.</p>' : ''}
+      ${isMk ? `<div class="field-label">MAKEUP TYPE</div><div class="chips">${MK.map(([k, l]) => `<button type="button" class="chip${k === imp.mkType ? ' on' : ''}" data-mk="${k}">${l}</button>`).join('')}</div>` : ''}
+      <label class="field"><span>NAME (OPTIONAL)</span><input id="triName" maxlength="60" autocomplete="off" placeholder="${isMk ? 'e.g. Cherry lip gloss' : 'e.g. Black cardigan'}" value="${esc(imp.nameDraft)}"></label>
+      <div class="sheet-actions"><button type="button" class="btn" data-a="skip">Skip</button><button type="button" class="btn pink" data-a="add"${isMk && !cur.color ? ' disabled' : ''}>${isMk ? 'Add color' : 'Add to closet'}</button></div>`;
+    drawTri();
+    const keepName = () => { const i = $('#triName', body); if (i) imp.nameDraft = i.value; };
+    body.onclick = async e => {
+      const b = e.target.closest('button'); if (!b || !body.contains(b)) return;
+      if (b.dataset.c) { keepName(); imp.cat = b.dataset.c; return renderTriage(); }
+      if (b.dataset.sub) { keepName(); imp.sub = b.dataset.sub; return renderTriage(); }
+      if (b.dataset.mk) { keepName(); imp.mkType = b.dataset.mk; return renderTriage(); }
+      if (b.dataset.cut) { keepName(); cur.cut = b.dataset.cut === '1'; return renderTriage(); }
+      if (b.dataset.a === 'touch') {
+        keepName();
+        const res = await Cutout.openEditor(cur.canvas, cur.cut ? cur.mask : new Uint8ClampedArray(cur.canvas.width * cur.canvas.height).fill(255), { tol: cur.tol });
+        if (res) { cur.mask = res.mask; cur.tol = res.tol; cur.cut = true; cur.ok = true; cur.preview = null; }
+        return renderTriage();
+      }
+      if (b.dataset.a === 'skip') { imp.nameDraft = ''; return nextInQueue(); }
+      if (b.dataset.a === 'add') return commitTriage(b);
+    };
+    if (isMk) {
+      const cv = $('#triCanvas', body);
+      cv.addEventListener('click', e => {
+        // the canvas is letterboxed with object-fit: contain
+        const r = cv.getBoundingClientRect(), cw = cur.canvas.width, ch = cur.canvas.height;
+        const k = Math.min(r.width / cw, r.height / ch), ox = (r.width - cw * k) / 2, oy = (r.height - ch * k) / 2;
+        const x = (e.clientX - r.left - ox) / k, y = (e.clientY - r.top - oy) / k;
+        if (x < 0 || y < 0 || x >= cw || y >= ch) return;
+        const c = Cutout.sample(cur.canvas, x, y, 3);
+        if (c) { keepName(); cur.color = c; renderTriage(); }
+      });
+    }
+  }
+  function drawTri() {
+    const cur = imp.cur, cv = $('#triCanvas');
+    if (!cv || !cur || !cur.canvas) return;
+    let src = cur.canvas;
+    if (imp.cat !== 'makeup' && cur.cut) { if (!cur.preview) cur.preview = Cutout.render(cur.canvas, cur.mask, 640); src = cur.preview || cur.canvas; }
+    cv.width = src.width; cv.height = src.height;
+    cv.getContext('2d').drawImage(src, 0, 0);
+  }
+  const defaultName = cat => `${catInfo(cat).one} ${ITEMS.filter(i => i.cat === cat).length + 1}`;
+  async function commitTriage(btn) {
+    const cur = imp.cur, cat = imp.cat;
+    const name = (($('#triName') || {}).value || '').trim();
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      if (cat === 'makeup') {
+        const sh = { id: rid('s'), type: imp.mkType, name: name || `${MK.find(m => m[0] === imp.mkType)[1]} ${cur.color.toUpperCase()}`, color: cur.color, gloss: imp.mkType === 'lips', shimmer: false };
+        S.shades.push(sh); S.makeup[sh.type] = sh.id; imp.shades++;
+        changed();
+      } else {
+        const mask = cur.cut ? cur.mask : new Uint8ClampedArray(cur.canvas.width * cur.canvas.height).fill(255);
+        const out = Cutout.render(cur.canvas, mask, cat === 'model' ? 1000 : 820);
+        if (!out) throw new Error('Nothing is left after the cutout. Tap Touch up and restore the piece.');
+        const blob = await Cutout.toBlob(out);
+        const sub = cat === 'jewelry' ? imp.sub : null;
+        const item = await Store.addItem({ cat, sub, name: name || defaultName(cat), iw: out.width, ih: out.height, fit: defaultFit(cat, sub, out.width, out.height) }, blob);
+        ITEMS.unshift(item); imp.added.push(item);
+      }
+      imp.nameDraft = '';
+      nextInQueue();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = label;
+      toast(errMsg(e));
+    }
+  }
+  function nextInQueue() {
+    imp.i++;
+    if (imp.i < imp.queue.length) loadCurrent(); else renderAddDone();
+  }
+  function renderAddDone() {
+    const body = imp.body; if (!body) return;
+    const n = imp.added.length, m = imp.shades;
+    const parts = [];
+    if (n) parts.push(`${n} piece${n > 1 ? 's' : ''}`);
+    if (m) parts.push(`${m} makeup color${m > 1 ? 's' : ''}`);
+    body.innerHTML = `<div class="done"><div class="done-star">${ICON.star}</div><h3>${parts.length ? 'Added ' + parts.join(' and ') : 'Nothing added this time'}</h3>
+      ${n ? `<div class="done-strip checker">${imp.added.slice(-12).map(i => `<img src="${esc(Store.imageURL(i.id))}" alt="">`).join('')}</div>` : ''}
+      <div class="sheet-actions"><button type="button" class="btn" data-a="more">Add more</button><button type="button" class="btn pink" data-a="see">${n ? 'Try them on' : 'Close'}</button></div></div>`;
+    body.onclick = e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'more') { imp.added = []; imp.shades = 0; return renderAddStart(body); }
+      const added = imp.added.slice(), shades = imp.shades;
+      closeSheet();
+      if (added.length) { for (const it of added) wearDirect(it); const last = added[added.length - 1]; ui.cat = last.cat === 'model' ? 'body' : last.cat; ui.zoom = null; }
+      else if (shades) { ui.cat = 'makeup'; }
+      renderCats(); renderDrawer(); renderStage(); applyVB(true); scheduleSave();
+      const newModel = added.filter(i => i.cat === 'model').pop();
+      if (newModel) { startFit(newModel); toast('Line your photo up with the dashed outline, then tap SAVE FIT.', { ms: 6000 }); }
+    };
+  }
+
+  /* ---------- editing a photo piece ---------- */
+  function openItem(id) {
+    const it = ITEMS.find(i => i.id === id);
+    if (!it) return;
+    let cat = it.cat, sub = it.sub || 'neck';
+    openSheet('Edit piece', body => {
+      const draw = () => {
+        const name = $('#itName', body) ? $('#itName', body).value : it.name;
+        body.innerHTML = `
+          <div class="item-preview checker"><img src="${esc(Store.imageURL(it.id))}" alt=""></div>
+          <label class="field"><span>NAME</span><input id="itName" maxlength="60" autocomplete="off" value="${esc(name)}"></label>
+          <div class="field-label">WHAT IS IT?</div>
+          <div class="chips">${PHOTO_TYPES.map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-c="${c}">${catInfo(c).one}</button>`).join('')}</div>
+          ${cat === 'jewelry' ? `<div class="field-label">WEAR IT ON</div><div class="chips">${SUBS.map(([k, l]) => `<button type="button" class="chip${k === sub ? ' on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>` : ''}
+          <div class="btn-row"><button type="button" class="btn" data-a="fit">Adjust fit on doll</button><button type="button" class="btn" data-a="touch">Touch up cutout</button></div>
+          <div class="del-zone" id="delZone"><button type="button" class="btn ghost-danger" data-a="del">Delete from closet</button></div>
+          <div class="sheet-actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn pink" data-a="save">Save</button></div>`;
+      };
+      draw();
+      const apply = async () => {
+        const name = ($('#itName', body).value || '').trim() || it.name;
+        const moved = cat !== it.cat || (cat === 'jewelry' && sub !== it.sub);
+        if (moved) {
+          const wasWorn = isWorn(it.id);
+          if (wasWorn) unwear(it.id);
+          it.cat = cat; it.sub = cat === 'jewelry' ? sub : null;
+          it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih);
+          if (wasWorn) wearDirect(it);
+        }
+        it.name = name;
+        await Store.updateItem(it);
+        if (moved) scheduleSave();
+      };
+      body.onclick = async e => {
+        const b = e.target.closest('button'); if (!b || b.hasAttribute('data-close')) return;
+        if (b.dataset.c) { cat = b.dataset.c; return draw(); }
+        if (b.dataset.sub) { sub = b.dataset.sub; return draw(); }
+        const a = b.dataset.a;
+        try {
+          if (a === 'save') { b.disabled = true; await apply(); closeSheet(); renderAll(); toast('Saved'); }
+          else if (a === 'fit') { await apply(); closeSheet(); startFit(it); }
+          else if (a === 'touch') { await apply(); await touchUpItem(it); renderAll(); draw(); }
+          else if (a === 'del') {
+            $('#delZone', body).innerHTML = `<p>Delete “${esc(it.name)}”? The photo is removed from your closet and from any saved looks.</p><div class="btn-row"><button type="button" class="btn" data-a="keep">Keep it</button><button type="button" class="btn danger" data-a="really">Delete</button></div>`;
+          } else if (a === 'keep') draw();
+          else if (a === 'really') {
+            b.disabled = true;
+            await Store.deleteItem(it);
+            ITEMS = ITEMS.filter(i => i.id !== it.id);
+            unwear(it.id);
+            closeSheet(); renderAll(); scheduleSave(); toast('Deleted from your closet');
+          }
+        } catch (err) { b.disabled = false; toast(errMsg(err)); }
+      };
+    });
+  }
+  async function touchUpItem(it) {
+    const blob = await Store.blobFor(it.id);
+    if (!blob) throw new Error('Could not open this photo.');
+    const canvas = await Cutout.loadFile(blob, 1000);
+    const data = Cutout.getData(canvas), N = canvas.width * canvas.height, mask = new Uint8ClampedArray(N);
+    for (let p = 0; p < N; p++) mask[p] = data.data[p * 4 + 3];
+    const res = await Cutout.openEditor(canvas, mask, { tol: 30 });
+    if (!res) return;
+    const out = Cutout.render(canvas, res.mask, 820);
+    if (!out) throw new Error('Nothing is left after the cutout, so the photo was kept as it was.');
+    const k = it.fit ? it.fit.w / it.iw : 1;
+    const nb = await Cutout.toBlob(out);
+    if (it.fit) { it.fit.w = out.width * k; it.fit.h = out.height * k; }
+    it.iw = out.width; it.ih = out.height;
+    await Store.replaceImage(it, nb);
+    dataURLCache.delete(it.id);
+  }
+
+  /* ---------- looks ---------- */
+  const dataURLCache = new Map();
+  const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+  const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not draw this look.')); i.src = src; });
+  async function urlToDataURL(u) {
+    try { const r = await fetch(u); if (r.ok) return await blobToDataURL(await r.blob()); } catch (e) { }
+    const img = await loadImg(u);
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c.toDataURL('image/png');
+  }
+  async function photoDataURL(id) {
+    if (!dataURLCache.has(id)) dataURLCache.set(id, await urlToDataURL(Store.imageURL(id)));
+    return dataURLCache.get(id);
+  }
+  async function renderLookCanvas(look, width) {
+    const worn = [];
+    for (const w of wornList(look.outfit)) {
+      if (w.item.builtin) worn.push(w);
+      else { try { worn.push({ item: w.item, url: await photoDataURL(w.item.id) }); } catch (e) { } }
+    }
+    const mi = modelItem(look.avatar);
+    let model = null;
+    if (mi) { try { model = { item: mi, url: await photoDataURL(mi.id) }; } catch (e) { } }
+    const inner = ART.doll(look.avatar, makeupObj(look.makeup), worn, { withRoom: true, model, layers: { tuck: !!look.outfit.tuck, shoesOver: !!look.outfit.shoesOver } }).replace(/<image href=/g, '<image xlink:href=');
+    const vb = ART.VB, height = Math.round(width * vb.h / vb.w);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}"><defs>${ART.DEFS}</defs>${inner}</svg>`;
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    try {
+      const img = await loadImg(url);
+      const c = document.createElement('canvas'); c.width = width; c.height = height;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#ffc6e4'; ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      return c;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const currentLook = () => ({ outfit: clone(S.outfit), makeup: clone(S.makeup), avatar: clone(S.avatar) });
+  async function saveLook() {
+    if (!ui.ready) return toast('Your closet is still loading. Try again in a moment.');
+    const btn = $('#saveLookBtn'); btn.disabled = true;
+    try {
+      const look = { ...currentLook(), name: `Look ${String(LOOKS.length + 1).padStart(2, '0')}` };
+      try { look.thumb = (await renderLookCanvas(look, 200)).toDataURL('image/jpeg', .8); } catch (e) { look.thumb = ''; }
+      const rec = await Store.addLook(look);
+      LOOKS.unshift(rec); updateLooksCount(); flash();
+      toast(`Saved “${rec.name}”`, { action: 'See looks', onAction: openLooks });
+    } catch (e) { toast(errMsg(e)); }
+    finally { btn.disabled = false; }
+  }
+  async function saveFile(blob, name) {
+    if (window.claude && typeof window.claude.use === 'function') {
+      try {
+        const dl = await claude.use('downloads');
+        if (dl) { await dl.save({ filename: name, data: blob }); return toast('Saved'); }
+      } catch (e) {
+        if (e && e.code === 'declined') return;
+        if (e && e.code === 'host_unavailable') return toast('This app can’t save files here. Open the page in a browser to save it.');
+      }
+    }
+    try {
+      const file = new File([blob], name, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  async function saveLookImage(look) {
+    toast('Drawing your look…');
+    const c = await renderLookCanvas(look, 880);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    await saveFile(blob, `${(look.name || 'my-look').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`);
+  }
+  function updateLooksCount() { $('#looksCount').textContent = LOOKS.length ? LOOKS.length : ''; }
+  function openLooks() {
+    openSheet('Saved looks', body => {
+      const draw = () => {
+        if (!LOOKS.length) {
+          body.innerHTML = `<div class="empty"><div class="done-star">${ICON.star}</div><p><b>No saved looks yet.</b></p><p>Dress your doll, then tap <span class="kbd">SAVE LOOK</span> on the screen. Your looks collect here so you can wear them again or save them as pictures.</p><div class="btn-row center"><button type="button" class="btn" data-a="img-now">Save current look as picture</button></div></div>`;
+          return;
+        }
+        body.innerHTML = `<div class="btn-row"><button type="button" class="btn" data-a="img-now">Save current look as picture</button></div><div class="looks">${LOOKS.map(l => `
+          <div class="look" data-id="${esc(l.id)}">
+            <button type="button" class="look-img" data-a="wear" aria-label="Wear ${esc(l.name)}">${l.thumb ? `<img src="${esc(l.thumb)}" alt="">` : ICON.star}</button>
+            <div class="look-meta"><button type="button" class="look-name" data-a="rename" aria-label="Rename ${esc(l.name)}">${esc(l.name)}${ICON.pencil}</button><span>${new Date(l.created).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></div>
+            <div class="look-acts"><button type="button" class="mini" data-a="wear">Wear</button><button type="button" class="mini" data-a="img">Picture</button><button type="button" class="mini danger" data-a="del" aria-label="Delete ${esc(l.name)}">✕</button></div>
+          </div>`).join('')}</div>`;
+      };
+      draw();
+      body.onclick = async e => {
+        const b = e.target.closest('[data-a]'); if (!b) return;
+        const card = b.closest('.look'), look = card && LOOKS.find(l => l.id === card.dataset.id);
+        const a = b.dataset.a;
+        try {
+          if (a === 'img-now') { b.disabled = true; await saveLookImage({ ...currentLook(), name: 'my-look' }); b.disabled = false; return; }
+          if (!look) return;
+          if (a === 'wear') {
+            const before = currentLook();
+            S.outfit = merge(DEFAULT_STATE().outfit, clone(look.outfit));
+            S.makeup = merge(DEFAULT_STATE().makeup, clone(look.makeup));
+            if (look.avatar) S.avatar = merge(DEFAULT_STATE().avatar, clone(look.avatar));
+            if (!modelItem()) S.avatar.model = 'doll';
+            closeSheet(); flash(); changed(true);
+            toast(`Wearing “${look.name}”`, { action: 'Undo', onAction: () => { Object.assign(S, before); changed(true); } });
+          } else if (a === 'rename') {
+            const meta = card.querySelector('.look-meta');
+            meta.innerHTML = `<input class="look-input" maxlength="40" value="${esc(look.name)}" aria-label="Look name">`;
+            const inp = meta.querySelector('input');
+            inp.focus(); inp.select();
+            let committed = false;
+            const commit = async () => {
+              if (committed) return;
+              committed = true; inp.onblur = null;
+              const v = inp.value.trim().slice(0, 40);
+              if (v && v !== look.name) { look.name = v; try { await Store.updateLook(look); } catch (err) { toast(errMsg(err)); } }
+              draw();
+            };
+            inp.onblur = commit; inp.onchange = commit;
+            inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); commit(); } else if (ev.key === 'Escape') { ev.stopPropagation(); committed = true; draw(); } };
+          } else if (a === 'img') { b.disabled = true; await saveLookImage(look); b.disabled = false; }
+          else if (a === 'del') {
+            card.querySelector('.look-acts').innerHTML = `<span class="confirm">Delete?</span><button type="button" class="mini" data-a="keep">Keep</button><button type="button" class="mini danger" data-a="really">Delete</button>`;
+          } else if (a === 'keep') draw();
+          else if (a === 'really') { await Store.deleteLook(look.id); LOOKS = LOOKS.filter(l => l.id !== look.id); updateLooksCount(); draw(); }
+        } catch (err) { b.disabled = false; toast(errMsg(err)); }
+      };
+    });
+  }
+
+  /* ---------- settings & backup ---------- */
+  const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  function openMenu() {
+    openSheet('Closet settings', body => {
+      const modeTxt = {
+        cloud: 'Your closet is saved to your Claude account. Open this page on your phone or your computer and everything is there.',
+        local: 'Your closet is saved in this browser on this device. Add the app to your home screen so the browser keeps it, and save a backup now and then.',
+        memory: 'This browser is blocking storage (private browsing can do this), so anything you add disappears when you close the page.',
+      }[Store.mode];
+      body.innerHTML = `
+        <section class="menu-sec"><div class="field-label">STORAGE</div><p>${modeTxt}</p><p class="dim">${ITEMS.length} photo piece${ITEMS.length === 1 ? '' : 's'} · ${LOOKS.length} saved look${LOOKS.length === 1 ? '' : 's'} · ${S.shades.length} custom color${S.shades.length === 1 ? '' : 's'}</p></section>
+        <section class="menu-sec"><label class="toggle"><input type="checkbox" id="optStarter"${S.settings.starter ? ' checked' : ''}><span>Show the starter rack of built-in clothes</span></label></section>
+        <section class="menu-sec"><div class="field-label">BACKUP</div><p>Save your whole closet (photos, looks and colors) as one file, or load a backup onto this device. Loading adds to what's here and deletes nothing.</p>
+          <div class="btn-row"><button type="button" class="btn" data-a="export">Save backup</button><label class="btn">Load backup<input type="file" id="importFile" accept="application/json,.json" class="vh"></label></div><div id="importZone"></div></section>
+        ${Store.mode === 'local' && !isStandalone() ? `<section class="menu-sec"><div class="field-label">INSTALL ON YOUR PHONE</div><p><b>iPhone:</b> tap Share, then <i>Add to Home Screen</i>.<br><b>Android:</b> open the browser menu and tap <i>Install app</i>.</p></section>` : ''}
+        <section class="menu-sec"><div class="field-label">HELP</div><div class="btn-row"><button type="button" class="btn" data-a="tour">Replay the tour</button><button type="button" class="btn" data-a="resetdoll">Reset doll's look</button></div></section>`;
+      $('#optStarter', body).addEventListener('change', e => { S.settings.starter = e.target.checked; renderDrawer(); scheduleSave(); });
+      $('#importFile', body).addEventListener('change', async e => {
+        const f = e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        let data;
+        try { data = JSON.parse(await f.text()); if (!data || data.app !== 'dressup26') throw new Error(); }
+        catch (err) { return toast('That file isn’t a Dressup 26 backup.'); }
+        const z = $('#importZone', body);
+        z.innerHTML = `<div class="confirm-box"><p>Add ${(data.items || []).length} pieces, ${(data.looks || []).length} looks and ${((data.state || {}).shades || []).length} colors from this backup?</p><div class="btn-row"><button type="button" class="btn" data-a="imp-no">Cancel</button><button type="button" class="btn pink" data-a="imp-yes">Add them</button></div></div>`;
+        z.onclick = async ev => {
+          const b = ev.target.closest('[data-a]'); if (!b) return;
+          if (b.dataset.a === 'imp-no') { z.innerHTML = ''; return; }
+          b.disabled = true; b.textContent = 'Adding…';
+          try { const n = await importBackup(data, (i, t) => { b.textContent = `Adding ${i} of ${t}…`; }); z.innerHTML = `<p class="dim">Added ${n} pieces.</p>`; renderAll(); }
+          catch (err) { b.disabled = false; b.textContent = 'Add them'; toast(errMsg(err)); }
+        };
+      });
+      body.onclick = async e => {
+        const b = e.target.closest('button[data-a]'); if (!b) return;
+        if (b.dataset.a === 'export') {
+          b.disabled = true; b.textContent = 'Packing…';
+          try { await exportBackup(); } catch (err) { toast(errMsg(err)); }
+          b.disabled = false; b.textContent = 'Save backup';
+        }
+        if (b.dataset.a === 'tour') { closeSheet(); return startTour(); }
+        if (b.dataset.a === 'resetdoll') {
+          const before = clone(S.avatar);
+          S.avatar = DEFAULT_STATE().avatar; changed(true);
+          toast('Doll reset', { action: 'Undo', onAction: () => { S.avatar = before; changed(true); } });
+        }
+      };
+    });
+  }
+  async function exportBackup() {
+    const items = [];
+    for (const it of ITEMS) {
+      const b = await Store.blobFor(it.id);
+      const { asset, vb, ...meta } = it;
+      items.push({ ...meta, image: b ? await blobToDataURL(b) : await urlToDataURL(Store.imageURL(it.id)) });
+    }
+    const data = { app: 'dressup26', version: 1, exported: new Date().toISOString(), state: S, items, looks: LOOKS };
+    await saveFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), `dressup26-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  }
+  function dataURLToBlob(u) {
+    const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(u || '');
+    if (!m) throw new Error('A photo in the backup is damaged.');
+    const bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+    const a = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Blob([a], { type: m[1] });
+  }
+  async function importBackup(data, progress) {
+    const map = new Map(), items = data.items || [];
+    let n = 0;
+    for (const raw of items) {
+      progress(n + 1, items.length);
+      if (!raw || !PHOTO_TYPES.includes(raw.cat) || !raw.image) continue;
+      const blob = dataURLToBlob(raw.image);
+      const meta = { cat: raw.cat, sub: raw.sub || null, name: String(raw.name || defaultName(raw.cat)).slice(0, 60), iw: +raw.iw || 400, ih: +raw.ih || 400, fit: raw.fit || defaultFit(raw.cat, raw.sub, +raw.iw || 400, +raw.ih || 400) };
+      const it = await Store.addItem(meta, blob);
+      ITEMS.unshift(it); map.set(raw.id, it.id); n++;
+    }
+    const shades = ((data.state || {}).shades || []).filter(s => s && s.id && /^#[0-9a-f]{6}$/i.test(s.color || '') && MK.some(m => m[0] === s.type));
+    for (const s of shades) if (!S.shades.some(x => x.id === s.id)) S.shades.push({ id: s.id, type: s.type, name: String(s.name || 'Color').slice(0, 60), color: s.color, gloss: !!s.gloss, shimmer: !!s.shimmer });
+    const remap = id => (id && id.startsWith('b-')) ? id : (map.get(id) || null);
+    for (const l of data.looks || []) {
+      if (!l || !l.outfit) continue;
+      const outfit = {};
+      for (const c of CLOTHING) outfit[c] = c === 'jewelry' ? (l.outfit.jewelry || []).map(remap).filter(Boolean) : remap(l.outfit[c]);
+      const thumb = typeof l.thumb === 'string' && l.thumb.startsWith('data:image/') ? l.thumb : '';
+      const avatar = l.avatar ? { ...l.avatar, model: l.avatar.model && l.avatar.model !== 'doll' ? (map.get(l.avatar.model) || 'doll') : 'doll' } : clone(S.avatar);
+      const rec = await Store.addLook({ name: String(l.name || 'Look').slice(0, 60), outfit, makeup: l.makeup || {}, avatar, thumb });
+      LOOKS.unshift(rec);
+    }
+    scheduleSave(); updateLooksCount();
+    return n;
+  }
+
+  /* ---------- events ---------- */
+  catsEl.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat); });
+  drawerIn.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.wear) return toggleWear(b.dataset.wear);
+    if (b.dataset.edit) return openItem(b.dataset.edit);
+    if (b.dataset.add) return openAdd(b.dataset.add);
+    if (b.dataset.none) { const c = b.dataset.none; S.outfit[c] = c === 'jewelry' ? [] : null; return changed(); }
+    if (b.dataset.mk) { ui.mk = b.dataset.mk; renderDrawer(); return updateLabel(); }
+    if (b.dataset.shade !== undefined) { const v = b.dataset.shade || null; S.makeup[ui.mk] = S.makeup[ui.mk] === v ? null : v; return changed(true); }
+    if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
+    if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
+    if (b.dataset.av) { const k = b.dataset.av; S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; return changed(true); }
+    if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; return changed(true); }
+    if (b.dataset.arms !== undefined) { const it = fitItem(); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
+    if (b.dataset.flip) { const it = fitItem(); if (it) { it.fit.flip = !it.fit.flip; renderStage(); } return; }
+    if (b.dataset.z !== undefined) { const it = fitItem(); if (it) { it.fit.z = +b.dataset.z; $$('#fLayer button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
+  });
+  $('#fitBar').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'), it = fitItem();
+    if (!b || !it) return;
+    if (b.dataset.f === 'reset') { it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih); renderStage(); renderFitPanel(); applyVB(true); }
+    if (b.dataset.f === 'cancel') cancelFit();
+    if (b.dataset.f === 'save') { endFit(true); toast('Fit saved'); }
+  });
+  stageEl.addEventListener('click', e => {
+    if (ui.fitting) return;
+    const g = e.target.closest('[data-cat]');
+    if (g && g.dataset.cat !== ui.cat) setCat(g.dataset.cat);
+  });
+  $('#prevBtn').addEventListener('click', () => cycle(-1));
+  $('#nextBtn').addEventListener('click', () => cycle(1));
+  $('#zoomBtn').addEventListener('click', () => { const zoomed = wantVB() !== FULL; if (ui.fitting) return; ui.zoom = !zoomed; applyVB(true); });
+  $('#shuffleBtn').addEventListener('click', shuffle);
+  $('#clearBtn').addEventListener('click', undress);
+  $('#saveLookBtn').addEventListener('click', saveLook);
+  $('#btnLooks').addEventListener('click', openLooks);
+  $('#btnAdd').addEventListener('click', () => openAdd(ui.cat === 'body' ? 'model' : PHOTO_TYPES.includes(ui.cat) || ui.cat === 'makeup' ? ui.cat : 'tops'));
+  $('#btnMenu').addEventListener('click', openMenu);
+  document.addEventListener('keydown', e => {
+    if (tourI >= 0) {
+      if (e.key === 'Escape') endTour();
+      else if (e.key === 'ArrowRight') tourStep(1);
+      else if (e.key === 'ArrowLeft') tourStep(-1);
+      return;
+    }
+    if (e.key === 'Escape') { if (e.target.closest && e.target.closest('input')) return; if (!$('#editor').hidden) return; if (!$('#sheet').hidden) return closeSheet(); if (ui.fitting) return cancelFit(); }
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    if (!$('#sheet').hidden || !$('#editor').hidden) return;
+    if (e.key === 'ArrowLeft') cycle(-1);
+    if (e.key === 'ArrowRight') cycle(1);
+  });
+
+  /* ---------- first-time tour ---------- */
+  const TOUR = [
+    { title: 'Welcome to Dressup 26', text: 'This is your closet computer. Dress the doll from the starter rack, then fill the closet with photos of your own clothes.', next: 'Show me around' },
+    { target: '#screen', title: 'Your doll', text: 'Tap anything the doll is wearing to jump to it. The arrows flip through pieces one at a time, and the magnifier zooms in on the face.' },
+    { target: '#cats', title: 'Closet sections', text: 'Tops, shoes, hair, makeup and more. Slide the strip sideways to see them all. <b>BODY</b> changes the doll, or swaps it for a full-length photo of you.' },
+    { target: '.drawer', title: 'Try things on', text: 'Tap a piece to put it on and tap it again to take it off. The yellow star marks what\'s on now. Tops and shoes have a <b>LAYER</b> switch for tucking in and boots over pants.' },
+    { target: '#btnAdd', title: 'Add your own clothes', text: 'Choose photos from your library. Each piece is cut out from its background and hung in your closet. Tap the pencil on a piece to fit it to the doll.' },
+    { target: '.chin-set.dress', title: 'Make looks', text: '<b>AUTO DRESS</b> picks a surprise outfit. <b>SAVE LOOK</b> keeps the one you made, and <b>LOOKS</b> holds them all.' },
+    { title: 'You\'re all set', text: 'Everything you change saves by itself. You can replay this tour from the <b>⋯</b> menu.', next: 'Start dressing' },
+  ];
+  let tourI = -1;
+  function startTour() {
+    if (ui.fitting) cancelFit();
+    tourI = 0;
+    $('#tour').hidden = false;
+    showTour();
+  }
+  function endTour() {
+    $('#tour').hidden = true;
+    tourI = -1;
+    if (!S.settings.tour) { S.settings.tour = true; scheduleSave(); }
+  }
+  function tourStep(d) {
+    const n = tourI + d;
+    if (n < 0) return;
+    if (n >= TOUR.length) return endTour();
+    tourI = n; showTour();
+  }
+  function showTour() {
+    const st = TOUR[tourI], card = $('#tourCard');
+    card.innerHTML = `<div class="tour-top"><span class="px tour-step">${tourI + 1} / ${TOUR.length}</span>${tourI < TOUR.length - 1 ? '<button type="button" class="tour-skip" data-t="skip">Skip tour</button>' : ''}</div>
+      ${st.target ? '' : `<div class="done-star">${ICON.star}</div>`}
+      <h3 id="tourTitle">${esc(st.title)}</h3><p>${st.text}</p>
+      <div class="tour-acts">${tourI > 0 ? '<button type="button" class="btn" data-t="back">Back</button>' : '<span></span>'}<button type="button" class="btn pink" data-t="next">${esc(st.next || 'Next')}</button></div>`;
+    placeTour();
+    const nb = $('[data-t="next"]', card); if (nb) nb.focus({ preventScroll: true });
+  }
+  function placeTour() {
+    if (tourI < 0) return;
+    const st = TOUR[tourI], hole = $('#tourHole'), card = $('#tourCard');
+    const el = st.target && $(st.target);
+    card.style.top = ''; card.style.bottom = ''; card.style.left = ''; card.style.right = ''; card.style.width = ''; card.classList.remove('mid');
+    if (!el) { hole.classList.add('none'); card.classList.add('mid'); return; }
+    if (el.scrollIntoView && st.target === '.chin-set.dress') el.scrollIntoView({ block: 'nearest' });
+    const r = el.getBoundingClientRect(), pad = 6, vh = window.innerHeight;
+    hole.classList.remove('none');
+    Object.assign(hole.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+    const ch = card.offsetHeight, below = r.bottom + pad + 12, above = r.top - pad - 12;
+    const vw = window.innerWidth, cw = Math.min(380, vw - 32);
+    const side = x => { card.style.width = cw + 'px'; card.style.left = x + 'px'; card.style.right = 'auto'; card.style.top = Math.max(16, Math.min(vh - card.offsetHeight - 16, r.top + r.height / 2 - card.offsetHeight / 2)) + 'px'; };
+    if (vh - below >= ch + 10) card.style.top = below + 'px';
+    else if (above >= ch + 10) card.style.top = (above - ch) + 'px';
+    else if (r.left >= cw + 36) side(r.left - cw - 20);
+    else if (vw - r.right >= cw + 36) side(r.right + 20);
+    else card.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 14px)';
+  }
+  $('#tour').addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    if (b.dataset.t === 'skip') endTour();
+    else tourStep(b.dataset.t === 'back' ? -1 : 1);
+  });
+  window.addEventListener('resize', placeTour);
+
+  /* ---------- boot ---------- */
+  function renderAll() { renderCats(); renderDrawer(); renderStage(); updateLooksCount(); applyVB(false); }
+  function registerSW() {
+    try {
+      if ('serviceWorker' in navigator && !window.claude && /^https?:$/.test(location.protocol) && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register('sw.js').catch(() => { });
+    } catch (e) { }
+  }
+  async function boot() {
+    $('#defs').insertAdjacentHTML('afterbegin', `<defs>${ART.DEFS}</defs>`);
+    document.body.style.setProperty('--leo-img', `url("data:image/svg+xml,${encodeURIComponent(ART.leoSVG())}")`);
+    document.body.classList.add('leo');
+    renderAll();
+    setStatus('loading');
+    const mode = await Store.init();
+    try {
+      const data = await Store.loadAll();
+      if (data.state) S = merge(DEFAULT_STATE(), data.state);
+      ITEMS = data.items || [];
+      LOOKS = data.looks || [];
+      ui.ready = true;
+      setStatus(mode === 'memory' ? 'memory' : 'saved');
+      if (mode === 'memory') toast('This browser is blocking storage, so changes won’t be kept after you close the page.', { ms: 6000 });
+    } catch (e) {
+      setStatus('error');
+      toast((e && e.message) || 'Could not load your closet. Reload to try again.', { ms: 7000 });
+    }
+    try { const c = localStorage.getItem('dressup26.cat'); if (c && CATS.some(x => x.id === c)) ui.cat = c; } catch (e) { }
+    renderAll();
+    registerSW();
+    if (ui.ready && !S.settings.tour) setTimeout(startTour, 350);
+  }
+
+  window.__dressup = { get state() { return S; }, get items() { return ITEMS; }, startQueue: files => { openAdd(ui.cat); return startQueue(files); }, openItem, startFit, defaultFit };
+  boot();
+})();
+
+</script>
+<!--/CONTENT-->
+</body>
+</html>
