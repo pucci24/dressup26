@@ -118,21 +118,21 @@
     const byH = (h, cx, top) => ({ cx, cy: top + h / 2, w: h / a, h });
     let r;
     switch (cat) {
-      case 'tops': r = byH(210, 200, 215); if (r.w > 330) r = byW(330, 200, 215); if (r.w < 180) r = byW(180, 200, 215); break;
-      case 'jackets': r = byH(270, 200, 208); if (r.w > 360) r = byW(360, 200, 208); if (r.w < 220) r = byW(220, 200, 208); break;
-      case 'dresses': r = byW(210, 200, 215); if (r.h > 700) r = byH(700, 200, 215); if (r.h < 300) r = byH(330, 200, 215); break;
-      case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 657, w: 190, h: 495 } : byW(190, 200, 408); break;
-      case 'socks': r = byW(112, 200, 0); if (r.h > 400) r = byH(400, 200, 0); r.cy = 952 - r.h / 2; break;
-      case 'shoes': r = byW(132, 200, 0); if (r.h > 220) r = byH(220, 200, 0); r.cy = 964 - r.h / 2; break;
-      case 'hats': r = byW(150, 200, 0); if (r.h > 118) r = byH(118, 200, 0); r.cy = 89 - r.h / 2 + r.h * .15; break;
-      case 'glasses': r = byW(112, 200, 0); r.cy = 116; break;
-      case 'hair': r = byW(142, 200, 30); if (r.h > 400) r = byH(400, 200, 30); break;
+      case 'tops': r = byH(205, 200, 205); if (r.w > 310) r = byW(310, 200, 205); if (r.w < 170) r = byW(170, 200, 205); break;
+      case 'jackets': r = byH(265, 200, 198); if (r.w > 340) r = byW(340, 200, 198); if (r.w < 205) r = byW(205, 200, 198); break;
+      case 'dresses': r = byW(196, 200, 205); if (r.h > 700) r = byH(700, 200, 205); if (r.h < 300) r = byH(330, 200, 205); break;
+      case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 617, w: 185, h: 535 } : byW(185, 200, 350); break;
+      case 'socks': r = byW(92, 200, 0); if (r.h > 400) r = byH(400, 200, 0); r.cy = 952 - r.h / 2; break;
+      case 'shoes': r = byW(106, 200, 0); if (r.h > 200) r = byH(200, 200, 0); r.cy = 964 - r.h / 2; break;
+      case 'hats': r = byW(124, 200, 0); if (r.h > 104) r = byH(104, 200, 0); r.cy = 84 - r.h / 2 + r.h * .15; break;
+      case 'glasses': r = byW(93, 200, 0); r.cy = 107; break;
+      case 'hair': r = byW(118, 200, 32); if (r.h > 400) r = byH(400, 200, 32); break;
       case 'model': r = byH(921, 200, 34); break;
       case 'jewelry':
-        if (sub === 'ears') { r = byH(28, 150, 127); if (r.w > 24) r = byW(24, 150, 127); }
-        else if (sub === 'wrist') { r = byW(30, 44, 520); }
-        else if (sub === 'hair') { r = byW(34, 171, 54); }
-        else { r = byW(56, 200, 190); if (r.h > 100) r = byH(100, 200, 190); }
+        if (sub === 'ears') { r = byH(25, 159, 118); if (r.w > 21) r = byW(21, 159, 118); }
+        else if (sub === 'wrist') { r = byW(26, 74, 503); }
+        else if (sub === 'hair') { r = byW(28, 176, 53); }
+        else { r = byW(54, 200, 172); if (r.h > 96) r = byH(96, 200, 172); }
         break;
       default: r = byW(150, 200, 300);
     }
@@ -188,8 +188,8 @@
   const curWarp = () => { const m = modelItem(); return m && m.anchors ? ART.makeWarp(m.anchors) : null; };
   function faceBox() {
     const w = curWarp();
-    if (!w) return [115, 27, 170, 170];
-    const c = w.headPt(200, 111.5), z = 170 * w.hs;
+    if (!w) return [125, 28.5, 150, 150];
+    const c = w.headPt(200, 103.5), z = 150 * w.hs;
     return [c[0] - z / 2, c[1] - z / 2, z, z];
   }
   function wantVB() {
@@ -529,23 +529,26 @@
       const f = it.fit, flip = !!f.flip, rr = (f.r || 0) * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr);
       const toStage = (u, v) => { const lx = ((flip ? cw - u : u) / cw - .5) * f.w, ly = (v / ch - .5) * f.h; return [f.cx + lx * cs - ly * sn, f.cy + lx * sn + ly * cs]; };
       const rowAt = y => Math.max(0, Math.min(ch - 1, Math.round(top + (y - 34) / 921 * H)));
-      const vw = rowAt(416); let sum = 0, n = 0;
+      const vw = rowAt(357); let sum = 0, n = 0;
       for (let u = 0; u < cw; u++) if (A(u, vw) > 40) { sum += u; n++; }
       const mid = n ? Math.round(sum / n) : Math.round(cw / 2), ppu = H / 921;
       const out = (v, dir) => { let u = mid; while (u > 0 && u < cw - 1 && A(u, v) <= 40) u += dir; while (u > 0 && u < cw - 1 && A(u + dir, v) > 40) u += dir; return u; };
       const inward = (v, dir) => { let u = dir > 0 ? 0 : cw - 1; while (u > 0 && u < cw - 1 && A(u, v) <= 40) u += dir; return u; };
       const res = {};
       // level, canonical y, scan, canonical half width, sane range
-      for (const [k, y, scan, half, lo, hi] of [['sh', 240, 'out', 108, .6, 1.5], ['wa', 416, 'out', 64, .55, 1.5], ['hi', 500, 'out', 84, .6, 1.35], ['kn', 716, 'in', 54, .5, 1.7], ['an', 900, 'in', 64, .45, 1.8]]) {
+      for (const [k, y, scan, half, lo, hi] of [['sh', 240, 'out', 103, .6, 1.5], ['wa', 357, 'out', 51, .55, 1.5], ['hi', 480, 'out', 85, .6, 1.35], ['kn', 683, 'in', 63, .5, 1.7], ['an', 880, 'in', 43, .45, 1.8]]) {
         const v = rowAt(y);
         let L = scan === 'out' ? out(v, -1) : inward(v, 1), R = scan === 'out' ? out(v, 1) : inward(v, -1);
-        const got = (R - L) / 2, exp = half * ppu;
+        const exp = half * ppu, dl = mid - L, dr = R - mid;
+        // one side caught a hand or a hole in the cut-out: trust the side nearer the usual width
+        if (Math.max(dl, dr) > Math.min(dl, dr) * 1.25) { const h = Math.abs(dl - exp) < Math.abs(dr - exp) ? dl : dr; L = mid - h; R = mid + h; }
+        const got = (R - L) / 2;
         if (!(got > exp * lo && got < exp * hi)) { L = mid - exp; R = mid + exp; }
         const pL = toStage(L, v), pR = toStage(R, v), [l, r] = pL[0] <= pR[0] ? [pL, pR] : [pR, pL];
         res[k + 'L'] = l.map(f1); res[k + 'R'] = r.map(f1);
       }
       res.crown = toStage(mid, rowAt(46)).map(f1);
-      res.chin = toStage(mid, rowAt(177)).map(f1);
+      res.chin = toStage(mid, rowAt(161)).map(f1);
       return res;
     } catch (e) { return null; }
   }

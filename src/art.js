@@ -64,12 +64,14 @@ const ART = (() => {
     return M(OUT[0]) + cr(OUT) + L(innL[0]) + cr([...innL, ...innR]) + L(R[0]) + cr(R) + ' Z';
   })();
   const ARM_D = M(ARM_O[0]) + cr(ARM_O) + L(ARM_I[4]) + cr(rev(ARM_I)) + ' Z';
+  const ARM_LINE = M(ARM_O[0]) + cr(ARM_O) + ' ' + M(ARM_I[4]) + cr(rev(ARM_I));
   const HAND_FILL = 'M99 552 C93 572 94 598 102 611 C108 620 119 616 121 602 C123 586 120 568 117 552 Z';
   const HAND_LINE = 'M99 552 C93 572 94 598 102 611 C108 620 119 616 121 602 C123 586 120 568 117 552 M104 596 C106 604 110 606 113 603';
   // Arms + hands below the shoulder, padded a little so the arm outline stays visible.
   // Garment bodies are clipped by this shape, so arms hang in front of skirts, coats and wide tops.
+  // Starts just under the bust, where the arm has left the torso, so tops are never nicked at the chest.
   const ARM_EX_PTS = (() => {
-    const p = 1.6, y0 = 352;
+    const p = 1.6, y0 = 372;
     return [[AO(y0) - p, y0], [114 - p, 420], [106 - p, 500], [AO(548) - p, 548],
       [97, 560], [91.5, 584], [94, 605], [102.5, 617], [112, 621.5], [121, 613], [123.5, 596], [122.5, 575], [119.5, 558],
       [AI(548) + p, 548], [124 + p, 500], [130 + p, 430], [AI(y0) + p, y0]];
@@ -84,15 +86,16 @@ const ART = (() => {
   /* ---------- realistic body ----------
      Everything body-shaped (the body and all clothing) is drawn in "design"
      coordinates from the tables above, then mapped onto realistic adult
-     proportions (about 7.5 heads tall) with D2C. Head art keeps its own space
-     and is placed with HEAD_T. */
-  // measured from a reference photo: slim build, arms angled out, feet a little apart
-  const OUT_C = [[179, 165], [178, 220], [150, 230], [92, 240], [118, 288], [124, 318], [130, 352], [136, 416], [124, 462], [116, 500], [118, 530], [128, 615], [146, 716], [143, 790], [136, 900]];
-  const INN_C = [[200, 530], [197, 580], [189, 716], [186, 790], [170, 900]];
+     fashion-figure proportions (about 8 heads tall) with D2C. Head art keeps its
+     own space and is placed with HEAD_T. */
+  // measured from a fashion paper doll: small head, long neck, narrow waist, long legs,
+  // arms hanging close in a slight A, feet nearly together
+  const OUT_C = [[178, 150], [176, 190], [150, 202], [117, 210], [105, 217], [100, 223], [98, 228], [131, 280], [132, 303], [142, 330], [149, 357], [133, 408], [116, 466], [114, 519], [124, 600], [137, 683], [134, 759], [157, 880]];
+  const INN_C = [[200, 512], [193, 565], [192, 683], [187, 768], [187, 880]];
   const AO_D = [...ARM_O, [93, 585], [100, 620]], AI_D = [...ARM_I, [123, 590], [118, 620]];
-  const AO_C = [[90, 242], [60, 320], [47, 401], [40, 470], [33, 536], [30, 575], [42, 612]];
-  const AI_C = [[116, 292], [92, 320], [72, 401], [63, 470], [55, 536], [64, 578], [62, 612]];
-  const YMAP = [[150, 105], [222, 165], [256, 222], [271, 230], [290, 238], [330, 288], [362, 318], [396, 352], [425, 416], [466, 462], [505, 500], [553, 530], [630, 615], [705, 716], [772, 790], [878, 900], [955, 955], [1000, 985]];
+  const AO_C = [[98, 228], [96, 240], [96.5, 256], [97, 287], [91, 352], [72, 459], [64, 511], [62, 519], [56, 548], [62, 588]];
+  const AI_C = [[130, 281], [127, 303], [120, 363], [91, 459], [85, 519], [88, 554], [81, 588]];
+  const YMAP = [[150, 90], [222, 150], [256, 190], [271, 203], [290, 228], [330, 280], [362, 303], [396, 330], [425, 357], [466, 408], [505, 466], [553, 512], [560, 519], [630, 600], [705, 683], [772, 759], [878, 880], [955, 955], [1000, 985]];
   // piecewise-linear lookup in [[in, out], ...], extrapolating past the ends
   function lerpTable(t, v) {
     let i = 0;
@@ -104,7 +107,7 @@ const ART = (() => {
   function d2cHalf(x, y) {
     const r = d2cZone(x, y);
     if (y > 878) {   // below the ankle: keep the foot's shape, centred on the new ankle
-      const fx = 153 + (x - 177) * 1.4, t = Math.min(1, (y - 878) / 14);
+      const fx = 172 + (x - 177) * 1.4, t = Math.min(1, (y - 878) / 14);
       r[0] += (fx - r[0]) * t;
     }
     return r;
@@ -124,9 +127,21 @@ const ART = (() => {
     if (y >= 286 && y <= 625) {          // arms and hands
       const ao = interp(AO_D, y), ai = interp(AI_D, y), ano = interp(AO_C, Y), ani = interp(AI_C, Y);
       if (x < ao) return [ano - (ao - x) * K_OUT, Y];
-      if (ai >= eo) return [ano + (x - ao) * (en - ano) / Math.max(.5, eo - ao), Y];
-      if (x >= ai) return [ani + (x - ai) * (en - ani) / Math.max(.5, eo - ai), Y];
-      return [ano + (x - ao) * (ani - ano) / Math.max(.5, ai - ao), Y];
+      // where the arm joins the body: clothing that hugs the body edge stays on the body
+      // instead of being spread across the much wider canonical upper arm
+      const joined = () => {
+        const d = eo - x, w = eo - ao, b = 5;
+        if (w < b + 2) return ano + (x - ao) * (en - ano) / Math.max(.5, w);
+        if (d <= b) return en - d;
+        const e = en - b;
+        return e - (d - b) * (e - ano) / (w - b);
+      };
+      if (ai >= eo) return [joined(), Y];
+      const apart = x >= ai ? ani + (x - ai) * (en - ani) / Math.max(.5, eo - ai) : ano + (x - ao) * (ani - ano) / Math.max(.5, ai - ao);
+      const gap = eo - ai;
+      if (gap >= 6) return [apart, Y];
+      const t = gap / 6, wj = 1 - t * t * (3 - 2 * t);   // ease from joined to apart just under the armpit
+      return [wj * joined() + (1 - wj) * apart, Y];
     }
     return [en - (eo - x) * K_OUT, Y];
   }
@@ -201,9 +216,9 @@ const ART = (() => {
     return svg;
   }
   const toCanon = svg => mapSVG(flattenMirror(svg), D2C);
-  // head art (design space, head centre 200,153) → realistic head (centre 200,103)
-  const HEAD_S = .69, HEAD_TX = 62, HEAD_TY = 5.93;
-  const HEAD_T = `translate(${HEAD_TX} ${HEAD_TY}) scale(${HEAD_S})`;
+  // head art (design space: skull top 58, chin 248) → crown 46, chin 161, a slightly narrower oval
+  const HEAD_SX = .57, HEAD_SY = 115 / 190, HEAD_TX = 200 - 200 * HEAD_SX, HEAD_TY = 46 - 58 * HEAD_SY;
+  const HEAD_T = `translate(${f1(HEAD_TX)} ${HEAD_TY.toFixed(3)}) scale(${HEAD_SX} ${HEAD_SY.toFixed(5)})`;
 
   const ARM_EX_PC = ARM_EX_PTS.map(p => D2C(p[0], p[1]));
   function armExPath(fn) {
@@ -291,6 +306,10 @@ const ART = (() => {
 
   const DEFS = `
   <linearGradient id="vol" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#240830" stop-opacity=".26"/><stop offset=".24" stop-color="#240830" stop-opacity="0"/><stop offset=".76" stop-color="#240830" stop-opacity="0"/><stop offset="1" stop-color="#240830" stop-opacity=".26"/></linearGradient>
+  <linearGradient id="volL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#240830" stop-opacity=".24"/><stop offset=".3" stop-color="#240830" stop-opacity="0"/></linearGradient>
+  <linearGradient id="volR" x1="0" y1="0" x2="1" y2="0"><stop offset=".7" stop-color="#240830" stop-opacity="0"/><stop offset="1" stop-color="#240830" stop-opacity=".24"/></linearGradient>
+  <linearGradient id="fadeY" gradientUnits="userSpaceOnUse" x1="0" y1="262" x2="0" y2="330"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <mask id="volfade" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1600" height="2400"><rect x="-600" y="-600" width="1600" height="2400" fill="url(#fadeY)"/></mask>
   <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".22" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
   <radialGradient id="iris" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
   <radialGradient id="pearl" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f2e9e6"/><stop offset="1" stop-color="#c9bbb6"/></radialGradient>
@@ -305,7 +324,7 @@ const ART = (() => {
   <clipPath id="noarms" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="M-600 -600 H1000 V1600 H-600 Z ${armExPath()}"/></clipPath>
   <clipPath id="capclip" clipPathUnits="userSpaceOnUse"><path d="${CAP_D}"/></clipPath>
   <clipPath id="headclip" clipPathUnits="userSpaceOnUse"><path d="${HEAD_D}" transform="${HEAD_T}"/></clipPath>
-  <clipPath id="hairtop" clipPathUnits="userSpaceOnUse"><rect x="-600" y="-600" width="1600" height="681.8"/></clipPath>
+  <clipPath id="hairtop" clipPathUnits="userSpaceOnUse"><rect x="-600" y="-600" width="1600" height="${(600 + HEAD_TY + 110 * HEAD_SY).toFixed(1)}"/></clipPath>
   <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.5"/></filter>
   <pattern id="pat-leo" width="64" height="64" patternUnits="userSpaceOnUse">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</pattern>
   ${typeof CHEETAH === 'object'
@@ -357,10 +376,10 @@ const ART = (() => {
     }
     if (neck === 'halter') {
       const s = sideL(345, hem, pad, flare), r = mir(s);
-      return M([186, 245]) + L([214, 245]) + ` C222 282 244 318 ${pt(r[0])}` + cr(r) + hemQ(s.at(-1), s.at(-1)[1] + 6) + cr(rev(s)) + ' C156 318 178 282 186 245 Z';
+      return M([186, 245]) + L([214, 245]) + ` C222 282 257 322 ${pt(r[0])}` + cr(r) + hemQ(s.at(-1), s.at(-1)[1] + 6) + cr(rev(s)) + ' C143 322 178 282 186 245 Z';
     }
     if (neck === 'vest') {
-      const left = [[183, 258], [166, 270], [151, 283], [155, 314], [LX(345) - pad, 345], ...sideL(345, hem, pad, flare).slice(1)];
+      const left = [[183, 258], [166, 270], [151, 283], [149, 316], [LX(345) - pad, 345], ...sideL(345, hem, pad, flare).slice(1)];
       const right = mir(rev(left));
       return M(left[0]) + cr(left) + hemQ(right[0], hem + 6) + cr(right) + L([200, 338]) + ' Z';
     }
@@ -750,8 +769,10 @@ const ART = (() => {
   }
   function body(av) {
     const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5), sh = dk(skin, .16);
-    return both(`<path d="${ARM_D}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/><path d="${ARM_D}" fill="url(#vol)"/><path d="${HAND_FILL}" fill="${skin}"/>` + line(HAND_LINE, ol, 2, 1)) +
-      `<path d="${BODY_D}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/><path d="${BODY_D}" fill="url(#vol)" opacity=".7"/>` +
+    // body first, arms over it: the shoulder flows into the arm with no seam across the upper arm
+    return `<path d="${BODY_D}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/><path d="${BODY_D}" fill="url(#vol)" opacity=".7" mask="url(#volfade)"/>` +
+      `<path d="${ARM_D}" fill="${skin}"/><path d="${ARM_D}" fill="url(#volL)"/><g transform="${MIRROR}"><path d="${ARM_D}" fill="${skin}"/><path d="${ARM_D}" fill="url(#volR)"/></g>` +
+      both(line(ARM_LINE, ol, 2.2, 1) + `<path d="${HAND_FILL}" fill="${skin}"/>` + line(HAND_LINE, ol, 2, 1)) +
       both(`<path d="${FOOT_FILL}" fill="${skin}"/>` + line(FOOT_LINE, ol, 2, 1) + line('M170 700 C174 706 180 707 184 704', sh, 1.6, .7) + line('M170 282 Q182 288 193 285', sh, 1.6, .6)) +
       `<path d="M186 226 C194 240 206 240 214 226 L214 246 C206 253 194 253 186 246 Z" fill="${sh}" opacity=".55"/>` +
       line('M198 448 Q200 452 202 448', sh, 1.6, .8);
@@ -777,12 +798,12 @@ const ART = (() => {
   }
 
   /* ---------- body points: the realistic body → a photo model's proportions ---------- */
-  const ANCHORS0 = { crown: [200, 46], chin: [200, 177], shL: [92, 240], shR: [308, 240], waL: [136, 416], waR: [264, 416], hiL: [116, 500], hiR: [284, 500], knL: [146, 716], knR: [254, 716], anL: [136, 900], anR: [264, 900] };
+  const ANCHORS0 = { crown: [200, 46], chin: [200, 161], shL: [97, 240], shR: [303, 240], waL: [149, 357], waR: [251, 357], hiL: [115, 480], hiR: [285, 480], knL: [137, 683], knR: [263, 683], anL: [157, 880], anR: [243, 880] };
   function makeWarp(anchors) {
     const A = {};
     for (const k of Object.keys(ANCHORS0)) A[k] = (anchors && anchors[k]) || ANCHORS0[k];
     const vx = A.chin[0] - A.crown[0], vy = A.chin[1] - A.crown[1];
-    const hs = Math.max(.2, Math.hypot(vx, vy) / 131), ha = Math.atan2(-vx, vy) * 180 / Math.PI;
+    const hs = Math.max(.2, Math.hypot(vx, vy) / 115), ha = Math.atan2(-vx, vy) * 180 / Math.PI;
     const rad = ha * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
     const headT = `translate(${f1(A.crown[0])} ${f1(A.crown[1])}) rotate(${f1(ha)}) scale(${hs.toFixed(4)}) translate(-200 -46)`;
     const headTinv = `translate(200 46) scale(${(1 / hs).toFixed(4)}) rotate(${f1(-ha)}) translate(${f1(-A.crown[0])} ${f1(-A.crown[1])})`;
@@ -790,15 +811,15 @@ const ART = (() => {
     const my = (a, b) => (A[a][1] + A[b][1]) / 2;
     // canonical y, canonical left edge, model left x, model right x, model y
     const lv = [
-      [177, 179, A.chin[0] - 21 * hs, A.chin[0] + 21 * hs, A.chin[1]],
-      [240, 92, A.shL[0], A.shR[0], my('shL', 'shR')],
-      [416, 136, A.waL[0], A.waR[0], my('waL', 'waR')],
-      [500, 116, A.hiL[0], A.hiR[0], my('hiL', 'hiR')],
-      [716, 146, A.knL[0], A.knR[0], my('knL', 'knR')],
-      [900, 136, A.anL[0], A.anR[0], my('anL', 'anR')],
+      [161, 178, A.chin[0] - 22 * hs, A.chin[0] + 22 * hs, A.chin[1]],
+      [240, 97, A.shL[0], A.shR[0], my('shL', 'shR')],
+      [357, 149, A.waL[0], A.waR[0], my('waL', 'waR')],
+      [480, 115, A.hiL[0], A.hiR[0], my('hiL', 'hiR')],
+      [683, 137, A.knL[0], A.knR[0], my('knL', 'knR')],
+      [880, 157, A.anL[0], A.anR[0], my('anL', 'anR')],
     ];
     const yp = [[46, A.crown[1]], ...lv.map(l => [l[0], l[4]])];
-    yp.push([955, lv[5][4] + 55 * (lv[5][4] - lv[4][4]) / (900 - 716)]);
+    yp.push([955, lv[5][4] + 75 * (lv[5][4] - lv[4][4]) / (880 - 683)]);
     function Wf(x, y) {
       const Y = lerpTable(yp, y);
       let i = 0;
@@ -847,6 +868,7 @@ const ART = (() => {
   function guide(warp) {
     return `<g pointer-events="none">${warp ? mapSVG(GUIDE_BODY, warp.W) : GUIDE_BODY}<g transform="${warp ? warp.headT + ' ' : ''}${HEAD_T}">${GUIDE_HEAD}</g></g>`;
   }
+  const HAIR_STRETCH = (x, y) => [x, y <= 236 ? y : 236 + (y - 236) * 1.25];
   const canonCache = new Map();
   const cached = (k, f) => { if (!canonCache.has(k)) canonCache.set(k, f()); return canonCache.get(k); };
 
@@ -870,11 +892,12 @@ const ART = (() => {
       const face = photo(model.item, model.url, 'body', true);
       layers.push({ z: 78, s: warp ? `<g transform="${warp.headT}"><g clip-path="url(#headclip)"><g transform="${warp.headTinv}">${face}</g></g></g>` : `<g clip-path="url(#headclip)">${face}</g>` });
     } else {
-      if (!photoHair) layers.push({ z: 0, s: `<g data-cat="hair" transform="${HEAD_T}">${hair.back(hc)}</g>` });
+      const hk = av.hair + '|' + av.hairColor + '|' + av.skin;
+      if (!photoHair) layers.push({ z: 0, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hb' + hk, () => mapSVG(hair.back(hc), HAIR_STRETCH))}</g>` });
       layers.push({ z: 10, s: `<g data-cat="body">${cached('body' + av.skin, () => toCanon(mapSVG(body(av), NARROW)))}</g>` });
       layers.push({ z: 78, s: `<g data-cat="body" transform="${HEAD_T}">${head(av, mk)}</g>` });
       layers.push({ z: 11, s: `<g data-cat="body">${cached('base' + av.base, () => toCanon(base(av)))}</g>` });
-      if (!photoHair) layers.push({ z: 80, s: `<g data-cat="hair" transform="${HEAD_T}">${hair.front(hc)}</g>` });
+      if (!photoHair) layers.push({ z: 80, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hf' + hk, () => mapSVG(hair.front(hc), HAIR_STRETCH))}</g>` });
     }
     let sel = model && opts.fitId === model.item.id ? model.item : null;
     const lay = opts.layers || {};
