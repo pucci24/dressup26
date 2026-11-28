@@ -89,7 +89,7 @@ const ART = (() => {
   const BASE_COLORS = [['Lilac', '#f1e4ff'], ['White', '#ffffff'], ['Blush', '#ffd3e8'], ['Black', '#231628'], ['Sky', '#cfe7ff']];
   const ROOMS = [
     { id: 'pink', name: 'Pink Room', wall: '#ffc6e4', rug: 'url(#pat-zebra)' },
-    { id: 'leopard', name: 'Leopard', wall: 'url(#pat-leo)', rug: '#ff7fc3' },
+    { id: 'leopard', name: 'Leopard', wall: 'url(#pat-cheetah-room)', thumb: 'url(#pat-cheetah)', rug: '#ff7fc3' },
     { id: 'stars', name: 'Starry', wall: 'url(#pat-stars)', rug: '#fff7fb' },
     { id: 'mint', name: 'Mint Check', wall: 'url(#pat-check)', rug: '#c9a6ff' },
   ];
@@ -179,6 +179,10 @@ const ART = (() => {
   <clipPath id="hairtop" clipPathUnits="userSpaceOnUse"><rect x="-600" y="-600" width="1600" height="712"/></clipPath>
   <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.5"/></filter>
   <pattern id="pat-leo" width="64" height="64" patternUnits="userSpaceOnUse">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</pattern>
+  ${typeof CHEETAH === 'object'
+    ? `<pattern id="pat-cheetah" patternUnits="userSpaceOnUse" width="230" height="230" viewBox="${CHEETAH.vb}">${CHEETAH.body}</pattern>`
+    : '<pattern id="pat-cheetah" href="#pat-leo" xlink:href="#pat-leo"/>'}
+  <pattern id="pat-cheetah-room" href="#pat-cheetah" xlink:href="#pat-cheetah" width="600" height="600"/>
   <pattern id="pat-zebra" width="60" height="60" patternUnits="userSpaceOnUse">${zebraTile()}</pattern>
   ${plaid('pat-plaid-y', '#f3c42f', '#2b2118', '#ffffff', '#b8312f')}
   ${plaid('pat-plaid-r', '#b3202e', '#1d1a2e', '#f4d35e', '#2f6b4a')}
@@ -343,7 +347,7 @@ const ART = (() => {
   add('tops', 'tee-pink', 'Baby Tee · Pink', top({ fill: '#ff9ccf', hem: 404, sleeve: 348, extra: `<path d="${heartPath(200, 330, 9)}" fill="#ff4fae"/>` }));
   add('tops', 'tee-white', 'Baby Tee · White', top({ fill: '#fffaf6', stroke: '#9a8aa6', hem: 404, sleeve: 348, extra: `<path d="${starPath(200, 334, 13, 6)}" fill="#ffd84a" stroke="#c99a2e" stroke-width="1.2"/>` }));
   add('tops', 'tee-blue', 'Baby Tee · Sky', top({ fill: '#9fd4ff', hem: 404, sleeve: 348 }));
-  add('tops', 'tube-leo', 'Tube Top · Leopard', top({ fill: 'url(#pat-leo)', neck: 'bandeau', hem: 402 }));
+  add('tops', 'tube-leo', 'Tube Top · Leopard', top({ fill: 'url(#pat-cheetah)', neck: 'bandeau', hem: 402 }));
   add('tops', 'tube-pink', 'Tube Top · Hot Pink', top({ fill: '#ff4fae', neck: 'bandeau', hem: 402, extra: line('M146 336 Q200 330 254 336', '#fff', 2, .35) }));
   add('tops', 'tube-silver', 'Tube Top · Chrome', top({ fill: 'url(#silver)', stroke: '#6d7686', neck: 'bandeau', hem: 400 }));
   add('tops', 'cami-lilac', 'Satin Cami · Lilac', top({ fill: 'url(#satin-l)', stroke: '#7b5bb8', neck: 'cami', hem: 452, gloss: true, extra: `<path d="M190 340 L200 348 L210 340" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>` }));

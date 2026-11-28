@@ -342,7 +342,7 @@
       if (!models.length) h += note('Add a full-length photo to dress up instead of the drawn doll. A plain wall behind you works best.');
       else if (m) h += note('To line your photo up again, tap its pencil and choose <b>Adjust fit on doll</b>.');
     } else if (ui.btab === 'room') {
-      h += ART.ROOMS.map(r => svgTile(`data-av="room" data-v="${r.id}"`, '0 0 100 100', `<rect width="100" height="100" fill="${r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/>`, r.name, av.room === r.id, 'room')).join('');
+      h += ART.ROOMS.map(r => svgTile(`data-av="room" data-v="${r.id}"`, '0 0 100 100', `<rect width="100" height="100" fill="${r.thumb || r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/>`, r.name, av.room === r.id, 'room')).join('');
     } else if (ui.btab === 'skin') h += ART.SKIN.map((c, i) => swatchTile('skin', 'Tone ' + (i + 1), c, i)).join('');
     else if (ui.btab === 'eyes') h += ART.EYE_COLORS.map(([n, c]) => swatchTile('eyes', n, c, c)).join('');
     else h += ART.BASE_COLORS.map(([n, c]) => swatchTile('base', n, c, c)).join('');
@@ -1171,6 +1171,8 @@
   }
   async function boot() {
     $('#defs').insertAdjacentHTML('afterbegin', `<defs>${ART.DEFS}</defs>`);
+    // page background: the cheetah artwork, tiled
+    if (typeof CHEETAH === 'object') document.body.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CHEETAH.vb}">${CHEETAH.body}</svg>`)}")`;
     renderAll();
     setStatus('loading');
     const mode = await Store.init();

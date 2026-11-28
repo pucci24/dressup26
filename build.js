@@ -1,18 +1,25 @@
 // Builds index.html (standalone / home-screen app) and dist/artifact.html (claude.ai page body).
 const fs = require('fs'), path = require('path');
 const dir = __dirname, src = p => fs.readFileSync(path.join(dir, 'src', p), 'utf8');
-const js = ['art.js', 'store.js', 'cutout.js', 'app.js'].map(src).join('\n');
-if (/<\/script/i.test(js)) throw new Error('JS contains a closing script tag');
-// Background: the cheetah swatch, cropped to its repeat square and embedded as a data URI.
+const jsSrc = ['art.js', 'store.js', 'cutout.js', 'app.js'].map(src).join('\n');
+// The cheetah artwork, as pattern content: style classes turned into fills, clip removed,
+// plus the repeat square from its clip rectangle. Used for the page background, the
+// Leopard room and leopard clothing.
 function cheetah() {
   let svg = src('cheetah.svg');
-  const clip = /<clipPath[^>]*>\s*<rect[^>]*x="([\d.]+)"[^>]*y="([\d.]+)"[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"/.exec(svg);
-  if (clip) svg = svg.replace(/viewBox="[^"]*"/, `viewBox="${clip[1]} ${clip[2]} ${clip[3]} ${clip[4]}"`);
-  svg = svg.replace(/<\?xml[^>]*>/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
   if (/<script|on\w+=|javascript:/i.test(svg)) throw new Error('cheetah.svg contains script');
-  return 'data:image/svg+xml,' + svg.replace(/"/g, "'").replace(/[\r\n%#()<>?[\\\]^`{|}]/g, encodeURIComponent);
+  const clip = /<clipPath[^>]*>\s*<rect[^>]*x="([\d.]+)"[^>]*y="([\d.]+)"[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"/.exec(svg);
+  const vb = clip ? `${clip[1]} ${clip[2]} ${clip[3]} ${clip[4]}` : (/viewBox="([^"]*)"/.exec(svg) || [])[1];
+  const rules = {};
+  for (const m of svg.matchAll(/\.(cls-\d+)\s*\{([^}]*)\}/g)) rules[m[1]] = m[2];
+  svg = svg.replace(/<\?xml[^>]*>/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<defs>[\s\S]*?<\/defs>/, '');
+  svg = svg.replace(/ class="(cls-\d+)"/g, (_, c) => { const f = /fill:\s*([^;]+)/.exec(rules[c] || ''); return f ? ` fill="${f[1].trim()}"` : ''; });
+  const body = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(svg)[1].replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+  return { vb, body };
 }
-const page = src('template.html').replace('/*@JS*/', () => js).replace('/*@CHEETAH*/', () => cheetah());
+const js = `const CHEETAH = ${JSON.stringify(cheetah())};\n` + jsSrc;
+if (/<\/script/i.test(js)) throw new Error('JS contains a closing script tag');
+const page = src('template.html').replace('/*@JS*/', () => js);
 fs.writeFileSync(path.join(dir, 'index.html'), page);
 const a = page.indexOf('<!--CONTENT-->') + '<!--CONTENT-->'.length, b = page.indexOf('<!--/CONTENT-->');
 const body = page.slice(a, b).replace('</head>\n<body>\n', '').trim() + '\n';
