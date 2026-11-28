@@ -727,6 +727,7 @@ const ART = (() => {
   <linearGradient id="volR" x1="0" y1="0" x2="1" y2="0"><stop offset=".7" stop-color="#240830" stop-opacity="0"/><stop offset="1" stop-color="#240830" stop-opacity=".24"/></linearGradient>
   <linearGradient id="fadeY" gradientUnits="userSpaceOnUse" x1="0" y1="262" x2="0" y2="330"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
   <mask id="volfade" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1600" height="2400"><rect x="-600" y="-600" width="1600" height="2400" fill="url(#fadeY)"/></mask>
+  <linearGradient id="neckSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1d3f" stop-opacity=".26"/><stop offset=".55" stop-color="#3a1d3f" stop-opacity=".08"/><stop offset="1" stop-color="#3a1d3f" stop-opacity="0"/></linearGradient>
   <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".22" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
   <radialGradient id="iris" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
   <radialGradient id="pearl" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f2e9e6"/><stop offset="1" stop-color="#c9bbb6"/></radialGradient>
@@ -1202,7 +1203,7 @@ const ART = (() => {
       `<path d="${ARM_D}" fill="${skin}"/><path d="${ARM_D}" fill="url(#volL)"/><g transform="${MIRROR}"><path d="${ARM_D}" fill="${skin}"/><path d="${ARM_D}" fill="url(#volR)"/></g>` +
       both(line(ARM_LINE, ol, 2.2, 1) + `<path d="${HAND_FILL}" fill="${skin}"/>` + line(HAND_LINE, ol, 2, 1)) +
       both(`<path d="${FOOT_FILL}" fill="${skin}"/>` + line(FOOT_LINE, ol, 2, 1) + line('M170 700 C174 706 180 707 184 704', sh, 1.6, .7) + line('M170 282 Q182 288 193 285', sh, 1.6, .6)) +
-      `<path d="M186 226 C194 240 206 240 214 226 L214 246 C206 253 194 253 186 246 Z" fill="${sh}" opacity=".55"/>` +
+      `<path d="M186 224 L214 224 L214 248 C206 251 194 251 186 248 Z" fill="url(#neckSh)"/>` +   // soft shadow under the jaw
       line('M198 448 Q200 452 202 448', sh, 1.6, .8);
   }
   function base(av) {
