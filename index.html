@@ -469,12 +469,14 @@ const ART = (() => {
   const ARM_EX = M(ARM_EX_PTS[0]) + cr(ARM_EX_PTS) + ' Z ' + M(mir(ARM_EX_PTS)[0]) + cr(mir(ARM_EX_PTS)) + ' Z';
   const FOOT_FILL = M(FOOT[0]) + cr(FOOT) + ' Z';
   const FOOT_LINE = M(FOOT[0]) + cr(FOOT);
+  // hair cap with a centre part, shared by several styles
+  const CAP_D = 'M200 44 C146 44 122 90 124 146 C125 168 128 184 132 194 C134 158 140 120 160 100 C176 88 190 84 200 84 C210 84 224 88 240 100 C260 120 266 158 268 194 C272 184 275 168 276 146 C278 90 254 44 200 44 Z';
   const HEAD_D = 'M200 58 C246 58 272 94 272 142 C272 186 258 212 237 230 C223 242 212 248 200 248 C188 248 177 242 163 230 C142 212 128 186 128 142 C128 94 154 58 200 58 Z';
   const EYE_D = 'M144 158 C152 140 180 136 193 161 C183 174 158 177 144 158 Z';
 
   /* ---------- palettes ---------- */
   const SKIN = ['#fde4d3', '#f7cfb5', '#ebb894', '#d9a079', '#c08560', '#9e6745', '#7a4b31', '#573421'];
-  const HAIR_COLORS = [['Black', '#1c1418'], ['Espresso', '#3b2219'], ['Chestnut', '#6b3a22'], ['Auburn', '#9a3b1e'], ['Honey', '#c98d4a'], ['Blonde', '#e8c77a'], ['Platinum', '#efe6d2'], ['Bubblegum', '#ff8cc6'], ['Lilac', '#b79cf0'], ['Electric Blue', '#3d6bff']];
+  const HAIR_COLORS = [['Black', '#1c1418'], ['Espresso', '#3b2219'], ['Chestnut', '#6b3a22'], ['Auburn', '#9a3b1e'], ['Copper', '#b4582b'], ['Honey', '#c98d4a'], ['Blonde', '#e8c77a'], ['Platinum', '#efe6d2'], ['Bubblegum', '#ff8cc6'], ['Lilac', '#b79cf0'], ['Electric Blue', '#3d6bff']];
   const EYE_COLORS = [['Brown', '#6b4426'], ['Hazel', '#8a6a2c'], ['Green', '#3f8a4f'], ['Blue', '#3d7fd6'], ['Gray', '#7b8794'], ['Violet', '#8a4fd6']];
   const BASE_COLORS = [['Lilac', '#f1e4ff'], ['White', '#ffffff'], ['Blush', '#ffd3e8'], ['Black', '#231628'], ['Sky', '#cfe7ff']];
   const ROOMS = [
@@ -564,6 +566,7 @@ const ART = (() => {
   ${grad('lilac-puff', ['#e2d2ff', '#b99af0', '#efe6ff', '#a888e6'], 0, 1)}
   <clipPath id="eyeclip"><path d="${EYE_D}"/></clipPath>
   <clipPath id="noarms" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="M-600 -600 H1000 V1600 H-600 Z ${ARM_EX}"/></clipPath>
+  <clipPath id="capclip" clipPathUnits="userSpaceOnUse"><path d="${CAP_D}"/></clipPath>
   <clipPath id="headclip" clipPathUnits="userSpaceOnUse"><path d="${HEAD_D}"/></clipPath>
   <clipPath id="hairtop" clipPathUnits="userSpaceOnUse"><rect x="-600" y="-600" width="1600" height="712"/></clipPath>
   <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.5"/></filter>
@@ -864,7 +867,7 @@ const ART = (() => {
   for (const type of Object.keys(SHADES)) SHADES[type].forEach(([name, color, gl], i) => MAKEUP.push({ id: `m-${type}-${i}`, type, name, color, gloss: !!gl, shimmer: !!gl, builtin: true }));
 
   /* ---------- hair ---------- */
-  const capCenter = c => `<path d="M200 44 C146 44 122 90 124 146 C125 168 128 184 132 194 C134 158 140 120 160 100 C176 88 190 84 200 84 C210 84 224 88 240 100 C260 120 266 158 268 194 C272 184 275 168 276 146 C278 90 254 44 200 44 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` + line('M200 46 L200 84', c.d, 1.6, .7) + line('M156 70 C170 58 186 54 194 55', c.l, 5, .5);
+  const capCenter = c => `<path d="${CAP_D}" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` + line('M200 46 L200 84', c.d, 1.6, .7) + line('M156 70 C170 58 186 54 194 55', c.l, 5, .5);
   const capBack = c => `<ellipse cx="200" cy="146" rx="79" ry="94" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>`;
   const longBack = (c, bottom = 470, wide = 0) => `<path d="M200 40 C128 40 ${106 - wide} 100 ${110 - wide} 170 C${113 - wide} 240 ${100 - wide} 360 ${110 - wide} ${bottom} C138 ${bottom + 12} 160 ${bottom + 6} 176 ${bottom - 4} L200 ${bottom + 2} L224 ${bottom - 4} C240 ${bottom + 6} 262 ${bottom + 12} ${290 + wide} ${bottom} C${300 + wide} 360 ${287 + wide} 240 ${290 + wide} 170 C${294 + wide} 100 272 40 200 40 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` + line(`M150 250 C146 320 148 400 150 ${bottom - 10} M250 250 C254 320 252 400 250 ${bottom - 10}`, c.d, 2, .45);
   function curlCircle(x, y, r, c) {
@@ -904,16 +907,57 @@ const ART = (() => {
     braids: {
       name: 'Twin Braids', back: c => capBack(c),
       front: c => {
+        // each braid starts behind the ear and falls over the shoulder, clear of the face
+        const route = [[120, 190], [123, 236], [132, 280], [140, 324], [145, 368], [148, 432]];
         let s = capCenter(c), b = '';
-        for (let i = 0; i < 11; i++) { const y = 200 + i * 22, x = 140 + i * .8; b += `<ellipse cx="${f1(x + (i % 2 ? -2.5 : 2.5))}" cy="${y}" rx="14" ry="15" fill="${c.c}" stroke="${c.d}" stroke-width="1.8"/>` + line(`M${f1(x - 8)} ${y - 6} L${f1(x + 7)} ${y + 6}`, c.d, 1.4, .5); }
-        b += `<rect x="142" y="430" width="16" height="8" rx="3" fill="#ff4fae"/><path d="M142 438 L136 470 L150 458 L162 472 L158 438 Z" fill="${c.c}" stroke="${c.d}" stroke-width="1.6"/>`;
+        for (let i = 0; i < 11; i++) { const y = 196 + i * 22, x = interp(route, y); b += `<ellipse cx="${f1(x + (i % 2 ? -2.5 : 2.5))}" cy="${y}" rx="13" ry="15" fill="${c.c}" stroke="${c.d}" stroke-width="1.8"/>` + line(`M${f1(x - 7.5)} ${y - 6} L${f1(x + 6.5)} ${y + 6}`, c.d, 1.4, .5); }
+        const tx = interp(route, 428);
+        b += `<rect x="${f1(tx - 8)}" y="420" width="16" height="8" rx="3" fill="#ff4fae"/><path d="M${f1(tx - 8)} 428 L${f1(tx - 14)} 460 L${f1(tx)} 448 L${f1(tx + 12)} 462 L${f1(tx + 8)} 428 Z" fill="${c.c}" stroke="${c.d}" stroke-width="1.6"/>`;
         return s + both(b);
       },
     },
   };
 
+  // A single plait: outlined strand with a woven texture along it.
+  function plait(pts, c, w = 7) {
+    const d = M(pts[0]) + cr(pts);
+    return `<path d="${d}" fill="none" stroke="${c.d}" stroke-width="${f1(w + 2.4)}" stroke-linecap="round"/>` +
+      `<path d="${d}" fill="none" stroke="${c.c}" stroke-width="${w}" stroke-linecap="round"/>` +
+      `<path d="${d}" fill="none" stroke="${c.d}" stroke-width="${f1(w * .9)}" stroke-dasharray="2.2 3.2" opacity=".5"/>` +
+      `<path d="${d}" fill="none" stroke="${c.l}" stroke-width="1.3" stroke-dasharray="1.6 3.8" opacity=".55"/>`;
+  }
+  HAIR.boxbraids = {
+    name: 'Box Braids',
+    // waist-length braids down the back, showing past the shoulders and arms
+    back: c => {
+      let s = `<path d="M200 40 C128 40 104 100 108 170 C110 260 100 400 104 556 L296 556 C300 400 290 260 292 170 C296 100 272 40 200 40 Z" fill="${c.d}"/>`;
+      for (let i = 0; i < 10; i++) {
+        const x0 = 112 + i * 5.2, end = 560 - (i % 3) * 16;
+        const b = [[x0, 112 + i * 3], [x0 - 5, 210], [x0 - 7, 320], [x0 - 5, 440], [x0 - 3, end]];
+        s += plait(b, c, 7) + plait(mir(b), c, 7);
+      }
+      return s;
+    },
+    // centre part with box parting on the crown, braids framing the face and over the shoulders
+    front: c => {
+      let cap = `<path d="${CAP_D}" fill="${c.d}"/>`, k = '';
+      for (let i = 0; i < 8; i++) {
+        const y0 = 48 + i * 5.5;
+        const b = [[198, y0], [180, y0 + 9 + i * 2], [160, y0 + 28 + i * 4], [142, y0 + 58 + i * 5], [128, y0 + 100 + i * 5], [122, y0 + 150]];
+        k += plait(b, c, 7.5) + plait(mir(b), c, 7.5);
+      }
+      cap += `<g clip-path="url(#capclip)">${k}</g>` + line('M200 46 L200 86', c.s, 2, .85);
+      const front = [
+        [[116, 150], [110, 200], [111, 266], [117, 340], [121, 420], [123, 500]],
+        [[121, 168], [115, 216], [118, 278], [126, 346], [131, 422], [134, 494]],
+        [[125, 186], [121, 228], [128, 290], [138, 358], [144, 432], [148, 506]],
+      ];
+      return cap + both(front.map(b => plait(b, c, 7.5)).join(''));
+    },
+  };
+
   /* ---------- doll rendering ---------- */
-  function hairColors(hex) { return { c: hex, d: dk(hex, .35), l: lt(hex, .45) }; }
+  function hairColors(hex, skin) { return { c: hex, d: dk(hex, .35), l: lt(hex, .45), s: skin || SKIN[2] }; }
   function face(av, mk) {
     const skin = SKIN[av.skin] || SKIN[2];
     const shade = dk(skin, .18), line2 = dk(skin, .45);
@@ -996,7 +1040,7 @@ const ART = (() => {
   /* Build the full doll. worn: [{item, url}] (built-in or photo pieces).
      opts: {fitId, withRoom, model: {item, url} for a photo model, guide} */
   function doll(av, mk, worn, opts = {}) {
-    const hc = hairColors(av.hairColor), hair = HAIR[av.hair] || HAIR.long, model = opts.model || null;
+    const hc = hairColors(av.hairColor, SKIN[av.skin]), hair = HAIR[av.hair] || HAIR.long, model = opts.model || null;
     const photoHair = worn.some(w => !w.item.builtin && w.item.cat === 'hair');
     const layers = [];
     // The face always sits above clothing (z 78): collars and tops stop under the chin.
@@ -1043,7 +1087,7 @@ const ART = (() => {
     return (opts.withRoom ? room(av) : '') + layers.map(l => l.s).join('');
   }
   function headOnly(av, mk) {
-    const hc = hairColors(av.hairColor), hair = HAIR[av.hair] || HAIR.long, skin = SKIN[av.skin] || SKIN[2];
+    const hc = hairColors(av.hairColor, SKIN[av.skin]), hair = HAIR[av.hair] || HAIR.long, skin = SKIN[av.skin] || SKIN[2];
     return hair.back(hc) + `<path d="M186 222 L186 262 L214 262 L214 222 Z" fill="${skin}"/>` + head(av, mk) + hair.front(hc);
   }
 
