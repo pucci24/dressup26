@@ -1030,6 +1030,8 @@ const ART = (() => {
       layers.push({ z: 10, s: photo(model.item, model.url, 'body') });
       const face = photo(model.item, model.url, 'body', true);
       layers.push({ z: 78, s: warp ? `<g transform="${warp.headT}"><g clip-path="url(#headclip)"><g transform="${warp.headTinv}">${face}</g></g></g>` : `<g clip-path="url(#headclip)">${face}</g>` });
+      const pn = photoNails(model.item, mk, warp ? warp.A.knL[1] : ANCHORS0.knL[1], opts.nailMarks, opts.nailSel);
+      if (pn) layers.push({ z: opts.nailMarks ? 997 : 12, s: pn });
       if (opts.photoMakeup) { const pm = photoMakeup(mk, opts.photoMakeup); if (pm) layers.push({ z: 79, s: `<g data-cat="body" pointer-events="none" transform="${headT}">${pm}</g>` }); }
     } else {
       const hk = av.hair + '|' + av.hairColor + '|' + av.skin;
@@ -1095,6 +1097,30 @@ const ART = (() => {
     }
     if (!s) return '';
     return `<g opacity="${op}" clip-path="url(#faceclip)"><g transform="translate(200 ${f1(180 + dy)}) scale(${sx.toFixed(3)} 1) translate(-200 -180)">${s}</g></g>`;
+  }
+  /* Nail polish on a photo model: the nails marked on the photo (item.nailPts) are tinted with the
+     nails shade, or the toes shade for nails below the knees. Each mark is {u, v} (centre, as a
+     fraction of the photo's width/height from its middle), s (length, fraction of photo height) and
+     a (angle in degrees; 0 = fingertip pointing down the photo). */
+  const NAIL10 = nailD(3.7, 10, 'round');
+  function tintNail(sh) {
+    const mul = 'style="mix-blend-mode:multiply"', scr = 'style="mix-blend-mode:screen"';
+    if (sh.french) return `<ellipse cx="0" cy="8.4" rx="3.3" ry="1.9" fill="#fff" opacity=".85" ${scr}/>`;
+    let s = `<path d="${NAIL10}" fill="${sh.color}" opacity=".8" ${mul}/><path d="${NAIL10}" fill="none" stroke="${dk(sh.color, .3)}" stroke-width=".7" opacity=".45"/>`;
+    if (sh.gloss || sh.shimmer) s += `<path d="M-1.3 1.6 L-1.3 6" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".55" ${scr}/>`;
+    return s;
+  }
+  // marks: draw each nail's outline too (while marking them); sel: index of the selected mark
+  function photoNails(it, mk, kneeY, marks, sel) {
+    const ft = it.fit; if (!ft || !Array.isArray(it.nailPts) || !it.nailPts.length) return '';
+    let s = '';
+    it.nailPts.forEach((n, i) => {
+      const toe = ft.cy + n.v * ft.h > kneeY, sh = toe ? mk.toes : mk.nails;
+      const inner = (sh && (sh.color || sh.french) ? tintNail(sh) : '') +
+        (marks ? `<path d="${NAIL10}" fill="${i === sel ? '#ff2f9a' : 'none'}" fill-opacity=".25" stroke="${i === sel ? '#ff2f9a' : '#fff'}" stroke-width="${i === sel ? 2.2 : 1.6}" stroke-dasharray="${i === sel ? '' : '3 2'}" vector-effect="non-scaling-stroke"/>` : '');
+      if (inner) s += `<g transform="translate(${f1(n.u * ft.w)} ${f1(n.v * ft.h)}) rotate(${f1(n.a || 0)}) scale(${(n.s * ft.h / 10).toFixed(4)}) translate(0 -5)">${inner}</g>`;
+    });
+    return s ? `<g pointer-events="none" transform="translate(${f1(ft.cx)} ${f1(ft.cy)}) rotate(${f1(ft.r || 0)})${ft.flip ? ' scale(-1 1)' : ''}">${s}</g>` : '';
   }
   function headOnly(av, mk) {
     const hc = hairColors(av.hairColor, SKIN[av.skin]), hair = HAIR[av.hair] || HAIR.long, skin = SKIN[av.skin] || SKIN[2];

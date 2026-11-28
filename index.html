@@ -1477,6 +1477,8 @@ const ART = (() => {
       layers.push({ z: 10, s: photo(model.item, model.url, 'body') });
       const face = photo(model.item, model.url, 'body', true);
       layers.push({ z: 78, s: warp ? `<g transform="${warp.headT}"><g clip-path="url(#headclip)"><g transform="${warp.headTinv}">${face}</g></g></g>` : `<g clip-path="url(#headclip)">${face}</g>` });
+      const pn = photoNails(model.item, mk, warp ? warp.A.knL[1] : ANCHORS0.knL[1], opts.nailMarks, opts.nailSel);
+      if (pn) layers.push({ z: opts.nailMarks ? 997 : 12, s: pn });
       if (opts.photoMakeup) { const pm = photoMakeup(mk, opts.photoMakeup); if (pm) layers.push({ z: 79, s: `<g data-cat="body" pointer-events="none" transform="${headT}">${pm}</g>` }); }
     } else {
       const hk = av.hair + '|' + av.hairColor + '|' + av.skin;
@@ -1542,6 +1544,30 @@ const ART = (() => {
     }
     if (!s) return '';
     return `<g opacity="${op}" clip-path="url(#faceclip)"><g transform="translate(200 ${f1(180 + dy)}) scale(${sx.toFixed(3)} 1) translate(-200 -180)">${s}</g></g>`;
+  }
+  /* Nail polish on a photo model: the nails marked on the photo (item.nailPts) are tinted with the
+     nails shade, or the toes shade for nails below the knees. Each mark is {u, v} (centre, as a
+     fraction of the photo's width/height from its middle), s (length, fraction of photo height) and
+     a (angle in degrees; 0 = fingertip pointing down the photo). */
+  const NAIL10 = nailD(3.7, 10, 'round');
+  function tintNail(sh) {
+    const mul = 'style="mix-blend-mode:multiply"', scr = 'style="mix-blend-mode:screen"';
+    if (sh.french) return `<ellipse cx="0" cy="8.4" rx="3.3" ry="1.9" fill="#fff" opacity=".85" ${scr}/>`;
+    let s = `<path d="${NAIL10}" fill="${sh.color}" opacity=".8" ${mul}/><path d="${NAIL10}" fill="none" stroke="${dk(sh.color, .3)}" stroke-width=".7" opacity=".45"/>`;
+    if (sh.gloss || sh.shimmer) s += `<path d="M-1.3 1.6 L-1.3 6" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".55" ${scr}/>`;
+    return s;
+  }
+  // marks: draw each nail's outline too (while marking them); sel: index of the selected mark
+  function photoNails(it, mk, kneeY, marks, sel) {
+    const ft = it.fit; if (!ft || !Array.isArray(it.nailPts) || !it.nailPts.length) return '';
+    let s = '';
+    it.nailPts.forEach((n, i) => {
+      const toe = ft.cy + n.v * ft.h > kneeY, sh = toe ? mk.toes : mk.nails;
+      const inner = (sh && (sh.color || sh.french) ? tintNail(sh) : '') +
+        (marks ? `<path d="${NAIL10}" fill="${i === sel ? '#ff2f9a' : 'none'}" fill-opacity=".25" stroke="${i === sel ? '#ff2f9a' : '#fff'}" stroke-width="${i === sel ? 2.2 : 1.6}" stroke-dasharray="${i === sel ? '' : '3 2'}" vector-effect="non-scaling-stroke"/>` : '');
+      if (inner) s += `<g transform="translate(${f1(n.u * ft.w)} ${f1(n.v * ft.h)}) rotate(${f1(n.a || 0)}) scale(${(n.s * ft.h / 10).toFixed(4)}) translate(0 -5)">${inner}</g>`;
+    });
+    return s ? `<g pointer-events="none" transform="translate(${f1(ft.cx)} ${f1(ft.cy)}) rotate(${f1(ft.r || 0)})${ft.flip ? ' scale(-1 1)' : ''}">${s}</g>` : '';
   }
   function headOnly(av, mk) {
     const hc = hairColors(av.hairColor, SKIN[av.skin]), hair = HAIR[av.hair] || HAIR.long, skin = SKIN[av.skin] || SKIN[2];
@@ -2642,7 +2668,21 @@ const Cutout = (() => {
     const c = w.headPt(200, 103.5), z = 150 * w.hs;
     return [c[0] - z / 2, c[1] - z / 2, z, z];
   }
+  // where to look for nails on a photo model: around a marked group, else where hands/feet usually are
+  function nailBox(it, part) {
+    const A = { ...ART.ANCHORS0, ...(it.anchors || {}) }, kneeY = A.knL[1];
+    const pts = (it.nailPts || []).map(n => nailStage(it, n)).filter(p => part === 'toes' ? p[1] > kneeY : part === 'left' ? p[1] <= kneeY && p[0] < A.waL[0] + (A.waR[0] - A.waL[0]) / 2 : part === 'right' ? p[1] <= kneeY && p[0] >= A.waL[0] + (A.waR[0] - A.waL[0]) / 2 : p[1] <= kneeY);
+    if (pts.length) {
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), z = Math.max(70, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 1.6;
+      return [(Math.min(...xs) + Math.max(...xs)) / 2 - z / 2, (Math.min(...ys) + Math.max(...ys)) / 2 - z / 2, z, z];
+    }
+    const hy = A.hiL[1] + (A.knL[1] - A.hiL[1]) * .42, z = (A.knL[1] - A.hiL[1]) * .55;
+    if (part === 'toes') { const zz = Math.abs(A.anR[0] - A.anL[0]) * 2.4 + 60; return [(A.anL[0] + A.anR[0]) / 2 - zz / 2, A.anL[1] + 30 - zz / 2, zz, zz]; }
+    const x = part === 'right' ? A.hiR[0] + 38 : A.hiL[0] - 38;
+    return [x - z / 2, hy - z / 2, z, z];
+  }
   function wantVB() {
+    if (ui.fitting && ui.fitting.mode === 'nails' && ui.fitting.nview && ui.fitting.nview !== 'all') { const it = fitItem(); if (it) return nailBox(it, ui.fitting.nview); }
     if (ui.fitting) {
       const it = fitItem();
       if (it && it.cat !== 'model') {
@@ -2652,7 +2692,9 @@ const Cutout = (() => {
       return FULL;
     }
     const zoomed = ui.zoom == null ? ui.cat === 'makeup' : ui.zoom;
-    if (zoomed && ui.cat === 'makeup' && !modelItem()) {
+    const mi = modelItem();
+    if (zoomed && ui.cat === 'makeup' && mi && (ui.mk === 'nails' || ui.mk === 'toes') && (mi.nailPts || []).length) return nailBox(mi, ui.mk === 'toes' ? 'toes' : 'hands');
+    if (zoomed && ui.cat === 'makeup' && !mi) {
       if (ui.mk === 'nails') return [14, 470, 130, 130];
       if (ui.mk === 'toes') return [120, 840, 160, 130];
     }
@@ -2679,6 +2721,7 @@ const Cutout = (() => {
     const m = modelItem(), fi = fitItem();
     stageEl.innerHTML = ART.doll(S.avatar, makeupObj(), wornList(), {
       fitId: ui.fitting && ui.fitting.id, withRoom: true, photoMakeup: pmkOf(S.avatar),
+      nailMarks: !!(fi && fi.cat === 'model' && ui.fitting.mode === 'nails'), nailSel: ui.fitting ? ui.fitting.nsel : -1,
       model: m ? { item: m, url: Store.imageURL(m.id) } : null,
       guide: fi ? (fi.cat === 'model' ? true : 'faint') : false,
       layers: { tuck: !!S.outfit.tuck, shoesOver: !!S.outfit.shoesOver },
@@ -2799,7 +2842,7 @@ const Cutout = (() => {
     if (modelItem()) {
       const pm = S.avatar.pmk || {};
       h += `<div class="grid-note pmk"><div class="chips"><button type="button" class="chip${pm.on ? ' on' : ''}" data-pmk="on" aria-pressed="${!!pm.on}">${pm.on ? '✓ ' : ''}Makeup on my photo</button></div>` +
-        (pm.on ? `<p>Eyes, liner, blush and lips are blended over your face. Nail polish shows on the drawn doll only. If it sits off, line it up:</p>
+        (pm.on ? `<p>Eyes, liner, blush and lips are blended over your face. If it sits off, line it up:</p>
           <label class="slider"><span>Up / down</span><input type="range" class="pmk-r" data-k="dy" min="-30" max="30" step="1" value="${+pm.dy || 0}"></label>
           <label class="slider"><span>Width</span><input type="range" class="pmk-r" data-k="sx" min=".75" max="1.35" step=".01" value="${+pm.sx || 1}"></label>
           <label class="slider"><span>Strength</span><input type="range" class="pmk-r" data-k="op" min=".2" max="1" step=".05" value="${pm.op == null ? .8 : pm.op}"></label>`
@@ -2810,6 +2853,10 @@ const Cutout = (() => {
       const cur = S.makeup[t];
       h += groupLabel(label.toUpperCase());
       if (t === 'toes' && (S.outfit.shoes || S.outfit.socks)) h += note('Shoes and socks cover the toes. Take them off to see the polish.');
+      if (t === 'nails' && modelItem()) {
+        const n = (modelItem().nailPts || []).length;
+        h += `<div class="grid-note pmk"><p>${n ? `${n} nail${n > 1 ? 's' : ''} marked on your photo. Polish is tinted onto them.` : 'Mark the nails on your photo to see polish on them.'}</p><div class="chips"><button type="button" class="chip" data-marknails="1">${n ? 'Edit nail marks' : 'Mark my nails'}</button></div></div>`;
+      }
       h += iconTile(`data-shade="" data-mtype="${t}"`, ICON.none, 'None', !cur, 'none');
       h += allShades(t).map(sh => cell(`<button type="button" class="tile swatch${cur === sh.id ? ' on' : ''}" data-shade="${sh.id}" data-mtype="${t}" aria-label="${esc(sh.name)}" aria-pressed="${cur === sh.id}">${mkIcon(t, sh)}</button>`, sh.name,
         sh.builtin ? '' : `<button type="button" class="tile-edit x" data-delshade="${sh.id}" aria-label="Delete ${esc(sh.name)}">✕</button>`)).join('');
@@ -2968,7 +3015,7 @@ const Cutout = (() => {
     if (!it.fit) it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih);
     keepAspect(it);
     const isModel = it.cat === 'model';
-    ui.fitting = { id: it.id, orig: clone(it.fit), origA: it.anchors ? clone(it.anchors) : null, mode: isModel && it.anchors ? 'points' : 'photo', sym: true, drag: null };
+    ui.fitting = { id: it.id, orig: clone(it.fit), origA: it.anchors ? clone(it.anchors) : null, origN: clone(it.nailPts || []), mode: isModel && it.anchors ? 'points' : 'photo', sym: true, drag: null, nsel: -1, nview: 'left' };
     ui.cat = isModel ? 'body' : it.cat;
     screenEl.classList.add('fitting'); document.body.classList.add('is-fitting');
     setFull(false);
@@ -2982,7 +3029,7 @@ const Cutout = (() => {
     fptr.clear();
     screenEl.classList.remove('fitting'); document.body.classList.remove('is-fitting');
     if (it && f) {
-      if (!save) { it.fit = clone(f.orig); if (f.origA) it.anchors = clone(f.origA); else delete it.anchors; }
+      if (!save) { it.fit = clone(f.orig); if (f.origA) it.anchors = clone(f.origA); else delete it.anchors; it.nailPts = clone(f.origN || []); }
       if (save) Store.updateItem(it).catch(e => toast(errMsg(e)));
     }
     renderCats(); renderStage(); renderDrawer(); applyVB(true);
@@ -3052,6 +3099,25 @@ const Cutout = (() => {
     out += dot('crown') + dot('chin') + label(A.crown[0] + r * 1.8, A.crown[1], 'Top of head', 'start') + label(A.chin[0] + r * 1.8, A.chin[1], 'Chin', 'start');
     return out + '</g>';
   }
+  const NAIL_VIEWS = [['left', 'Left hand'], ['right', 'Right hand'], ['toes', 'Feet'], ['all', 'Whole photo']];
+  function nailPanel(it) {
+    const n = (it.nailPts || [])[ui.fitting.nsel], count = (it.nailPts || []).length;
+    return `<p class="fit-hint">Tap each nail on your photo to mark it, then drag the mark onto the nail. Polish from MAKEUP is tinted onto every marked nail (toenails use the Toes shade).</p>
+      <div class="chips">${NAIL_VIEWS.map(([k, l]) => `<button type="button" class="chip${ui.fitting.nview === k ? ' on' : ''}" data-nview="${k}">${l}</button>`).join('')}</div>
+      ${n ? `<label class="slider"><span>Size</span><input type="range" id="nSize" min="3" max="40" step=".5" value="${f1(n.s * it.fit.h)}"></label>
+      <label class="slider"><span>Angle</span><input type="range" id="nTurn" min="-180" max="180" step="1" value="${Math.round(n.a || 0)}"></label>` : ''}
+      <div class="fit-row">${n ? '<button type="button" class="chip" data-ndel="1">Remove this nail</button>' : ''}${count ? `<button type="button" class="chip" data-nclear="1">Clear all ${count}</button>` : ''}</div>`;
+  }
+  // a nail mark's centre in stage space, and a stage point → the photo's own frame
+  function nailStage(it, n) {
+    const f = it.fit, r = (f.r || 0) * Math.PI / 180, x = n.u * f.w * (f.flip ? -1 : 1), y = n.v * f.h;
+    return [f.cx + x * Math.cos(r) - y * Math.sin(r), f.cy + x * Math.sin(r) + y * Math.cos(r)];
+  }
+  function stageToPhoto(it, p) {
+    const f = it.fit, r = -(f.r || 0) * Math.PI / 180, dx = p[0] - f.cx, dy = p[1] - f.cy;
+    const x = dx * Math.cos(r) - dy * Math.sin(r), y = dx * Math.sin(r) + dy * Math.cos(r);
+    return { u: (f.flip ? -x : x) / f.w, v: y / f.h };
+  }
   function renderFitPanel() {
     const it = fitItem();
     if (!it) { ui.fitting = null; return renderDrawer(); }
@@ -3060,8 +3126,8 @@ const Cutout = (() => {
     if (it.cat === 'model') {
       const mode = ui.fitting.mode;
       drawerIn.innerHTML = `<div class="fit">
-        <div class="fit-title"><span class="px">ALIGN</span><div class="seg sm" id="fMode" role="tablist"><button type="button" role="tab" data-fmode="photo" class="${mode === 'photo' ? 'on' : ''}">Photo</button><button type="button" role="tab" data-fmode="points" class="${mode === 'points' ? 'on' : ''}">Body points</button></div></div>
-        ${mode === 'photo' ? `
+        <div class="fit-title"><span class="px">ALIGN</span><div class="seg sm" id="fMode" role="tablist"><button type="button" role="tab" data-fmode="photo" class="${mode === 'photo' ? 'on' : ''}">Photo</button><button type="button" role="tab" data-fmode="points" class="${mode === 'points' ? 'on' : ''}">Body points</button><button type="button" role="tab" data-fmode="nails" class="${mode === 'nails' ? 'on' : ''}">Nails</button></div></div>
+        ${mode === 'nails' ? nailPanel(it) : mode === 'photo' ? `
         <p class="fit-hint">Drag and pinch the photo so your head and feet meet the dashed outline. It keeps its shape.</p>
         <label class="slider"><span>Size</span><input type="range" id="fSize" min="300" max="1800" value="${Math.round(it.fit.h)}"></label>
         <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-20" max="20" step=".5" value="${Math.round((it.fit.r || 0) * 2) / 2}"></label>
@@ -3075,6 +3141,10 @@ const Cutout = (() => {
       if (size) size.addEventListener('input', e => { const f0 = clone(it.fit), a0 = it.anchors && clone(it.anchors); it.fit.h = +e.target.value; it.fit.w = it.fit.h * it.iw / it.ih; moveAnchors(it, f0, a0); redraw(); });
       if (turn) turn.addEventListener('input', e => { const f0 = clone(it.fit), a0 = it.anchors && clone(it.anchors); it.fit.r = +e.target.value; moveAnchors(it, f0, a0); redraw(); });
       if (sym) sym.addEventListener('change', e => { ui.fitting.sym = e.target.checked; });
+      for (const [id, k] of [['nSize', 's'], ['nTurn', 'a']]) {
+        const el = $('#' + id); if (!el) continue;
+        el.addEventListener('input', e => { const n = (it.nailPts || [])[ui.fitting.nsel]; if (!n) return; n[k] = k === 's' ? +e.target.value / it.fit.h : +e.target.value; redraw(); });
+      }
       return;
     }
     const asp0 = it.ih / it.iw, stretch = Math.round((it.fit.h / it.fit.w) / asp0 * 100);
@@ -3144,6 +3214,20 @@ const Cutout = (() => {
   screenEl.addEventListener('pointerdown', e => {
     if (!ui.fitting || e.target.closest('button')) return;
     const it = fitItem();
+    if (it && it.cat === 'model' && ui.fitting.mode === 'nails') {
+      e.preventDefault();
+      try { screenEl.setPointerCapture(e.pointerId); } catch (_) { }
+      const nails = it.nailPts || (it.nailPts = []), ctm = stageEl.getScreenCTM();
+      let best = -1, bd = Math.max(9, Math.min(22, (nails[ui.fitting.nsel] || nails[0] || { s: 5 / it.fit.h }).s * it.fit.h * stageScale() * .6));
+      nails.forEach((n, i) => { const s = nailStage(it, n), q = stageEl.createSVGPoint(); q.x = s[0]; q.y = s[1]; const m = q.matrixTransform(ctm), d = Math.hypot(m.x - e.clientX, m.y - e.clientY); if (d < bd) { bd = d; best = i; } });
+      if (best < 0) {
+        const p = stageToPhoto(it, toStage(e.clientX, e.clientY)), prev = nails[nails.length - 1];
+        nails.push({ u: +p.u.toFixed(5), v: +p.v.toFixed(5), s: prev ? prev.s : 5 / it.fit.h, a: prev ? prev.a : 0 });
+        best = nails.length - 1;
+      }
+      ui.fitting.nsel = best; ui.fitting.drag = { nail: best, pid: e.pointerId };
+      renderFitPanel(); return redrawStage();
+    }
     if (it && it.cat === 'model' && ui.fitting.mode === 'points') {
       const key = nearestPoint(it, e.clientX, e.clientY);
       if (!key) return;
@@ -3161,6 +3245,11 @@ const Cutout = (() => {
   screenEl.addEventListener('pointermove', e => {
     if (!ui.fitting) return;
     const dr = ui.fitting.drag;
+    if (dr && dr.pid === e.pointerId && dr.nail != null) {
+      const it = fitItem(), n = it && (it.nailPts || [])[dr.nail]; if (!n) return;
+      const p = stageToPhoto(it, toStage(e.clientX, e.clientY)); n.u = +p.u.toFixed(5); n.v = +p.v.toFixed(5);
+      return redrawStage();
+    }
     if (dr && dr.pid === e.pointerId) {
       const it = fitItem(), p = toStage(e.clientX, e.clientY).map(f1);
       it.anchors[dr.key] = p;
@@ -3183,7 +3272,7 @@ const Cutout = (() => {
   screenEl.addEventListener('pointerup', fitUp);
   screenEl.addEventListener('pointercancel', fitUp);
   screenEl.addEventListener('wheel', e => {
-    const it = fitItem(); if (!it || (it.cat === 'model' && ui.fitting.mode === 'points')) return;
+    const it = fitItem(); if (!it || (it.cat === 'model' && ui.fitting.mode !== 'photo')) return;
     e.preventDefault();
     const sz = Math.exp(-e.deltaY * .0015), f0 = clone(it.fit), a0 = it.anchors && clone(it.anchors);
     it.fit.w = Math.max(8, it.fit.w * sz); it.fit.h = Math.max(8, it.fit.h * sz);
@@ -3808,7 +3897,11 @@ const Cutout = (() => {
     if (b.dataset.btab) { ui.btab = b.dataset.btab; return renderDrawer(); }
     if (b.dataset.htab) { ui.htab = b.dataset.htab; return renderDrawer(); }
     if (b.dataset.shade !== undefined) { const t = b.dataset.mtype || ui.mk, v = b.dataset.shade || null; ui.mk = t; S.makeup[t] = S.makeup[t] === v ? null : v; changed(true); return applyVB(true); }
-    if (b.dataset.fmode) { ui.fitting.mode = b.dataset.fmode; renderDrawer(); return renderStage(); }
+    if (b.dataset.fmode) { ui.fitting.mode = b.dataset.fmode; renderDrawer(); renderStage(); return applyVB(true); }
+    if (b.dataset.nview) { ui.fitting.nview = b.dataset.nview; renderFitPanel(); return applyVB(true); }
+    if (b.dataset.ndel) { const it = fitItem(); if (it && it.nailPts) { it.nailPts.splice(ui.fitting.nsel, 1); ui.fitting.nsel = -1; renderFitPanel(); renderStage(); } return; }
+    if (b.dataset.nclear) { const it = fitItem(); if (it) { it.nailPts = []; ui.fitting.nsel = -1; renderFitPanel(); renderStage(); } return; }
+    if (b.dataset.marknails) { const m = modelItem(); if (m) { startFit(m); ui.fitting.mode = 'nails'; renderDrawer(); renderStage(); applyVB(true); } return; }
     if (b.dataset.auto) { const it = fitItem(); if (it) { b.disabled = true; b.textContent = 'Reading photo…'; runAutoMatch(it); } return; }
     if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; renderStage(); } return; }
     if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
