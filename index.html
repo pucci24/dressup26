@@ -513,8 +513,8 @@ const ART = (() => {
     return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]);
   }
   const K_OUT = 1.35;
-  function d2cHalf(x, y) {
-    const r = d2cZone(x, y);
+  function d2cHalf(x, y, bodyOnly) {
+    const r = d2cZone(x, y, bodyOnly);
     if (y > 878) {   // below the ankle: keep the foot's shape, centred on the new ankle
       const fx = 172 + (x - 177) * 1.4, t = Math.min(1, (y - 878) / 14);
       r[0] += (fx - r[0]) * t;
@@ -523,7 +523,7 @@ const ART = (() => {
   }
   // design feet/shoes are drawn almost touching; pull each one in so it stays on its own side
   const NARROW = (x, y) => { const t = Math.max(0, Math.min(1, (y - 878) / 26)); return [177 + (x - 177) * (1 - .28 * t), y]; };
-  function d2cZone(x, y) {
+  function d2cZone(x, y, bodyOnly) {
     const Y = lerpTable(YMAP, y), eo = interp(OUT, y), en = interp(OUT_C, Y);
     if (x >= eo) {
       if (y > 553) {
@@ -533,7 +533,7 @@ const ART = (() => {
       }
       return [200 - (200 - x) * (200 - en) / Math.max(.5, 200 - eo), Y];
     }
-    if (y >= 286 && y <= 625) {          // arms and hands
+    if (!bodyOnly && y >= 286 && y <= 625) {          // arms and hands
       const ao = interp(AO_D, y), ai = interp(AI_D, y), ano = interp(AO_C, Y), ani = interp(AI_C, Y);
       if (x < ao) return [ano - (ao - x) * K_OUT, Y];
       // where the arm joins the body: clothing that hugs the body edge stays on the body
@@ -554,7 +554,12 @@ const ART = (() => {
     }
     return [en - (eo - x) * K_OUT, Y];
   }
-  const D2C = (x, y) => { if (x <= 200) return d2cHalf(x, y); const p = d2cHalf(400 - x, y); return [400 - p[0], p[1]]; };
+  // pieces marked data-fit="body" (skirts) follow the body edge only, not the arm mapping
+  const D2C = (x, y, attrs) => {
+    const b = !!attrs && attrs.includes('data-fit="body"');
+    if (x <= 200) return d2cHalf(x, y, b);
+    const p = d2cHalf(400 - x, y, b); return [400 - p[0], p[1]];
+  };
 
   /* ---------- moving SVG geometry through a point mapping ---------- */
   const NUM = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
@@ -590,21 +595,22 @@ const ART = (() => {
   }
   function mapSVG(svg, fn) {
     return svg.replace(/<(path|circle|ellipse|rect)\b([^>]*?)\s*(\/?)>/g, (all, tag, attrs, sc) => {
+      const a0 = attrs, F = (x, y) => fn(x, y, a0);
       const get = k => { const r = new RegExp(`\\s${k}="([^"]*)"`).exec(attrs); return r ? r[1] : null; };
       const set = (k, v) => { const r = new RegExp(`(\\s${k}=")[^"]*"`); attrs = r.test(attrs) ? attrs.replace(r, `$1${v}"`) : attrs + ` ${k}="${v}"`; };
-      if (tag === 'path') { const d = get('d'); if (d) set('d', mapPathD(d, fn)); }
+      if (tag === 'path') { const d = get('d'); if (d) set('d', mapPathD(d, F)); }
       else if (tag === 'circle' || tag === 'ellipse') {
-        const x = +get('cx') || 0, y = +get('cy') || 0, q = fn(x, y), k = localScale(fn, x, y);
+        const x = +get('cx') || 0, y = +get('cy') || 0, q = F(x, y), k = localScale(F, x, y);
         set('cx', f1(q[0])); set('cy', f1(q[1]));
         if (tag === 'circle') set('r', f1((+get('r') || 0) * (k[0] + k[1]) / 2));
         else { set('rx', f1((+get('rx') || 0) * k[0])); set('ry', f1((+get('ry') || 0) * k[1])); }
       } else {
         const x = +get('x') || 0, y = +get('y') || 0, w = +get('width'), h = +get('height');
         if (!w || !h) return all;
-        const c = [fn(x, y), fn(x + w, y), fn(x, y + h), fn(x + w, y + h)];
+        const c = [F(x, y), F(x + w, y), F(x, y + h), F(x + w, y + h)];
         const x0 = Math.min(...c.map(q => q[0])), x1 = Math.max(...c.map(q => q[0])), y0 = Math.min(...c.map(q => q[1])), y1 = Math.max(...c.map(q => q[1]));
         set('x', f1(x0)); set('y', f1(y0)); set('width', f1(x1 - x0)); set('height', f1(y1 - y0));
-        const rx = get('rx'); if (rx) { const k = localScale(fn, x + w / 2, y + h / 2); set('rx', f1(+rx * (k[0] + k[1]) / 2)); }
+        const rx = get('rx'); if (rx) { const k = localScale(F, x + w / 2, y + h / 2); set('rx', f1(+rx * (k[0] + k[1]) / 2)); }
       }
       return `<${tag}${attrs}${sc ? '/' : ''}>`;
     });
@@ -819,10 +825,20 @@ const ART = (() => {
     return M(outer[0]) + cr(outer) + L(inner[0]) + cr([...inner, ...innerR]) + L(mir([outer.at(-1)])[0]) + cr(mir(rev(outer))) + ` Q200 ${waist + 7} ${pt(outer[0])} Z`;
   }
   function skirtD({ waist = 432, hem = 575, flare = 24, pad = 3 }) {
-    const p = [[LX(waist) - pad, waist]];
-    if (waist < 458 && hem > 480) p.push([LX(466) - pad, 466]);
-    if (hem > 520) { p.push([LX(505) - pad - flare * .12, 505]); p.push([LX(505) - pad - flare, hem]); }
-    else p.push([LX(hem) - pad - flare, hem]);
+    const k = [[LX(waist) - pad, waist]];
+    if (waist < 458 && hem > 480) k.push([LX(466) - pad, 466]);
+    if (hem > 520) { k.push([LX(505) - pad - flare * .12, 505]); k.push([LX(505) - pad - flare, hem]); }
+    else k.push([LX(hem) - pad - flare, hem]);
+    // Resample the side evenly: a few far-apart points make the curve hook back up under the
+    // waist. Over the hips it keeps its distance from the body; below them it runs straight.
+    const p = [k[0]];
+    for (let i = 1; i < k.length; i++) {
+      const a = k[i - 1], b = k[i], n = Math.max(1, Math.round((b[1] - a[1]) / 16)), hug = b[1] <= 505;
+      for (let j = 1; j <= n; j++) {
+        const t = j / n, y = a[1] + (b[1] - a[1]) * t;
+        p.push([hug ? LX(y) - ((LX(a[1]) - a[0]) * (1 - t) + (LX(b[1]) - b[0]) * t) : a[0] + (b[0] - a[0]) * t, y]);
+      }
+    }
     const R = mir(rev(p));
     return M(p[0]) + cr(p) + ` Q200 ${hem + 9} ${pt(R[0])}` + cr(R) + ` Q200 ${waist + 6} ${pt(p[0])} Z`;
   }
@@ -866,7 +882,7 @@ const ART = (() => {
     let s = g(skirtD({ waist, hem, flare }), fill, { stroke: st, gloss });
     if (pleat) s += pleats(waist, hem, flare, pleat, st);
     if (band) s += g(bandD(waist, 11, 3), fill, { stroke: st, flat: true });
-    return s + extra;
+    return (s + extra).replace(/<path /g, '<path data-fit="body" ');
   }
   function jacket({ fill, stroke, hem = 520, pad = 5, lapel = 'notch', closed = false, sleeve = 556, flare = 0, puff = 0, gloss = false, extra = '' }) {
     const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .45));
@@ -1188,7 +1204,10 @@ const ART = (() => {
   }
   function base(av) {
     const c = av.base || BASE_COLORS[0][1], st = dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
-    const b = `<path d="${M([LX(328) - 1, 328])} Q200 352 ${pt([W - LX(328) + 1, 328])} L${pt([W - LX(356) + 1, 356])} Q200 362 ${pt([LX(356) - 1, 356])} Z" fill="${c}" stroke="${st}" stroke-width="1.6"/>`;
+    // bra: sweetheart top, band down to just above the ribs
+    const side = [328, 344, 360, 374, 388].map(y => [LX(y) - 1, y]), sideR = mir(side);
+    const b = `<path d="${M(side[0])} Q200 352 ${pt(sideR[0])}${cr(sideR)} Q200 398 ${pt(side.at(-1))}${cr(rev(side))} Z" fill="${c}" stroke="${st}" stroke-width="1.6"/>` +
+      `<path d="M200 344 L200 392" stroke="${st}" stroke-width="1.2" opacity=".45"/>`;
     const a = [LX(470) - 1, 470], bb = [LX(500) - 1, 500];
     const p = `<path d="${M(a)} L${pt(bb)} Q178 522 199 562 L201 562 Q222 522 ${pt([W - bb[0], 500])} L${pt([W - a[0], 470])} Q200 477 ${pt(a)} Z" fill="${c}" stroke="${st}" stroke-width="1.6"/>`;
     return b + p;
