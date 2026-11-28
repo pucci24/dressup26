@@ -931,9 +931,13 @@ const ART = (() => {
     // waist-length braids down the back, showing past the shoulders and arms
     back: c => {
       let s = `<path d="M200 40 C128 40 104 100 108 170 C110 260 100 400 104 556 L296 556 C300 400 290 260 292 170 C296 100 272 40 200 40 Z" fill="${c.d}"/>`;
-      for (let i = 0; i < 10; i++) {
-        const x0 = 112 + i * 5.2, end = 560 - (i % 3) * 16;
-        const b = [[x0, 112 + i * 3], [x0 - 5, 210], [x0 - 7, 320], [x0 - 5, 440], [x0 - 3, end]];
+      // each braid starts at the crown, so its top is hidden behind the head and cap
+      const OUT_B = [[188, 44], [150, 50], [122, 72], [108, 120], [104, 180], [102, 260], [104, 360], [106, 460], [108, 556]];
+      const IN_B = [[196, 62], [172, 70], [148, 96], [134, 140], [130, 196], [134, 264], [140, 344], [146, 436], [150, 540]];
+      const n = 10;
+      for (let j = 0; j < n; j++) {
+        const t = j / (n - 1), drop = (j % 3) * 16;
+        const b = OUT_B.map((p, i) => [p[0] + (IN_B[i][0] - p[0]) * t, p[1] + (IN_B[i][1] - p[1]) * t - (i === OUT_B.length - 1 ? drop : 0)]);
         s += plait(b, c, 7) + plait(mir(b), c, 7);
       }
       return s;
