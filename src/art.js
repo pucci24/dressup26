@@ -246,8 +246,6 @@ const ART = (() => {
   const crOpen = pts => { const p = HP(pts); return M(p[0]) + cr(p); };
   const HAND_DETAIL = crOpen([[11, 40.6], [11.3, 35.5], [12.2, 31.5]]) + ' ' +      // where the thumb parts from the hand
     crOpen([[-5.6, 57.2], [-6.3, 50], [-6.5, 46]]) + ' ' + crOpen([[-.6, 64], [-1.3, 56], [-1.5, 51]]) + ' ' + crOpen([[4.7, 69], [4.6, 60], [4.3, 54]]);
-  const HAND_NAILS = [[15.6, 48.6, 1.2, 1.8], [7.4, 62.2, 1.1, 1.7], [2.4, 67.4, 1.1, 1.7], [-2.5, 62, 1, 1.6]]
-    .map(([u, v, rx, ry]) => { const p = handPt(u, v); return `<ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="${rx}" ry="${ry}" transform="rotate(7 ${f1(p[0])} ${f1(p[1])})"/>`; }).join('');
   // a front-view foot: ankle bones, a slightly wider forefoot and five toes, big toe on the inside
   // starts at the body's ankle corners (157,880) and (187,880) so the outline runs on without a step
   const FOOT_SIDE_O = [[157, 880], [157, 886], [156, 895], [155.1, 908], [155.6, 921], [157.2, 932], [159.4, 940]];
@@ -263,12 +261,11 @@ const ART = (() => {
   const FOOT_D = M([157.6, 878.3]) + L(FOOT_SIDE_O[0]) + cr(FOOT_SIDE_O, LEG_PREV_O) + toesD() + cr(FOOT_SIDE_I, null, LEG_PREV_I) + L([186.4, 878.3]) + ' Z';
   const FOOT_DETAIL = TOES.slice(0, 4).map(([, b], i) => `M${f1(b)} ${f1(TOE_NOTCH[i + 1])} L${f1(b - .3)} ${f1(TOE_NOTCH[i + 1] - 3.2)}`).join(' ') +
     ' M185.4 886 C186.6 889 186.6 892 185.2 894.5 M158.4 891 C157.6 893 157.8 895.5 158.8 897';   // ankle bones
-  const TOE_NAILS = TOES.map(([a, b, tip], i) => `<ellipse cx="${f1((a + b) / 2 + (i === 4 ? .6 : 0))}" cy="${f1(tip - (i === 4 ? 3.6 : 2.6))}" rx="${i === 4 ? 2.4 : 1.1}" ry="${i === 4 ? 1.9 : 1.1}"/>`).join('');
 
   // garments are clipped around the arms down from the bust; the hand part follows the drawn hand
   const ARM_EX_PC = (() => {
     const up = ARM_EX_PTS.slice(0, 4).map(p => D2C(p[0], p[1])), down = ARM_EX_PTS.slice(-4).map(p => D2C(p[0], p[1]));
-    const hand = HP(HAND_SIL.slice(1, -1).map(([u, v]) => [u + Math.sign(u || 1) * 1.8, v + (v > 50 ? 1.8 : 0)]));
+    const hand = HP(HAND_SIL.slice(1, -1).map(([u, v]) => [u + Math.sign(u || 1) * 1.8, v + (v > 50 ? 7 : v > 44 ? 3 : 0)]));
     return [...up, ...hand, ...down];
   })();
   function armExPath(fn) {
@@ -701,10 +698,12 @@ const ART = (() => {
     eyes: [['Pink Shimmer', '#ff8fcf', 1], ['Lilac', '#b68cff', 0], ['Ice Blue', '#8fd3ff', 1], ['Gold', '#e8c15a', 1], ['Smoky', '#5a4a5e', 0], ['Teal', '#2fb5a5', 0], ['Peach', '#ffb38a', 0], ['Grape Glitter', '#8a3fd1', 1]],
     liner: [['Black Wing', '#1a1020'], ['Brown', '#5b3420'], ['Electric Blue', '#2f6bff'], ['Purple', '#7c2fd6'], ['White', '#ffffff']],
     cheeks: [['Pink', '#ff7fae'], ['Peach', '#ff9f7a'], ['Berry', '#c8487a'], ['Bronze', '#b8754a'], ['Coral', '#ff6f61']],
+    nails: [['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 1], ['Lilac', '#b68cff', 0], ['Baby Blue', '#8fd3ff', 0], ['French Tip', '', 0, 1], ['Black', '#1a1020', 1], ['Chrome', '#d9dee8', 1], ['Nude', '#e2ab98', 0], ['Lime', '#bff05a', 0], ['Gold Glitter', '#e8c15a', 1]],
+    toes: [['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 1], ['Lilac', '#b68cff', 0], ['Baby Blue', '#8fd3ff', 0], ['French Tip', '', 0, 1], ['Black', '#1a1020', 1], ['Coral', '#ff6f61', 0], ['Nude', '#e2ab98', 0]],
     lips: [['Nude Gloss', '#c98a7a', 1], ['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 0], ['Berry', '#8e2a52', 0], ['Mocha', '#7a4535', 0], ['Frosty Lilac', '#c9a6e8', 1], ['Grape', '#6a2a8a', 0], ['Clear Gloss', '', 1]],
   };
   const MAKEUP = [];
-  for (const type of Object.keys(SHADES)) SHADES[type].forEach(([name, color, gl], i) => MAKEUP.push({ id: `m-${type}-${i}`, type, name, color, gloss: !!gl, shimmer: !!gl, builtin: true }));
+  for (const type of Object.keys(SHADES)) SHADES[type].forEach(([name, color, gl, fr], i) => MAKEUP.push({ id: `m-${type}-${i}`, type, name, color, gloss: !!gl, shimmer: !!gl, french: !!fr, builtin: true }));
 
   /* ---------- hair ---------- */
   const capCenter = c => `<path d="${CAP_D}" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` + line('M200 46 L200 84', c.d, 1.6, .7) + line('M156 70 C170 58 186 54 194 55', c.l, 5, .5);
@@ -849,14 +848,14 @@ const ART = (() => {
   })();
   const ARM_C = mapPathD(ARM_D, D2C), ARM_LINE_C = mapPathD(ARM_LINE, D2C);
   function body(av) {
-    const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5), sh = dk(skin, .16), rimC = mix(skin, '#5a1838', .55), nail = mix(skin, '#ffe6ee', .45);
+    const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5), sh = dk(skin, .16), rimC = mix(skin, '#5a1838', .55);
     const lw = (d, c, w, op) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
     // Shading follows the edges: a soft blurred band inside each outline, so it never ends in a straight line.
     const torso = `<path d="${BODY_C}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/>` +
       both(`<path d="${FOOT_D}" fill="${skin}"/>`) +
       `<clipPath id="bodyRimClip"><path d="${BODY_C}"/><path d="${FOOT_D}"/><path d="${FOOT_D}" transform="${MIRROR}"/></clipPath>` +
       `<g clip-path="url(#bodyRimClip)" mask="url(#volfade)"><g filter="url(#rim)" opacity=".34">${lw(BODY_EDGE_C, rimC, 13, 1)}${both(lw(FOOT_EDGE, rimC, 11, 1))}</g></g>` +
-      both(lw(FOOT_EDGE, ol, 2, 1) + lw(FOOT_DETAIL, ol, 1.1, .35) + `<g fill="${nail}" stroke="${sh}" stroke-width=".5" opacity=".8">${TOE_NAILS}</g>`) +
+      both(lw(FOOT_EDGE, ol, 2, 1) + lw(FOOT_DETAIL, ol, 1.1, .35)) +
       lw(mapPathD('M170 700 C174 706 180 707 184 704 M230 700 C226 706 220 707 216 704', toC), sh, 1.6, .7) +
       lw(mapPathD('M170 282 Q182 288 193 285 M230 282 Q218 288 207 285', toC), sh, 1.6, .6) +
       `<path d="${mapPathD('M186 224 L214 224 L214 248 C206 251 194 251 186 248 Z', toC)}" fill="url(#neckSh)"/>` +   // soft shadow under the jaw
@@ -866,8 +865,53 @@ const ART = (() => {
       `<clipPath id="armRimClip"><path d="${ARM_C}"/><path d="${HAND_D}"/></clipPath>` +
       `<g clip-path="url(#armRimClip)"><g filter="url(#rim)" opacity=".34">${lw(ARM_LINE_C, rimC, 12, 1)}${lw(HAND_EDGE, rimC, 9, 1)}</g>` +
       `<g filter="url(#rimS)" opacity=".22">${lw(HAND_DETAIL, rimC, 3, 1)}</g></g>` +
-      lw(ARM_LINE_C, ol, 2.2, 1) + lw(HAND_EDGE, ol, 2, 1) + lw(HAND_DETAIL, ol, 1.1, .45) + `<g fill="${nail}" stroke="${sh}" stroke-width=".5" opacity=".8">${HAND_NAILS}</g>`;
+      lw(ARM_LINE_C, ol, 2.2, 1) + lw(HAND_EDGE, ol, 2, 1) + lw(HAND_DETAIL, ol, 1.1, .45);
     return torso + both(arm);
+  }
+  /* ---------- nails ----------
+     One nail per finger and toe. Fingernails take a length and a tip shape; polish comes from the
+     nails / toes makeup shades (a shade with french: true paints only the tip). */
+  const NAIL_EXT = { short: .3, medium: 2.6, long: 5.6 };
+  const NAIL_SHAPES = ['round', 'square', 'almond', 'stiletto'];
+  // nail outline: cuticle at y 0, free edge at y L, half-width hw; +y points along the finger
+  function nailD(hw, L, shape) {
+    const c = ` M${f1(-hw)} 1.1 Q${f1(-hw)} -.3 0 -.3 Q${f1(hw)} -.3 ${f1(hw)} 1.1`;
+    let tip;
+    if (shape === 'square') tip = ` L${f1(hw)} ${f1(L - .5)} Q${f1(hw)} ${f1(L)} ${f1(hw - .5)} ${f1(L)} L${f1(-hw + .5)} ${f1(L)} Q${f1(-hw)} ${f1(L)} ${f1(-hw)} ${f1(L - .5)}`;
+    else if (shape === 'almond') tip = ` L${f1(hw)} ${f1(L - hw * 1.7)} Q${f1(hw * .9)} ${f1(L - .2)} 0 ${f1(L + .5)} Q${f1(-hw * .9)} ${f1(L - .2)} ${f1(-hw)} ${f1(L - hw * 1.7)}`;
+    else if (shape === 'stiletto') tip = ` L${f1(hw)} ${f1(L - hw * 2.8)} Q${f1(hw * .5)} ${f1(L - .8)} 0 ${f1(L + 1.4)} Q${f1(-hw * .5)} ${f1(L - .8)} ${f1(-hw)} ${f1(L - hw * 2.8)}`;
+    else tip = ` L${f1(hw)} ${f1(L - hw)} C${f1(hw)} ${f1(L + hw * .35)} ${f1(-hw)} ${f1(L + hw * .35)} ${f1(-hw)} ${f1(L - hw)}`;
+    return c + tip + ' Z';
+  }
+  function nailSVG(hw, L, shape, sh, natural, ext) {
+    const col = sh && sh.color && !sh.french ? sh.color : natural, st = dk(col, .38);
+    let s = `<path d="${nailD(hw, L, shape)}" fill="${col}" stroke="${st}" stroke-width=".45" stroke-linejoin="round"/>`;
+    if (sh && sh.french) {   // white free edge over a natural nail
+      const tipH = Math.max(1.3, ext + 1.1);
+      s += `<path d="${nailD(hw, L, shape)}" fill="#fffdfb" stroke="#d9cfd6" stroke-width=".4"/><path d="M${f1(-hw)} 1.1 Q${f1(-hw)} -.3 0 -.3 Q${f1(hw)} -.3 ${f1(hw)} 1.1 L${f1(hw)} ${f1(L - tipH)} Q0 ${f1(L - tipH - hw * .7)} ${f1(-hw)} ${f1(L - tipH)} Z" fill="${natural}"/>`;
+    }
+    if (sh && (sh.gloss || sh.shimmer)) s += `<path d="M${f1(-hw * .35)} 1 L${f1(-hw * .35)} ${f1(Math.max(1.6, L * .55))}" stroke="#fff" stroke-width="${f1(hw * .38)}" stroke-linecap="round" opacity=".6"/>`;
+    else if (!sh) s += `<path d="M${f1(-hw * .3)} 1.2 L${f1(-hw * .3)} ${f1(Math.max(1.6, L * .45))}" stroke="#fff" stroke-width="${f1(hw * .3)}" stroke-linecap="round" opacity=".35"/>`;
+    return s;
+  }
+  // fingertips in hand space: [u, v at the tip, half-width, lean in degrees]
+  const FINGER_TIPS = [[15, 51.4, 1.45, 8], [7.4, 64.4, 1.35, 2], [2.4, 70.4, 1.35, 0], [-2.3, 64.8, 1.25, -1], [-6.6, 57.4, 1.05, -3]];
+  function nails(av, mk) {
+    const skin = SKIN[av.skin] || SKIN[2], natural = mix(skin, '#ffe1ea', .5);
+    const len = NAIL_EXT[av.nailLen] != null ? av.nailLen : 'medium', ext = NAIL_EXT[len];
+    const shape = NAIL_SHAPES.includes(av.nailShape) ? av.nailShape : 'round';
+    let hand = '';
+    for (const [u, v, hw, a] of FINGER_TIPS) {
+      const r = (HAND_A * 180 / Math.PI) + a, rad = a * Math.PI / 180, bed = hw * 3.3;
+      const b = handPt(u + Math.sin(rad) * bed, v - Math.cos(rad) * bed);
+      hand += `<g transform="translate(${f1(b[0])} ${f1(b[1])}) rotate(${f1(r)})">${nailSVG(hw, bed + ext, shape, mk.nails, natural, ext)}</g>`;
+    }
+    let feet = '';
+    TOES.forEach(([a, b, tip], i) => {
+      const big = i === 4, hw = big ? 2.5 : 1.05, cx = (a + b) / 2 + (big ? .6 : .1), bed = big ? 4.6 : 3;
+      feet += `<g transform="translate(${f1(cx)} ${f1(tip - bed - .5)})">${nailSVG(hw, bed, 'round', mk.toes, natural, 0)}</g>`;
+    });
+    return both(hand + feet);
   }
   function base(av) {
     const c = av.base || BASE_COLORS[0][1], st = dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
@@ -992,6 +1036,7 @@ const ART = (() => {
       layers.push({ z: 10, s: `<g data-cat="body">${cached('body' + av.skin, () => body(av))}</g>` });
       layers.push({ z: 78, s: `<g data-cat="body" transform="${HEAD_T}">${head(av, mk)}</g>` });
       layers.push({ z: 11, s: `<g data-cat="body">${cached('base' + av.base, () => toCanon(base(av)))}</g>` });
+      layers.push({ z: 12, s: `<g data-cat="body">${nails(av, mk)}</g>` });
       if (!photoHair) layers.push({ z: 80, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hf' + hk, () => mapSVG(hair.front(hc), HAIR_STRETCH))}</g>` });
     }
     let sel = model && opts.fitId === model.item.id ? model.item : null;
@@ -1039,7 +1084,7 @@ const ART = (() => {
 
   return {
     W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
-    doll, headOnly, room, mix, dk, lt, starPath, heartPath, CAT_Z,
+    doll, headOnly, room, nailD, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
     ANCHORS0, makeWarp, displayFit, itemScale, isHeadItem, armsFront,
     leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
   };

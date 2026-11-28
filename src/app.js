@@ -32,7 +32,8 @@
   // kinds of photo someone can add ("model" = a full-length photo used instead of the drawn doll)
   const PHOTO_TYPES = [...CLOTHING, 'model'];
   const catInfo = id => CATS.find(c => c.id === id) || (id === 'model' ? { id: 'model', label: 'MODEL', one: 'Model' } : CATS[0]);
-  const MK = [['eyes', 'Eyes'], ['liner', 'Liner'], ['cheeks', 'Cheeks'], ['lips', 'Lips']];
+  const MK = [['eyes', 'Eyes'], ['liner', 'Liner'], ['cheeks', 'Cheeks'], ['lips', 'Lips'], ['nails', 'Nails'], ['toes', 'Toes']];
+  const NAIL_LENS = [['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']];
   const SUBS = [['neck', 'Neck'], ['ears', 'Ears'], ['wrist', 'Wrist'], ['hair', 'Hair']];
 
   const ICON = {
@@ -53,9 +54,9 @@
 
   const DEFAULT_STATE = () => ({
     v: 1,
-    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', room: 'pink', model: 'doll' },
+    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round' },
     outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', hats: null, glasses: null, jewelry: ['b-hoops-gold'], hair: null, tuck: false, shoesOver: false },
-    makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1' },
+    makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1', nails: null, toes: null },
     shades: [],
     settings: { starter: true, tour: false },
   });
@@ -261,6 +262,10 @@
       return FULL;
     }
     const zoomed = ui.zoom == null ? ui.cat === 'makeup' : ui.zoom;
+    if (zoomed && ui.cat === 'makeup' && !modelItem()) {
+      if (ui.mk === 'nails') return [14, 470, 130, 130];
+      if (ui.mk === 'toes') return [120, 840, 160, 130];
+    }
     return zoomed ? faceBox() : FULL;
   }
   function applyVB(animate) {
@@ -392,6 +397,10 @@
     if (t === 'eyes') return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 26 C14 8 46 4 54 24 C56 12 44 4 30 4 C18 4 8 12 8 26Z" fill="${c}"/><path d="M10 26 C18 14 42 12 52 26 C42 36 18 36 10 26Z" fill="#fff"/><circle cx="31" cy="26" r="7" fill="#5a3a2a"/><circle cx="33" cy="23" r="2" fill="#fff"/><path d="M8 26 C16 12 44 10 54 26" fill="none" stroke="#1d0f1a" stroke-width="3" stroke-linecap="round"/></svg>`;
     if (t === 'liner') return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M10 28 C18 14 42 12 52 28 C42 38 18 38 10 28Z" fill="#fff"/><circle cx="31" cy="28" r="7" fill="#5a3a2a"/><path d="M6 28 C14 10 44 8 54 26 L58 14 L50 26 C44 16 16 16 6 28Z" fill="${c}" stroke="${c === '#ffffff' ? '#bbb' : c}" stroke-width="1"/></svg>`;
     if (t === 'cheeks') return `<svg viewBox="0 0 60 44" aria-hidden="true"><circle cx="30" cy="22" r="19" fill="#f6cfb5"/><circle cx="30" cy="22" r="12" fill="${c}" opacity=".75"/><circle cx="25" cy="17" r="4" fill="#fff" opacity=".35"/></svg>`;
+    if (t === 'nails' || t === 'toes') {
+      const nat = '#f6d2cf', col = s.color && !s.french ? s.color : nat;
+      return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M18 44 L18 16 C18 6 42 6 42 16 L42 44 Z" fill="#f2c9a8" stroke="#b07e62" stroke-width="2"/><g transform="translate(30 12)"><path d="${ART.nailD(9, 20, 'round')}" fill="${col}" stroke="${ART.dk(col, .35)}" stroke-width="1.2"/>${s.french ? `<path d="M-9 13 Q0 9 9 13 L9 17 C9 23 -9 23 -9 17 Z" fill="#fff"/>` : ''}${s.gloss ? '<path d="M-3.5 3 L-3.5 12" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>' : ''}</g></svg>`;
+    }
     return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 22 C16 10 26 8 30 14 C34 8 44 10 52 22 C42 25 18 25 8 22Z" fill="${ART.dk(c, .12)}"/><path d="M8 22 C18 40 42 40 52 22 C42 27 18 27 8 22Z" fill="${c}"${s.color ? '' : ' opacity=".55"'}/>${s.gloss ? '<ellipse cx="36" cy="30" rx="6" ry="2" fill="#fff" opacity=".7"/>' : ''}</svg>`;
   }
   // all four makeup types in one swipeable row, each with its own group
@@ -402,17 +411,24 @@
     for (const [t, label] of MK) {
       const cur = S.makeup[t];
       h += groupLabel(label.toUpperCase());
+      if (t === 'toes' && (S.outfit.shoes || S.outfit.socks)) h += note('Shoes and socks cover the toes. Take them off to see the polish.');
       h += iconTile(`data-shade="" data-mtype="${t}"`, ICON.none, 'None', !cur, 'none');
       h += allShades(t).map(sh => cell(`<button type="button" class="tile swatch${cur === sh.id ? ' on' : ''}" data-shade="${sh.id}" data-mtype="${t}" aria-label="${esc(sh.name)}" aria-pressed="${cur === sh.id}">${mkIcon(t, sh)}</button>`, sh.name,
         sh.builtin ? '' : `<button type="button" class="tile-edit x" data-delshade="${sh.id}" aria-label="Delete ${esc(sh.name)}">✕</button>`)).join('');
       h += cell(`<label class="tile add" aria-label="Mix a ${label.toLowerCase()} color"><input type="color" class="vh mix" data-mtype="${t}" value="#ff6fb5"><span class="ic">${ICON.palette}</span></label>`, 'Mix a color');
+      if (t === 'nails') {
+        const av = S.avatar, sh = S.makeup.nails && shadeById(S.makeup.nails), col = sh && sh.color && !sh.french ? sh.color : '#f6d2cf';
+        const nailIcon = (len, shape) => `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M20 44 L20 18 C20 8 40 8 40 18 L40 44 Z" fill="#f2c9a8" stroke="#b07e62" stroke-width="2"/><g transform="translate(30 30) rotate(180)"><path d="${ART.nailD(7, 15 + { short: 0, medium: 6, long: 12 }[len], shape)}" fill="${col}" stroke="${ART.dk(col, .35)}" stroke-width="1.2"/></g></svg>`;
+        h += groupLabel('NAIL LENGTH') + NAIL_LENS.map(([k, l]) => cell(`<button type="button" class="tile swatch${av.nailLen === k ? ' on' : ''}" data-av="nailLen" data-v="${k}" aria-pressed="${av.nailLen === k}">${nailIcon(k, av.nailShape)}</button>`, l)).join('');
+        h += groupLabel('NAIL SHAPE') + ART.NAIL_SHAPES.map(k => cell(`<button type="button" class="tile swatch${av.nailShape === k ? ' on' : ''}" data-av="nailShape" data-v="${k}" aria-pressed="${av.nailShape === k}">${nailIcon('long', k)}</button>`, k[0].toUpperCase() + k.slice(1))).join('');
+      }
     }
     drawerIn.innerHTML = h + '</div>';
     $$('input.mix', drawerIn).forEach(inp => inp.addEventListener('change', e => {
       const t = inp.dataset.mtype, color = e.target.value;
       const sh = { id: rid('s'), type: t, name: `My ${MK.find(m => m[0] === t)[1].toLowerCase()} ${color.toUpperCase()}`, color, gloss: t === 'lips', shimmer: false };
       S.shades.push(sh); S.makeup[t] = sh.id; ui.mk = t;
-      changed(true);
+      changed(true); applyVB(true);
     }));
   }
   function renderBody() {
@@ -531,7 +547,7 @@
     for (let i = 0, n = Math.floor(Math.random() * 3); i < n && jp.length; i++) { const id = rand(jp).id; if (!o.jewelry.includes(id)) o.jewelry.push(id); }
     S.outfit = o;
     const mk = (t, p) => Math.random() < p ? rand(allShades(t)).id : null;
-    S.makeup = { eyes: mk('eyes', .8), liner: mk('liner', .6), cheeks: mk('cheeks', .8), lips: mk('lips', .9) };
+    S.makeup = { eyes: mk('eyes', .8), liner: mk('liner', .6), cheeks: mk('cheeks', .8), lips: mk('lips', .9), nails: mk('nails', .6), toes: mk('toes', .5) };
     flash();
     changed(true);
     toast('New look!', { action: 'Undo', onAction: () => { S.outfit = before.outfit; S.makeup = before.makeup; changed(true); } });
@@ -1390,13 +1406,13 @@
     if (b.dataset.mk) { ui.mk = b.dataset.mk; renderDrawer(); return updateLabel(); }
     if (b.dataset.btab) { ui.btab = b.dataset.btab; return renderDrawer(); }
     if (b.dataset.htab) { ui.htab = b.dataset.htab; return renderDrawer(); }
-    if (b.dataset.shade !== undefined) { const t = b.dataset.mtype || ui.mk, v = b.dataset.shade || null; ui.mk = t; S.makeup[t] = S.makeup[t] === v ? null : v; return changed(true); }
+    if (b.dataset.shade !== undefined) { const t = b.dataset.mtype || ui.mk, v = b.dataset.shade || null; ui.mk = t; S.makeup[t] = S.makeup[t] === v ? null : v; changed(true); return applyVB(true); }
     if (b.dataset.fmode) { ui.fitting.mode = b.dataset.fmode; renderDrawer(); return renderStage(); }
     if (b.dataset.auto) { const it = fitItem(); if (it) { b.disabled = true; b.textContent = 'Reading photo…'; runAutoMatch(it); } return; }
     if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; renderStage(); } return; }
     if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
     if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
-    if (b.dataset.av) { const k = b.dataset.av; S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; return changed(true); }
+    if (b.dataset.av) { const k = b.dataset.av; S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; if (k.startsWith('nail')) { ui.mk = 'nails'; applyVB(true); } return changed(true); }
     if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; return changed(true); }
     if (b.dataset.arms !== undefined) { const it = fitItem(); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
     if (b.dataset.flip) { const it = fitItem(); if (it) { it.fit.flip = !it.fit.flip; renderStage(); } return; }
