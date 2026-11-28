@@ -1030,6 +1030,7 @@ const ART = (() => {
       layers.push({ z: 10, s: photo(model.item, model.url, 'body') });
       const face = photo(model.item, model.url, 'body', true);
       layers.push({ z: 78, s: warp ? `<g transform="${warp.headT}"><g clip-path="url(#headclip)"><g transform="${warp.headTinv}">${face}</g></g></g>` : `<g clip-path="url(#headclip)">${face}</g>` });
+      if (opts.photoMakeup) { const pm = photoMakeup(mk, opts.photoMakeup); if (pm) layers.push({ z: 79, s: `<g data-cat="body" pointer-events="none" transform="${headT}">${pm}</g>` }); }
     } else {
       const hk = av.hair + '|' + av.hairColor + '|' + av.skin;
       if (!photoHair) layers.push({ z: 0, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hb' + hk, () => mapSVG(hair.back(hc), HAIR_STRETCH))}</g>` });
@@ -1076,6 +1077,24 @@ const ART = (() => {
     if (opts.guide) layers.push({ z: 999, s: opts.guide === 'faint' ? `<g opacity=".45">${guide(warp)}</g>` : guide(warp) });
     layers.sort((a, b) => a.z - b.z);
     return (opts.withRoom ? room(av) : '') + layers.map(l => l.s).join('');
+  }
+  /* Makeup over a photo face: soft, blended colour at the doll's feature positions, placed by the
+     model's crown and chin points. adj.dy moves it up/down, adj.sx spreads it wider or narrower. */
+  function photoMakeup(mk, adj) {
+    const dy = +adj.dy || 0, sx = Math.max(.7, Math.min(1.4, +adj.sx || 1)), op = Math.max(.2, Math.min(1, adj.op == null ? .8 : +adj.op));
+    const mul = 'style="mix-blend-mode:multiply"', scr = 'style="mix-blend-mode:screen"';
+    let s = '';
+    if (mk.eyes) s += both(`<g transform="${EYE_T}"><ellipse cx="166" cy="144" rx="25" ry="12" fill="${mk.eyes.color}" opacity=".5" filter="url(#soft)" ${mul}/></g>`) +
+      (mk.eyes.shimmer ? both(`<g transform="${EYE_T}"><ellipse cx="168" cy="140" rx="12" ry="5" fill="#fff" opacity=".35" filter="url(#soft)" ${scr}/></g>`) : '');
+    if (mk.liner) s += both(`<g transform="${EYE_T}"><path d="M142 155 C150 141 180 137 194 156 M144 153 L131 146" fill="none" stroke="${mk.liner.color}" stroke-width="3.4" stroke-linecap="round" opacity=".7" ${String(mk.liner.color).toLowerCase() === '#ffffff' ? scr : mul}/></g>`);
+    if (mk.cheeks) s += both(`<ellipse cx="154" cy="194" rx="19" ry="11" fill="${mk.cheeks.color}" opacity=".45" filter="url(#soft)" ${mul}/>`);
+    if (mk.lips) {
+      const lc = mk.lips.color;
+      if (lc) s += `<g opacity=".62" ${mul}><path d="M178 214 C185 205 194 203 200 208 C206 203 215 205 222 214 C212 217 188 217 178 214 Z M178 214 C187 229 213 229 222 214 C211 219 189 219 178 214 Z" fill="${lc}" filter="url(#rimS)"/></g>`;
+      if (mk.lips.gloss) s += `<ellipse cx="203" cy="220" rx="8" ry="2.6" fill="#fff" opacity=".55" filter="url(#rimS)" ${scr}/>`;
+    }
+    if (!s) return '';
+    return `<g opacity="${op}" clip-path="url(#faceclip)"><g transform="translate(200 ${f1(180 + dy)}) scale(${sx.toFixed(3)} 1) translate(-200 -180)">${s}</g></g>`;
   }
   function headOnly(av, mk) {
     const hc = hairColors(av.hairColor, SKIN[av.skin]), hair = HAIR[av.hair] || HAIR.long, skin = SKIN[av.skin] || SKIN[2];

@@ -54,7 +54,7 @@
 
   const DEFAULT_STATE = () => ({
     v: 1,
-    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round' },
+    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round', pmk: { on: false, dy: 0, sx: 1, op: .8 } },
     outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', hats: null, glasses: null, jewelry: ['b-hoops-gold'], hair: null, tuck: false, shoesOver: false },
     makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1', nails: null, toes: null },
     shades: [],
@@ -116,6 +116,7 @@
     }
     return out;
   }
+  const pmkOf = av => av && av.pmk && av.pmk.on ? av.pmk : null;   // makeup over a photo model's face
   function makeupObj(mk = S.makeup) { const o = {}; for (const [t] of MK) o[t] = mk && mk[t] ? shadeById(mk[t]) : null; return o; }
   const pool = cat => [...ITEMS.filter(i => i.cat === cat), ...(S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [])];
 
@@ -288,7 +289,7 @@
   function renderStage() {
     const m = modelItem(), fi = fitItem();
     stageEl.innerHTML = ART.doll(S.avatar, makeupObj(), wornList(), {
-      fitId: ui.fitting && ui.fitting.id, withRoom: true,
+      fitId: ui.fitting && ui.fitting.id, withRoom: true, photoMakeup: pmkOf(S.avatar),
       model: m ? { item: m, url: Store.imageURL(m.id) } : null,
       guide: fi ? (fi.cat === 'model' ? true : 'faint') : false,
       layers: { tuck: !!S.outfit.tuck, shoesOver: !!S.outfit.shoesOver },
@@ -406,7 +407,15 @@
   // all four makeup types in one swipeable row, each with its own group
   function renderMakeup() {
     let h = '<div class="grid">';
-    if (modelItem()) h += note('Makeup is drawn on the doll\'s face, so it doesn\'t show on a photo model. Switch to the drawn doll in BODY to see it.');
+    if (modelItem()) {
+      const pm = S.avatar.pmk || {};
+      h += `<div class="grid-note pmk"><div class="chips"><button type="button" class="chip${pm.on ? ' on' : ''}" data-pmk="on" aria-pressed="${!!pm.on}">${pm.on ? '✓ ' : ''}Makeup on my photo</button></div>` +
+        (pm.on ? `<p>Eyes, liner, blush and lips are blended over your face. Nail polish shows on the drawn doll only. If it sits off, line it up:</p>
+          <label class="slider"><span>Up / down</span><input type="range" class="pmk-r" data-k="dy" min="-30" max="30" step="1" value="${+pm.dy || 0}"></label>
+          <label class="slider"><span>Width</span><input type="range" class="pmk-r" data-k="sx" min=".75" max="1.35" step=".01" value="${+pm.sx || 1}"></label>
+          <label class="slider"><span>Strength</span><input type="range" class="pmk-r" data-k="op" min=".2" max="1" step=".05" value="${pm.op == null ? .8 : pm.op}"></label>`
+          : '<p>Makeup is drawn on the doll\'s face. Turn this on to blend it over the face in your photo too.</p>') + '</div>';
+    }
     h += iconTile('data-add="makeup"', ICON.camera, 'From a photo');
     for (const [t, label] of MK) {
       const cur = S.makeup[t];
@@ -424,6 +433,9 @@
       }
     }
     drawerIn.innerHTML = h + '</div>';
+    $$('input.pmk-r', drawerIn).forEach(inp => inp.addEventListener('input', () => {
+      S.avatar.pmk = { ...S.avatar.pmk, [inp.dataset.k]: +inp.value }; renderStage(); scheduleSave();
+    }));
     $$('input.mix', drawerIn).forEach(inp => inp.addEventListener('change', e => {
       const t = inp.dataset.mtype, color = e.target.value;
       const sh = { id: rid('s'), type: t, name: `My ${MK.find(m => m[0] === t)[1].toLowerCase()} ${color.toUpperCase()}`, color, gloss: t === 'lips', shimmer: false };
@@ -1195,7 +1207,7 @@
     const mi = modelItem(look.avatar);
     let model = null;
     if (mi) { try { model = { item: mi, url: await photoDataURL(mi.id) }; } catch (e) { } }
-    const inner = ART.doll(look.avatar, makeupObj(look.makeup), worn, { withRoom: true, model, layers: { tuck: !!look.outfit.tuck, shoesOver: !!look.outfit.shoesOver } }).replace(/<image href=/g, '<image xlink:href=');
+    const inner = ART.doll(look.avatar, makeupObj(look.makeup), worn, { withRoom: true, model, photoMakeup: pmkOf(look.avatar), layers: { tuck: !!look.outfit.tuck, shoesOver: !!look.outfit.shoesOver } }).replace(/<image href=/g, '<image xlink:href=');
     const vb = ART.VB, height = Math.round(width * vb.h / vb.w);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}"><defs>${ART.DEFS}</defs>${inner}</svg>`;
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -1412,6 +1424,7 @@
     if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; renderStage(); } return; }
     if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
     if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
+    if (b.dataset.pmk) { S.avatar.pmk = { dy: 0, sx: 1, op: .8, ...S.avatar.pmk, on: !(S.avatar.pmk && S.avatar.pmk.on) }; return changed(true); }
     if (b.dataset.av) { const k = b.dataset.av; S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; if (k.startsWith('nail')) { ui.mk = 'nails'; applyVB(true); } return changed(true); }
     if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; return changed(true); }
     if (b.dataset.arms !== undefined) { const it = fitItem(); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }

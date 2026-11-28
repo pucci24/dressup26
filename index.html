@@ -118,6 +118,9 @@ svg{display:block}
 .grid-label{grid-column:1/-1;font:19px/1 var(--f-pixel);letter-spacing:.1em;color:var(--butter);margin-top:4px}
 .grid-label:first-child{margin-top:0}
 .grid-note{grid-column:1/-1;margin:0;font-size:13px;color:#e9dcff}
+.grid-note.pmk{display:grid;gap:8px}
+.grid-note.pmk p{margin:0}
+.grid-note.pmk .slider{grid-template-columns:86px 1fr;font-size:15px;color:#fff}
 .cell{position:relative;min-width:0;display:flex;flex-direction:column;gap:4px}
 .tile{position:relative;width:100%;aspect-ratio:1;border-radius:14px;border:3px solid #a670e6;background:radial-gradient(circle at 50% 38%,#b07cf0,#7a42c2);padding:6px;display:grid;place-items:center;overflow:hidden;color:#fff;min-width:0}
 .tile>img,.tile:not(.swatch)>svg{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);object-fit:contain;pointer-events:none;-webkit-user-drag:none}
@@ -367,6 +370,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   .drawer-inner .grid-label{flex:0 0 auto;align-self:stretch;writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;letter-spacing:.14em;text-align:center;margin:0;padding:2px 0;border-left:2px dashed rgba(255,228,92,.5);padding-left:3px}
   .drawer-inner .grid-label:first-child{border-left:0}
   .drawer-inner .grid-note{flex:0 0 172px;align-self:center;font-size:12px;line-height:1.3;white-space:normal}
+  .drawer-inner .grid-note.pmk{flex-basis:260px}
   .is-fitting .drawer{height:178px}
   .is-fitting .drawer-inner{display:block;overflow-y:auto}
   .monitor{padding:6px 8px 0}
@@ -1473,6 +1477,7 @@ const ART = (() => {
       layers.push({ z: 10, s: photo(model.item, model.url, 'body') });
       const face = photo(model.item, model.url, 'body', true);
       layers.push({ z: 78, s: warp ? `<g transform="${warp.headT}"><g clip-path="url(#headclip)"><g transform="${warp.headTinv}">${face}</g></g></g>` : `<g clip-path="url(#headclip)">${face}</g>` });
+      if (opts.photoMakeup) { const pm = photoMakeup(mk, opts.photoMakeup); if (pm) layers.push({ z: 79, s: `<g data-cat="body" pointer-events="none" transform="${headT}">${pm}</g>` }); }
     } else {
       const hk = av.hair + '|' + av.hairColor + '|' + av.skin;
       if (!photoHair) layers.push({ z: 0, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hb' + hk, () => mapSVG(hair.back(hc), HAIR_STRETCH))}</g>` });
@@ -1519,6 +1524,24 @@ const ART = (() => {
     if (opts.guide) layers.push({ z: 999, s: opts.guide === 'faint' ? `<g opacity=".45">${guide(warp)}</g>` : guide(warp) });
     layers.sort((a, b) => a.z - b.z);
     return (opts.withRoom ? room(av) : '') + layers.map(l => l.s).join('');
+  }
+  /* Makeup over a photo face: soft, blended colour at the doll's feature positions, placed by the
+     model's crown and chin points. adj.dy moves it up/down, adj.sx spreads it wider or narrower. */
+  function photoMakeup(mk, adj) {
+    const dy = +adj.dy || 0, sx = Math.max(.7, Math.min(1.4, +adj.sx || 1)), op = Math.max(.2, Math.min(1, adj.op == null ? .8 : +adj.op));
+    const mul = 'style="mix-blend-mode:multiply"', scr = 'style="mix-blend-mode:screen"';
+    let s = '';
+    if (mk.eyes) s += both(`<g transform="${EYE_T}"><ellipse cx="166" cy="144" rx="25" ry="12" fill="${mk.eyes.color}" opacity=".5" filter="url(#soft)" ${mul}/></g>`) +
+      (mk.eyes.shimmer ? both(`<g transform="${EYE_T}"><ellipse cx="168" cy="140" rx="12" ry="5" fill="#fff" opacity=".35" filter="url(#soft)" ${scr}/></g>`) : '');
+    if (mk.liner) s += both(`<g transform="${EYE_T}"><path d="M142 155 C150 141 180 137 194 156 M144 153 L131 146" fill="none" stroke="${mk.liner.color}" stroke-width="3.4" stroke-linecap="round" opacity=".7" ${String(mk.liner.color).toLowerCase() === '#ffffff' ? scr : mul}/></g>`);
+    if (mk.cheeks) s += both(`<ellipse cx="154" cy="194" rx="19" ry="11" fill="${mk.cheeks.color}" opacity=".45" filter="url(#soft)" ${mul}/>`);
+    if (mk.lips) {
+      const lc = mk.lips.color;
+      if (lc) s += `<g opacity=".62" ${mul}><path d="M178 214 C185 205 194 203 200 208 C206 203 215 205 222 214 C212 217 188 217 178 214 Z M178 214 C187 229 213 229 222 214 C211 219 189 219 178 214 Z" fill="${lc}" filter="url(#rimS)"/></g>`;
+      if (mk.lips.gloss) s += `<ellipse cx="203" cy="220" rx="8" ry="2.6" fill="#fff" opacity=".55" filter="url(#rimS)" ${scr}/>`;
+    }
+    if (!s) return '';
+    return `<g opacity="${op}" clip-path="url(#faceclip)"><g transform="translate(200 ${f1(180 + dy)}) scale(${sx.toFixed(3)} 1) translate(-200 -180)">${s}</g></g>`;
   }
   function headOnly(av, mk) {
     const hc = hairColors(av.hairColor, SKIN[av.skin]), hair = HAIR[av.hair] || HAIR.long, skin = SKIN[av.skin] || SKIN[2];
@@ -2420,7 +2443,7 @@ const Cutout = (() => {
 
   const DEFAULT_STATE = () => ({
     v: 1,
-    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round' },
+    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round', pmk: { on: false, dy: 0, sx: 1, op: .8 } },
     outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', hats: null, glasses: null, jewelry: ['b-hoops-gold'], hair: null, tuck: false, shoesOver: false },
     makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1', nails: null, toes: null },
     shades: [],
@@ -2482,6 +2505,7 @@ const Cutout = (() => {
     }
     return out;
   }
+  const pmkOf = av => av && av.pmk && av.pmk.on ? av.pmk : null;   // makeup over a photo model's face
   function makeupObj(mk = S.makeup) { const o = {}; for (const [t] of MK) o[t] = mk && mk[t] ? shadeById(mk[t]) : null; return o; }
   const pool = cat => [...ITEMS.filter(i => i.cat === cat), ...(S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [])];
 
@@ -2654,7 +2678,7 @@ const Cutout = (() => {
   function renderStage() {
     const m = modelItem(), fi = fitItem();
     stageEl.innerHTML = ART.doll(S.avatar, makeupObj(), wornList(), {
-      fitId: ui.fitting && ui.fitting.id, withRoom: true,
+      fitId: ui.fitting && ui.fitting.id, withRoom: true, photoMakeup: pmkOf(S.avatar),
       model: m ? { item: m, url: Store.imageURL(m.id) } : null,
       guide: fi ? (fi.cat === 'model' ? true : 'faint') : false,
       layers: { tuck: !!S.outfit.tuck, shoesOver: !!S.outfit.shoesOver },
@@ -2772,7 +2796,15 @@ const Cutout = (() => {
   // all four makeup types in one swipeable row, each with its own group
   function renderMakeup() {
     let h = '<div class="grid">';
-    if (modelItem()) h += note('Makeup is drawn on the doll\'s face, so it doesn\'t show on a photo model. Switch to the drawn doll in BODY to see it.');
+    if (modelItem()) {
+      const pm = S.avatar.pmk || {};
+      h += `<div class="grid-note pmk"><div class="chips"><button type="button" class="chip${pm.on ? ' on' : ''}" data-pmk="on" aria-pressed="${!!pm.on}">${pm.on ? '✓ ' : ''}Makeup on my photo</button></div>` +
+        (pm.on ? `<p>Eyes, liner, blush and lips are blended over your face. Nail polish shows on the drawn doll only. If it sits off, line it up:</p>
+          <label class="slider"><span>Up / down</span><input type="range" class="pmk-r" data-k="dy" min="-30" max="30" step="1" value="${+pm.dy || 0}"></label>
+          <label class="slider"><span>Width</span><input type="range" class="pmk-r" data-k="sx" min=".75" max="1.35" step=".01" value="${+pm.sx || 1}"></label>
+          <label class="slider"><span>Strength</span><input type="range" class="pmk-r" data-k="op" min=".2" max="1" step=".05" value="${pm.op == null ? .8 : pm.op}"></label>`
+          : '<p>Makeup is drawn on the doll\'s face. Turn this on to blend it over the face in your photo too.</p>') + '</div>';
+    }
     h += iconTile('data-add="makeup"', ICON.camera, 'From a photo');
     for (const [t, label] of MK) {
       const cur = S.makeup[t];
@@ -2790,6 +2822,9 @@ const Cutout = (() => {
       }
     }
     drawerIn.innerHTML = h + '</div>';
+    $$('input.pmk-r', drawerIn).forEach(inp => inp.addEventListener('input', () => {
+      S.avatar.pmk = { ...S.avatar.pmk, [inp.dataset.k]: +inp.value }; renderStage(); scheduleSave();
+    }));
     $$('input.mix', drawerIn).forEach(inp => inp.addEventListener('change', e => {
       const t = inp.dataset.mtype, color = e.target.value;
       const sh = { id: rid('s'), type: t, name: `My ${MK.find(m => m[0] === t)[1].toLowerCase()} ${color.toUpperCase()}`, color, gloss: t === 'lips', shimmer: false };
@@ -3561,7 +3596,7 @@ const Cutout = (() => {
     const mi = modelItem(look.avatar);
     let model = null;
     if (mi) { try { model = { item: mi, url: await photoDataURL(mi.id) }; } catch (e) { } }
-    const inner = ART.doll(look.avatar, makeupObj(look.makeup), worn, { withRoom: true, model, layers: { tuck: !!look.outfit.tuck, shoesOver: !!look.outfit.shoesOver } }).replace(/<image href=/g, '<image xlink:href=');
+    const inner = ART.doll(look.avatar, makeupObj(look.makeup), worn, { withRoom: true, model, photoMakeup: pmkOf(look.avatar), layers: { tuck: !!look.outfit.tuck, shoesOver: !!look.outfit.shoesOver } }).replace(/<image href=/g, '<image xlink:href=');
     const vb = ART.VB, height = Math.round(width * vb.h / vb.w);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}"><defs>${ART.DEFS}</defs>${inner}</svg>`;
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -3778,6 +3813,7 @@ const Cutout = (() => {
     if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; renderStage(); } return; }
     if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
     if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
+    if (b.dataset.pmk) { S.avatar.pmk = { dy: 0, sx: 1, op: .8, ...S.avatar.pmk, on: !(S.avatar.pmk && S.avatar.pmk.on) }; return changed(true); }
     if (b.dataset.av) { const k = b.dataset.av; S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; if (k.startsWith('nail')) { ui.mk = 'nails'; applyVB(true); } return changed(true); }
     if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; return changed(true); }
     if (b.dataset.arms !== undefined) { const it = fitItem(); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
