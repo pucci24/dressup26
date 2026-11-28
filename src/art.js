@@ -82,6 +82,8 @@ const ART = (() => {
   const CAP_D = 'M200 44 C146 44 122 90 124 146 C125 168 128 184 132 194 C134 158 140 120 160 100 C176 88 190 84 200 84 C210 84 224 88 240 100 C260 120 266 158 268 194 C272 184 275 168 276 146 C278 90 254 44 200 44 Z';
   const HEAD_D = 'M200 58 C246 58 272 94 272 142 C272 186 258 212 237 230 C223 242 212 248 200 248 C188 248 177 242 163 230 C142 212 128 186 128 142 C128 94 154 58 200 58 Z';
   const EYE_D = 'M144 158 C152 140 180 136 193 161 C183 174 158 177 144 158 Z';
+  // left eye group: scaled .86 about its centre (169,156) and moved 4.5 outward; both() mirrors it
+  const EYE_T = `matrix(.86 0 0 .86 ${f1(169 * .14 - 4.5)} ${f1(156 * .14)})`;
 
   /* ---------- realistic body ----------
      Everything body-shaped (the body and all clothing) is drawn in "design"
@@ -558,12 +560,12 @@ const ART = (() => {
   add('socks', 'knee-pink', 'Knee Socks · Pink', socks({ fill: '#ffa8d4', top: 690 }));
   add('socks', 'ankle-ruffle', 'Ruffle Ankle Socks', both(g(sockD(846, 2), '#ffffff', { stroke: '#a99bb5', sw: 1.6 }) + [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${f1(LX(846) - 2 + i * ((IX(846) + 2) - (LX(846) - 2)) / 5)}" cy="846" r="5" fill="#fff" stroke="#a99bb5" stroke-width="1.2"/>`).join('')));
   add('socks', 'thigh-stripe', 'Striped Thigh-Highs', socks({ fill: 'url(#pat-stripe)', stroke: '#9b2a6b', top: 592 }));
-  add('socks', 'warmers', 'Fluffy Leg Warmers', both(g(M([LX(700) - 9, 700]) + cr([[LX(700) - 9, 700], [LX(772) - 10, 772], [LX(860) - 12, 878]]) + L([IX(878) + 12, 878]) + cr([[IX(878) + 12, 878], [IX(772) + 10, 772], [Math.min(201, IX(700) + 9), 700]]) + ' Z', 'url(#pat-fur)', { stroke: '#c05a96' }) + line(`M${f1(LX(712) - 9)} 712 L${f1(IX(712) + 8)} 712 M${f1(LX(866) - 11)} 866 L${f1(IX(866) + 11)} 866`, '#c05a96', 1.4, .5)));
+  add('socks', 'warmers', 'Fluffy Leg Warmers', both(g(M([LX(700) - 6, 700]) + cr([[LX(700) - 6, 700], [LX(772) - 7, 772], [LX(860) - 8, 878]]) + L([IX(878) + 3, 878]) + cr([[IX(878) + 3, 878], [IX(772) + 3, 772], [IX(700) + 3, 700]]) + ' Z', 'url(#pat-fur)', { stroke: '#c05a96' }) + line(`M${f1(LX(712) - 6)} 712 L${f1(IX(712) + 2)} 712 M${f1(LX(866) - 8)} 866 L${f1(IX(866) + 2)} 866`, '#c05a96', 1.4, .5)));
   add('socks', 'tights', 'Sheer Tights', both(g(sockD(556, 1.5), '#1b1220', { stroke: '#0b070c', sw: 1.2, op: .5, flat: true })) + g('M150 556 Q200 548 250 556 L252 566 L148 566 Z', '#1b1220', { flat: true, op: .5, stroke: '#0b070c', sw: .8 }));
 
   // SHOES (left foot, mirrored)
   const sneaker = (c, sole) => both(
-    `<rect x="147" y="926" width="58" height="30" rx="9" fill="${sole}" stroke="${dk(sole, .45)}" stroke-width="2"/>` + line('M150 941 L202 941', dk(sole, .3), 1.6, .6) +
+    `<rect x="147" y="926" width="52" height="30" rx="9" fill="${sole}" stroke="${dk(sole, .45)}" stroke-width="2"/>` + line('M150 941 L196 941', dk(sole, .3), 1.6, .6) +
     g('M162 858 C157 872 153 896 152 914 C151 922 152 928 154 931 L200 931 C201 916 200 896 197 878 C196 870 194 862 192 858 Z', c) +
     g('M153 914 C162 903 192 903 200 914 L200 931 L154 931 Z', lt(c, .35), { flat: true }) +
     `<ellipse cx="177" cy="859" rx="15" ry="4.5" fill="${dk(c, .35)}"/>` + line('M165 876 L190 876 M164 888 L191 888 M163 900 L192 900', dk(c, .5), 2.2, .8) +
@@ -583,18 +585,18 @@ const ART = (() => {
   add('shoes', 'boots-white', 'Knee Boots · White', boots('#f7f3fb', 690, '#a49bb0'));
   add('shoes', 'boots-black', 'Knee Boots · Black', boots('#1d1520', 690));
   add('shoes', 'sandals', 'Platform Sandals', both(
-    g('M150 929 L204 929 L208 962 L146 962 Z', '#9d5cf0', { stroke: '#5a2aa0' }) + line('M150 935 L204 935', '#d6b8ff', 2, .7) +
+    g('M150 929 L198 929 L199 962 L146 962 Z', '#9d5cf0', { stroke: '#5a2aa0' }) + line('M150 935 L197 935', '#d6b8ff', 2, .7) +
     g(cuffD(858, 9, 3), '#9d5cf0', { stroke: '#5a2aa0', flat: true }) + line('M177 866 L177 906', '#9d5cf0', 4, 1) +
     g('M157 906 C168 900 188 900 197 906 L197 917 C188 911 168 911 157 917 Z', '#9d5cf0', { stroke: '#5a2aa0', flat: true })));
   add('shoes', 'fluffy', 'Fluffy Boots', both(
-    `<rect x="146" y="942" width="62" height="18" rx="8" fill="#8c6a48"/>` + g(sockD(780, 9), 'url(#pat-fur-tan)', { stroke: '#8c6a48' }) +
+    `<rect x="146" y="942" width="53" height="18" rx="8" fill="#8c6a48"/>` + g(sockD(780, 9), 'url(#pat-fur-tan)', { stroke: '#8c6a48' }) +
     Array.from({ length: 7 }, (_, i) => `<circle cx="${f1(LX(780) - 10 + i * ((IX(780) + 10) - (LX(780) - 10)) / 6)}" cy="780" r="8" fill="#f3e0c6" stroke="#c9a782" stroke-width="1.2"/>`).join('')));
   add('shoes', 'flats', 'Ballet Flats', both(
-    `<rect x="154" y="945" width="46" height="7" rx="3" fill="#c0508e"/>` +
+    `<rect x="154" y="945" width="44" height="7" rx="3" fill="#c0508e"/>` +
     g('M156 906 C154 922 156 937 163 944 C170 951 186 951 193 945 C199 939 200 922 198 906 C188 916 166 916 156 906 Z', '#ffb3d6', { stroke: '#c0508e' }) +
     `<path d="M171 912 L177 916 L171 920 Z M183 912 L177 916 L183 920 Z" fill="#ff4fae"/>`));
   add('shoes', 'loafers', 'Chunky Loafers', both(
-    `<path d="M149 936 L205 936 L205 961 L149 961 Z" fill="#141015"/>` + line('M154 958 L158 958 M163 958 L167 958 M172 958 L176 958 M181 958 L185 958 M190 958 L194 958', '#4a3f4d', 2, 1) +
+    `<path d="M149 936 L199 936 L199 961 L149 961 Z" fill="#141015"/>` + line('M154 958 L158 958 M163 958 L167 958 M172 958 L176 958 M181 958 L185 958 M190 958 L194 958', '#4a3f4d', 2, 1) +
     g('M155 895 C153 914 155 932 162 940 C170 948 186 948 194 942 C200 934 201 914 199 895 C190 905 164 905 155 895 Z', '#2a1d24', { gloss: true }) +
     g('M158 911 L196 911 L196 920 L158 920 Z', '#3a2a33', { flat: true }) + `<rect x="172" y="913" width="10" height="3.5" rx="1.5" fill="#141015"/>`));
 
@@ -611,30 +613,31 @@ const ART = (() => {
 
   // GLASSES
   const temple = c => backPart(line('M141 150 L127 148 M259 150 L273 148', c, 3, 1));
-  add('glasses', 'cat-black', 'Cat-Eye Shades', temple('#1d1520') + both(g('M142 150 C150 136 182 136 196 150 C198 168 186 180 168 180 C150 180 140 168 142 150 Z', '#2a1d30', { stroke: '#120c14', sw: 4, flat: true, op: .9 }) + '<path d="M142 150 L128 134 L152 141 Z" fill="#120c14"/>' + line('M152 150 C158 144 168 143 174 145', '#fff', 2.4, .5)) + line('M196 154 Q200 148 204 154', '#120c14', 3.4, 1));
-  const ovals = (c, name, id) => add('glasses', id, name, temple('#d9c36a') + both(`<ellipse cx="170" cy="160" rx="23" ry="13.5" fill="${c}" opacity=".55" stroke="#d9c36a" stroke-width="2"/>` + line('M156 155 C162 151 170 150 176 151', '#fff', 2, .6)) + line('M193 158 Q200 152 207 158', '#d9c36a', 2, 1));
+  add('glasses', 'cat-black', 'Cat-Eye Shades', temple('#1d1520') + both(`<g transform="translate(-5 0)">` + g('M142 150 C150 136 182 136 196 150 C198 168 186 180 168 180 C150 180 140 168 142 150 Z', '#2a1d30', { stroke: '#120c14', sw: 4, flat: true, op: .9 }) + '<path d="M142 150 L128 134 L152 141 Z" fill="#120c14"/>' + line('M152 150 C158 144 168 143 174 145', '#fff', 2.4, .5) + '</g>') + line('M191 154 Q200 147 209 154', '#120c14', 3.4, 1));
+  const ovals = (c, name, id) => add('glasses', id, name, temple('#d9c36a') + both(`<ellipse cx="165" cy="158" rx="22" ry="13.5" fill="${c}" opacity=".55" stroke="#d9c36a" stroke-width="2"/>` + line('M151 153 C157 149 165 148 171 149', '#fff', 2, .6)) + line('M187 156 Q200 150 213 156', '#d9c36a', 2, 1));
   ovals('#ff8cc6', 'Tiny Tints · Pink', 'oval-pink');
   ovals('#ffd84a', 'Tiny Tints · Yellow', 'oval-yellow');
   ovals('#7fc4ff', 'Tiny Tints · Blue', 'oval-blue');
-  add('glasses', 'round-gold', 'Round Wire Frames', temple('#c99a2e') + both('<circle cx="170" cy="160" r="21" fill="#fff" fill-opacity=".14" stroke="url(#gold)" stroke-width="2.6"/>') + line('M191 158 Q200 151 209 158', '#c99a2e', 2.2, 1));
+  add('glasses', 'round-gold', 'Round Wire Frames', temple('#c99a2e') + both('<circle cx="165" cy="158" r="21" fill="#fff" fill-opacity=".14" stroke="url(#gold)" stroke-width="2.6"/>') + line('M186 156 Q200 149 214 156', '#c99a2e', 2.2, 1));
   add('glasses', 'shield', 'Chrome Shield Shades', temple('#9aa3b2') + g('M128 142 C160 132 240 132 272 142 C274 164 258 184 232 184 C214 184 206 172 200 172 C194 172 186 184 168 184 C142 184 126 164 128 142 Z', 'url(#irid)', { stroke: '#9aa3b2', sw: 2.4, flat: true, op: .88 }) + line('M140 146 C170 140 230 140 260 146', '#fff', 2, .6));
-  add('glasses', 'heart-red', 'Heart Shades', temple('#d1213a') + both(`<path d="${heartPath(170, 158, 20)}" fill="#d1213a" fill-opacity=".72" stroke="#8a1424" stroke-width="3"/>`) + line('M188 156 Q200 148 212 156', '#8a1424', 3, 1));
+  add('glasses', 'heart-red', 'Heart Shades', temple('#d1213a') + both(`<path d="${heartPath(165, 158, 23)}" fill="#d1213a" fill-opacity=".7" stroke="#8a1424" stroke-width="3" stroke-linejoin="round"/>` + line('M152 146 C156 141 162 140 166 143', '#fff', 2.2, .55)) + line('M187 152 Q200 144 213 152', '#8a1424', 3, 1));
 
   // JEWELRY (z set per piece)
   add('jewelry', 'choker', 'Velvet Choker', g('M183 242 Q200 249 217 242 L217 253 Q200 260 183 253 Z', '#1b1220', { flat: true, stroke: '#0b070c', sw: 1 }) + `<path d="${heartPath(200, 262, 5)}" fill="url(#silver)" stroke="#6d7686" stroke-width=".8"/>`, 56);
-  add('jewelry', 'pearls', 'Pearl Necklace', (() => { let s = ''; for (let i = 0; i <= 22; i++) { const t = i / 22, x = (1 - t) * (1 - t) * 184 + 2 * (1 - t) * t * 200 + t * t * 216, y = (1 - t) * (1 - t) * 258 + 2 * (1 - t) * t * 340 + t * t * 258; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="3.8" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".6"/>`; } return s; })(), 56);
+  add('jewelry', 'pearls', 'Pearl Necklace', (() => { let s = ''; for (let i = 0; i <= 18; i++) { const t = i / 18, x = (1 - t) * (1 - t) * 177 + 2 * (1 - t) * t * 200 + t * t * 223, y = (1 - t) * (1 - t) * 184 + 2 * (1 - t) * t * 250 + t * t * 184; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="3.2" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".6"/>`; } return s; })(), 56);
+  C.at(-1).canon = true;   // already drawn on the realistic body
   add('jewelry', 'heart-chain', 'Heart Pendant', line('M185 258 Q200 326 215 258', '#c99a2e', 1.6, 1) + `<path d="${heartPath(200, 300, 7)}" fill="url(#gold)" stroke="#9a7420" stroke-width="1"/>`, 56);
   add('jewelry', 'hoops-gold', 'Gold Hoops', both('<circle cx="127" cy="192" r="13" fill="none" stroke="url(#gold)" stroke-width="3.2"/>'), 86);
   add('jewelry', 'hoops-silver', 'Silver Hoops', both('<circle cx="127" cy="196" r="17" fill="none" stroke="url(#silver)" stroke-width="3"/>'), 86);
   add('jewelry', 'star-drops', 'Star Drops', both(line('M129 180 L129 196', '#c9ced8', 1.4, 1) + `<path d="${starPath(129, 204, 9, 4)}" fill="#ffd84a" stroke="#c99a2e" stroke-width="1"/>`), 86);
-  add('jewelry', 'bangles', 'Jelly Bangles', '<ellipse cx="109" cy="532" rx="11.5" ry="4.2" fill="none" stroke="#ff4fae" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="540" rx="11.5" ry="4.2" fill="none" stroke="#7fc4ff" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="548" rx="11.5" ry="4.2" fill="none" stroke="#ffd84a" stroke-width="3.4" opacity=".9"/>', 64);
+  add('jewelry', 'bangles', 'Jelly Bangles', '<ellipse cx="109" cy="537" rx="11.5" ry="4.2" fill="none" stroke="#ff4fae" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="545" rx="11.5" ry="4.2" fill="none" stroke="#7fc4ff" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="553" rx="11.5" ry="4.2" fill="none" stroke="#ffd84a" stroke-width="3.4" opacity=".9"/>', 64);
   add('jewelry', 'butterflies', 'Butterfly Clips', [[150, 96, -30, '#ff8cc6'], [172, 76, -12, '#9ee7ff'], [228, 76, 12, '#c3a6ff'], [250, 96, 30, '#ffd84a']].map(([x, y, r, c]) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="-6" cy="-4" rx="6.5" ry="5" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="6" cy="-4" rx="6.5" ry="5" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="-4.5" cy="4" rx="4.5" ry="3.6" fill="${lt(c, .3)}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="4.5" cy="4" rx="4.5" ry="3.6" fill="${lt(c, .3)}" stroke="${dk(c, .4)}" stroke-width="1"/><rect x="-1.2" y="-8" width="2.4" height="15" rx="1.2" fill="${dk(c, .5)}"/></g>`).join(''), 88);
 
   for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
   const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies']);
   for (const it of C) {
     it.anchor = it.cat === 'hats' || it.cat === 'glasses' || HEAD_BUILTIN.has(it.id) ? 'head' : 'body';
-    if (it.anchor === 'body') {
+    if (it.anchor === 'body' && !it.canon) {
       if (it.cat === 'shoes' || it.cat === 'socks') it.svg = mapSVG(it.svg, NARROW);
       it.svg = toCanon(it.svg);
       if (it.parts) it.parts = it.parts.map(p => ({ z: p.z, svg: toCanon(p.svg) }));
@@ -771,7 +774,7 @@ const ART = (() => {
     const cheekOp = mk.cheeks ? .55 : .22;
     const lc = mk.lips && mk.lips.color ? mk.lips.color : mix(skin, '#c0506a', .42);
     const gloss = mk.lips ? mk.lips.gloss : false;
-    return both(`<ellipse cx="151" cy="197" rx="18" ry="10" fill="${cheek}" opacity="${cheekOp}" filter="url(#soft)"/>` + eye) +
+    return both(`<ellipse cx="151" cy="197" rx="18" ry="10" fill="${cheek}" opacity="${cheekOp}" filter="url(#soft)"/><g transform="${EYE_T}">${eye}</g>`) +
       line('M195 196 C197 201 203 201 205 196', line2, 2, .55) + line('M198 186 L199 192', lt(skin, .5), 2, .4) +
       `<path d="M178 214 C185 205 194 203 200 208 C206 203 215 205 222 214 C212 217 188 217 178 214 Z" fill="${dk(lc, .12)}"/>` +
       `<path d="M178 214 C187 229 213 229 222 214 C211 219 189 219 178 214 Z" fill="${lc}"/>` +
@@ -883,7 +886,7 @@ const ART = (() => {
   /* Dashed outline of the doll, used to line up a photo model; follows the body points. */
   const GUIDE_ST = 'fill="none" stroke="#ff1f93" stroke-width="2.5" stroke-dasharray="7 6" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
   const GUIDE_BODY = toCanon(mapSVG(`<path d="${BODY_D}" ${GUIDE_ST}/>` + both(`<path d="${ARM_D}" ${GUIDE_ST}/><path d="${FOOT_LINE}" ${GUIDE_ST}/>`), NARROW));
-  const GUIDE_HEAD = `<path d="${HEAD_D}" ${GUIDE_ST}/>` + both(`<path d="${EYE_D}" ${GUIDE_ST}/>`);
+  const GUIDE_HEAD = `<path d="${HEAD_D}" ${GUIDE_ST}/>` + both(`<path d="${EYE_D}" transform="${EYE_T}" ${GUIDE_ST}/>`);
   function guide(warp) {
     return `<g pointer-events="none">${warp ? mapSVG(GUIDE_BODY, warp.W) : GUIDE_BODY}<g transform="${warp ? warp.headT + ' ' : ''}${HEAD_T}">${GUIDE_HEAD}</g></g>`;
   }
