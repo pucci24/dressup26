@@ -458,10 +458,11 @@ const ART = (() => {
   const mir = pts => pts.map(p => [W - p[0], p[1]]);
   const rev = a => a.slice().reverse();
   // Catmull-Rom spline through pts as cubic Béziers (current point = pts[0])
-  function cr(pts) {
+  // optional prev/next: unseen neighbours that set the tangent at each end, for joining onto another line
+  function cr(pts, prev, next) {
     let s = '';
     for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const p0 = pts[i - 1] || prev || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || (i + 2 === pts.length ? next : null) || p2;
       s += ' C' + pt([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]) + ' ' +
         pt([p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]) + ' ' + pt(p2);
     }
@@ -671,7 +672,48 @@ const ART = (() => {
   const HEAD_SX = .57, HEAD_SY = 115 / 190, HEAD_TX = 200 - 200 * HEAD_SX, HEAD_TY = 46 - 58 * HEAD_SY;
   const HEAD_T = `translate(${f1(HEAD_TX)} ${HEAD_TY.toFixed(3)}) scale(${HEAD_SX} ${HEAD_SY.toFixed(5)})`;
 
-  const ARM_EX_PC = ARM_EX_PTS.map(p => D2C(p[0], p[1]));
+  /* ---------- hands and feet, drawn straight in canonical space (left side; both() mirrors) ----------
+     A relaxed hand seen from the front: fingers together and gently curled, thumb lying along the
+     index finger. Points are (u across, v down the hand) from the wrist, then turned to follow the arm. */
+  const HAND_O = [74, 516], HAND_A = 7 * Math.PI / 180;
+  const handPt = (u, v) => [HAND_O[0] + u * Math.cos(HAND_A) - v * Math.sin(HAND_A), HAND_O[1] + u * Math.sin(HAND_A) + v * Math.cos(HAND_A)];
+  const HP = pts => pts.map(p => handPt(p[0], p[1]));
+  // outline: pinky side down, round the fingertips, up the thumb side
+  const HAND_SIL = [[-11.3, -4], [-11.2, 4], [-11.6, 16], [-12.3, 28], [-12, 38], [-11.1, 46], [-9.7, 53], [-7.6, 57.4], [-5.6, 57.2],
+    [-4.9, 62], [-2.6, 65.2], [-.6, 64], [0, 68.4], [2.4, 70.8], [4.7, 69], [5.4, 65.4], [7.6, 64.6], [9.7, 60], [10.5, 52],
+    [11.2, 46.6], [13.2, 42], [14.4, 32], [14.2, 22], [12.6, 12], [11.3, 4], [11.3, -4]];
+  const ARM_END_O = [62, 519], ARM_END_I = [85, 519], ARM_PREV_O = [64.3, 509.1], ARM_PREV_I = [85.9, 509.1];
+  const HAND_PTS = [ARM_END_O, ...HP(HAND_SIL.slice(2, -2)), ARM_END_I];
+  const HAND_EDGE = M(ARM_END_O) + cr(HAND_PTS, ARM_PREV_O, ARM_PREV_I);
+  const HAND_D = M(ARM_PREV_O) + L(ARM_END_O) + cr(HAND_PTS, ARM_PREV_O, ARM_PREV_I) + L(ARM_PREV_I) + ' Z';
+  const crOpen = pts => { const p = HP(pts); return M(p[0]) + cr(p); };
+  const HAND_DETAIL = crOpen([[11.6, 45.6], [8.6, 44.4], [7.2, 37], [7.8, 26], [9.4, 17]]) + ' ' +      // thumb over the palm
+    crOpen([[-5.6, 57.2], [-6.3, 50], [-6.5, 46]]) + ' ' + crOpen([[-.6, 64], [-1.3, 56], [-1.5, 51]]) + ' ' + crOpen([[4.7, 69], [4.6, 60], [4.3, 54]]);
+  const HAND_NAILS = [[9.9, 42.4, 1.2, 1.8], [7.4, 62.2, 1.1, 1.7], [2.4, 67.4, 1.1, 1.7], [-2.5, 62, 1, 1.6]]
+    .map(([u, v, rx, ry]) => { const p = handPt(u, v); return `<ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="${rx}" ry="${ry}" transform="rotate(7 ${f1(p[0])} ${f1(p[1])})"/>`; }).join('');
+  // a front-view foot: ankle bones, a slightly wider forefoot and five toes, big toe on the inside
+  // starts at the body's ankle corners (157,880) and (187,880) so the outline runs on without a step
+  const FOOT_SIDE_O = [[157, 880], [157, 886], [156, 895], [155.1, 908], [155.6, 921], [157.2, 932], [159.4, 940]];
+  const FOOT_SIDE_I = [[190.6, 941], [191.5, 931], [191.3, 918], [190.2, 904], [188.9, 893], [187.4, 885.5], [187, 880]];
+  const TOES = [[159.4, 164.2, 945.4], [164.2, 169.2, 948.8], [169.2, 174.6, 951.2], [174.6, 180.2, 952.9], [180.2, 190.6, 955]];
+  const TOE_NOTCH = [940, 942.8, 945.2, 947, 947.8, 941];
+  const toesD = () => TOES.map(([a, b, tip], i) => {
+    const n0 = TOE_NOTCH[i], n1 = TOE_NOTCH[i + 1], c = (8 * tip - n0 - n1) / 6;   // cubic peaks at tip
+    return ` C${f1(a + (b - a) * .02)} ${f1(c)} ${f1(b - (b - a) * (i === 4 ? .02 : .02))} ${f1(c)} ${f1(b)} ${f1(n1)}`;
+  }).join('');
+  const LEG_PREV_O = [155.1, 870], LEG_PREV_I = [187, 870];   // the legs' lines just above the ankle
+  const FOOT_EDGE = M(FOOT_SIDE_O[0]) + cr(FOOT_SIDE_O, LEG_PREV_O) + toesD() + cr(FOOT_SIDE_I, null, LEG_PREV_I);
+  const FOOT_D = M([157.6, 878.3]) + L(FOOT_SIDE_O[0]) + cr(FOOT_SIDE_O, LEG_PREV_O) + toesD() + cr(FOOT_SIDE_I, null, LEG_PREV_I) + L([186.4, 878.3]) + ' Z';
+  const FOOT_DETAIL = TOES.slice(0, 4).map(([, b], i) => `M${f1(b)} ${f1(TOE_NOTCH[i + 1])} L${f1(b - .3)} ${f1(TOE_NOTCH[i + 1] - 3.2)}`).join(' ') +
+    ' M185.4 886 C186.6 889 186.6 892 185.2 894.5 M158.4 891 C157.6 893 157.8 895.5 158.8 897';   // ankle bones
+  const TOE_NAILS = TOES.map(([a, b, tip], i) => `<ellipse cx="${f1((a + b) / 2 + (i === 4 ? .6 : 0))}" cy="${f1(tip - (i === 4 ? 3.6 : 2.6))}" rx="${i === 4 ? 2.4 : 1.1}" ry="${i === 4 ? 1.9 : 1.1}"/>`).join('');
+
+  // garments are clipped around the arms down from the bust; the hand part follows the drawn hand
+  const ARM_EX_PC = (() => {
+    const up = ARM_EX_PTS.slice(0, 4).map(p => D2C(p[0], p[1])), down = ARM_EX_PTS.slice(-4).map(p => D2C(p[0], p[1]));
+    const hand = HP(HAND_SIL.slice(1, -1).map(([u, v]) => [u + Math.sign(u || 1) * 1.8, v + (v > 50 ? 1.8 : 0)]));
+    return [...up, ...hand, ...down];
+  })();
   function armExPath(fn) {
     const l = fn ? ARM_EX_PC.map(p => fn(p[0], p[1])) : ARM_EX_PC, r = fn ? mir(ARM_EX_PC).map(p => fn(p[0], p[1])) : mir(ARM_EX_PC);
     return M(l[0]) + cr(l) + ' Z ' + M(r[0]) + cr(r) + ' Z';
@@ -759,7 +801,7 @@ const ART = (() => {
   <linearGradient id="vol" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#240830" stop-opacity=".26"/><stop offset=".24" stop-color="#240830" stop-opacity="0"/><stop offset=".76" stop-color="#240830" stop-opacity="0"/><stop offset="1" stop-color="#240830" stop-opacity=".26"/></linearGradient>
   <linearGradient id="volL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#240830" stop-opacity=".24"/><stop offset=".3" stop-color="#240830" stop-opacity="0"/></linearGradient>
   <linearGradient id="volR" x1="0" y1="0" x2="1" y2="0"><stop offset=".7" stop-color="#240830" stop-opacity="0"/><stop offset="1" stop-color="#240830" stop-opacity=".24"/></linearGradient>
-  <linearGradient id="fadeY" gradientUnits="userSpaceOnUse" x1="0" y1="262" x2="0" y2="330"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <linearGradient id="fadeY" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="300"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
   <mask id="volfade" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1600" height="2400"><rect x="-600" y="-600" width="1600" height="2400" fill="url(#fadeY)"/></mask>
   <linearGradient id="neckSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1d3f" stop-opacity=".26"/><stop offset=".55" stop-color="#3a1d3f" stop-opacity=".08"/><stop offset="1" stop-color="#3a1d3f" stop-opacity="0"/></linearGradient>
   <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".22" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -772,12 +814,17 @@ const ART = (() => {
   ${grad('gold', ['#fbe38a', '#c99a2e', '#ffeaa0', '#b88a24'])}
   ${grad('irid', ['#ff9de2', '#9ee7ff', '#c3a6ff', '#fff3a6'], 1, 0)}
   ${grad('lilac-puff', ['#e2d2ff', '#b99af0', '#efe6ff', '#a888e6'], 0, 1)}
+  <linearGradient id="puff-ch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ab8ce2"/><stop offset=".2" stop-color="#c8aef4"/><stop offset=".5" stop-color="#ebe2ff"/><stop offset=".84" stop-color="#c4a9f2"/><stop offset="1" stop-color="#a586df"/></linearGradient>
+  <pattern id="pat-puff" width="40" height="23" patternUnits="userSpaceOnUse" y="6"><rect width="40" height="23" fill="url(#puff-ch)"/><path d="M0 22.6 H40" stroke="#7a5cc0" stroke-width="1.1" opacity=".75"/></pattern>
   <clipPath id="eyeclip"><path d="${EYE_D}"/></clipPath>
   <clipPath id="noarms" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="M-600 -600 H1000 V1600 H-600 Z ${armExPath()}"/></clipPath>
   <clipPath id="capclip" clipPathUnits="userSpaceOnUse"><path d="${CAP_D}"/></clipPath>
   <clipPath id="headclip" clipPathUnits="userSpaceOnUse"><path d="${HEAD_D}" transform="${HEAD_T}"/></clipPath>
   <clipPath id="hairtop" clipPathUnits="userSpaceOnUse"><rect x="-600" y="-600" width="1600" height="${(600 + HEAD_TY + 110 * HEAD_SY).toFixed(1)}"/></clipPath>
   <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.5"/></filter>
+  <filter id="rim" x="-40%" y="-10%" width="180%" height="120%"><feGaussianBlur stdDeviation="3.2"/></filter>
+  <filter id="rimS" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="1.8"/></filter>
+  <clipPath id="faceclip" clipPathUnits="userSpaceOnUse"><path d="${HEAD_D}"/></clipPath>
   <pattern id="pat-leo" width="64" height="64" patternUnits="userSpaceOnUse">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</pattern>
   ${typeof CHEETAH === 'object'
     ? `<pattern id="pat-cheetah" patternUnits="userSpaceOnUse" width="230" height="230" viewBox="${CHEETAH.vb}">${CHEETAH.body}</pattern>`
@@ -895,7 +942,8 @@ const ART = (() => {
   function sockD(top, pad = 2) {
     const oys = [630, 705, 772, 840].filter(y => y > top + 8);
     const outer = [[LX(top) - pad, top], ...oys.map(y => [LX(y) - pad, y]), [LX(870) - pad, 870]];
-    const foot = [[160 - pad * .6, 898], [158 - pad * .6, 924], [164 - pad * .3, 944 + pad * .4], [177, 951 + pad * .5], [191 + pad * .3, 947 + pad * .4], [196 + pad * .6, 929], [195 + pad * .6, 902]];
+    // covers the drawn foot down to the tip of the big toe (inner side, lowest point)
+    const foot = [[160 - pad * .6, 898], [157.4 - pad * .6, 922], [159.6 - pad * .4, 940 + pad * .3], [168, 950 + pad * .4], [180, 955.4 + pad * .5], [189 + pad * .3, 954 + pad * .5], [194 + pad * .5, 940], [195.4 + pad * .6, 920], [195 + pad * .6, 902]];
     const iys = [840, 772, 705, 630, 600].filter(y => y > top + 8);
     const inner = [[IX(870) + pad, 870], ...iys.map(y => [Math.min(199, IX(y) + pad), y]), [Math.min(199, IX(top) + pad), top]];
     return M(outer[0]) + cr([...outer, ...foot, ...inner]) + ' Z';
@@ -970,11 +1018,14 @@ const ART = (() => {
   add('tops', 'puff-gingham', 'Puff Sleeve Top', top({ fill: 'url(#pat-gingham)', stroke: '#c0508e', neck: 'scoop', hem: 420, sleeve: 352, puff: 12 }));
 
   // JACKETS
-  add('jackets', 'blazer-plaid', 'Plaid Blazer', jacket({ fill: 'url(#pat-plaid-y)', stroke: '#4a3410', hem: 522, extra: both('<circle cx="183" cy="448" r="3.5" fill="#2b2118"/><circle cx="183" cy="482" r="3.5" fill="#2b2118"/>' + line('M144 470 L170 470', '#2b2118', 2, .8)) }));
+  add('jackets', 'blazer-plaid', 'Plaid Blazer', jacket({ fill: 'url(#pat-plaid-y)', stroke: '#4a3410', hem: 522, extra: armclip(both('<circle cx="171" cy="414" r="3.4" fill="#2b2118" stroke="#f3c42f" stroke-width=".8"/><circle cx="171" cy="452" r="3.4" fill="#2b2118" stroke="#f3c42f" stroke-width=".8"/>' + line('M138 474 L162 474', '#2b2118', 2, .8))) }));
   add('jackets', 'denim', 'Denim Jacket', jacket({ fill: 'url(#pat-denim)', stroke: '#2c4a78', hem: 446, lapel: 'collar', extra: both(g('M150 330 L174 330 L174 352 L162 358 L150 352 Z', 'url(#pat-denim)', { stroke: '#2c4a78', flat: true }) + '<circle cx="162" cy="340" r="2.2" fill="#c9a24a"/>' + g(M([LX(432) - 6, 432]) + L([177, 432]) + L([177, 446]) + L([LX(446) - 6, 446]) + ' Z', 'url(#pat-denim)', { stroke: '#2c4a78', flat: true })) }));
   add('jackets', 'fur-pink', 'Faux Fur Coat', jacket({ fill: 'url(#pat-fur)', stroke: '#c05a96', hem: 648, pad: 8, flare: 14, lapel: 'none', extra: both(line('M186 256 L178 300 L178 648', '#ffd6ec', 13, 1, ' stroke-linejoin="round"') + line('M95 548 L125 548', '#ffd6ec', 14, 1)) }));
   add('jackets', 'moto', 'Moto Jacket', jacket({ fill: '#221a26', stroke: '#0b070c', hem: 456, gloss: true, extra: both(line('M177 372 L177 456', '#c9ced8', 2, .9) + '<circle cx="154" cy="300" r="2.6" fill="#c9ced8"/>' + line('M146 420 L170 414', '#c9ced8', 1.6, .8)) }));
-  add('jackets', 'puffer', 'Cropped Puffer', jacket({ fill: 'url(#lilac-puff)', stroke: '#6f52a8', hem: 444, pad: 10, lapel: 'none', puff: 8, extra: both(line('M138 342 Q160 350 177 344 M136 378 Q160 386 177 380 M134 414 Q158 422 177 416', '#6f52a8', 1.6, .6) + line('M104 400 Q114 406 128 400 M100 470 Q110 476 124 470', '#6f52a8', 1.6, .6)) }));
+  // quilted channels come from the pattern; a stand collar, zip tape and elastic cuffs finish it
+  const pufCuff = p => g(M([AO(542) - p, 542]) + L([AI(542) + p, 542]) + L([AI(556) + p, 556]) + L([AO(556) - p, 556]) + ' Z', '#a98ae6', { stroke: '#6f52a8', flat: true });
+  add('jackets', 'puffer', 'Cropped Puffer', jacket({ fill: 'url(#pat-puff)', stroke: '#6f52a8', hem: 444, pad: 9, lapel: 'none', puff: 4,
+    extra: both(pufCuff(11) + line('M177 372 L177 444 M186 257 L177 372', '#8d70d4', 3, .9, ' stroke-linejoin="round"') + line('M178.4 300 L178.4 440', '#e9e0fb', .9, .8)) }));
   add('jackets', 'cardigan', 'Mint Cardigan', jacket({ fill: '#a8ecd1', stroke: '#4f9f84', hem: 486, lapel: 'none', closed: true, extra: g(bandD(474, 12, 5), '#a8ecd1', { stroke: '#4f9f84', flat: true }) + [396, 420, 444, 466].map(y => `<circle cx="200" cy="${y}" r="3.6" fill="#fff" stroke="#4f9f84" stroke-width="1.2"/>`).join('') }));
 
   // BOTTOMS
@@ -1036,8 +1087,8 @@ const ART = (() => {
     `<rect x="146" y="942" width="53" height="18" rx="8" fill="#8c6a48"/>` + g(sockD(780, 9), 'url(#pat-fur-tan)', { stroke: '#8c6a48' }) +
     Array.from({ length: 7 }, (_, i) => `<circle cx="${f1(LX(780) - 10 + i * ((IX(780) + 10) - (LX(780) - 10)) / 6)}" cy="780" r="8" fill="#f3e0c6" stroke="#c9a782" stroke-width="1.2"/>`).join('')));
   add('shoes', 'flats', 'Ballet Flats', both(
-    `<rect x="154" y="945" width="44" height="7" rx="3" fill="#c0508e"/>` +
-    g('M156 906 C154 922 156 937 163 944 C170 951 186 951 193 945 C199 939 200 922 198 906 C188 916 166 916 156 906 Z', '#ffb3d6', { stroke: '#c0508e' }) +
+    `<rect x="154" y="950" width="45" height="8" rx="3" fill="#c0508e"/>` +
+    g('M156 906 C154 924 156 941 163 949 C170 956 187 957 194 950 C200 943 200 922 198 906 C188 916 166 916 156 906 Z', '#ffb3d6', { stroke: '#c0508e' }) +
     `<path d="M171 912 L177 916 L171 920 Z M183 912 L177 916 L183 920 Z" fill="#ff4fae"/>`));
   add('shoes', 'loafers', 'Chunky Loafers', both(
     `<path d="M149 936 L199 936 L199 961 L149 961 Z" fill="#141015"/>` + line('M154 958 L158 958 M163 958 L167 958 M172 958 L176 958 M181 958 L185 958 M190 958 L194 958', '#4a3f4d', 2, 1) +
@@ -1218,7 +1269,8 @@ const ART = (() => {
     const cheekOp = mk.cheeks ? .55 : .22;
     const lc = mk.lips && mk.lips.color ? mk.lips.color : mix(skin, '#c0506a', .42);
     const gloss = mk.lips ? mk.lips.gloss : false;
-    return both(`<ellipse cx="151" cy="197" rx="18" ry="10" fill="${cheek}" opacity="${cheekOp}" filter="url(#soft)"/><g transform="${EYE_T}">${eye}</g>`) +
+    // blush and eye makeup are clipped to the face so nothing spills past its edge
+    return both(`<g clip-path="url(#faceclip)"><ellipse cx="156" cy="196" rx="15" ry="9" fill="${cheek}" opacity="${cheekOp}" filter="url(#soft)"/><g transform="${EYE_T}">${eye}</g></g>`) +
       line('M195 196 C197 201 203 201 205 196', line2, 2, .55) + line('M198 186 L199 192', lt(skin, .5), 2, .4) +
       `<path d="M178 214 C185 205 194 203 200 208 C206 203 215 205 222 214 C212 217 188 217 178 214 Z" fill="${dk(lc, .12)}"/>` +
       `<path d="M178 214 C187 229 213 229 222 214 C211 219 189 219 178 214 Z" fill="${lc}"/>` +
@@ -1230,15 +1282,35 @@ const ART = (() => {
     return both(`<ellipse cx="130" cy="166" rx="10" ry="16" fill="${skin}" stroke="${ol}" stroke-width="2"/>` + line('M130 158 C126 164 127 172 131 176', ol, 1.4, .5)) +
       `<path d="${HEAD_D}" fill="${skin}" stroke="${ol}" stroke-width="2.2"/>` + face(av, mk);
   }
+  // body geometry in canonical space (computed once)
+  const toC = (x, y) => { const p = NARROW(x, y); return D2C(p[0], p[1]); };
+  const BODY_C = mapPathD(BODY_D, toC);
+  // the body's sides without the ankle and neck closures, for edge shading
+  const BODY_EDGE_C = (() => {
+    const innL = rev(INN), innR = mir(INN).slice(1), R = mir(rev(OUT));
+    return mapPathD(M(OUT[0]) + cr(OUT) + ' ' + M(innL[0]) + cr([...innL, ...innR]) + ' ' + M(R[0]) + cr(R), toC);
+  })();
+  const ARM_C = mapPathD(ARM_D, D2C), ARM_LINE_C = mapPathD(ARM_LINE, D2C);
   function body(av) {
-    const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5), sh = dk(skin, .16);
-    // body first, arms over it: the shoulder flows into the arm with no seam across the upper arm
-    return `<path d="${BODY_D}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/><path d="${BODY_D}" fill="url(#vol)" opacity=".7" mask="url(#volfade)"/>` +
-      `<path d="${ARM_D}" fill="${skin}"/><path d="${ARM_D}" fill="url(#volL)"/><g transform="${MIRROR}"><path d="${ARM_D}" fill="${skin}"/><path d="${ARM_D}" fill="url(#volR)"/></g>` +
-      both(line(ARM_LINE, ol, 2.2, 1) + `<path d="${HAND_FILL}" fill="${skin}"/>` + line(HAND_LINE, ol, 2, 1)) +
-      both(`<path d="${FOOT_FILL}" fill="${skin}"/>` + line(FOOT_LINE, ol, 2, 1) + line('M170 700 C174 706 180 707 184 704', sh, 1.6, .7) + line('M170 282 Q182 288 193 285', sh, 1.6, .6)) +
-      `<path d="M186 224 L214 224 L214 248 C206 251 194 251 186 248 Z" fill="url(#neckSh)"/>` +   // soft shadow under the jaw
-      line('M198 448 Q200 452 202 448', sh, 1.6, .8);
+    const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5), sh = dk(skin, .16), rimC = mix(skin, '#5a1838', .55), nail = mix(skin, '#ffe6ee', .45);
+    const lw = (d, c, w, op) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
+    // Shading follows the edges: a soft blurred band inside each outline, so it never ends in a straight line.
+    const torso = `<path d="${BODY_C}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/>` +
+      both(`<path d="${FOOT_D}" fill="${skin}"/>`) +
+      `<clipPath id="bodyRimClip"><path d="${BODY_C}"/><path d="${FOOT_D}"/><path d="${FOOT_D}" transform="${MIRROR}"/></clipPath>` +
+      `<g clip-path="url(#bodyRimClip)" mask="url(#volfade)"><g filter="url(#rim)" opacity=".34">${lw(BODY_EDGE_C, rimC, 13, 1)}${both(lw(FOOT_EDGE, rimC, 11, 1))}</g></g>` +
+      both(lw(FOOT_EDGE, ol, 2, 1) + lw(FOOT_DETAIL, ol, 1.1, .35) + `<g fill="${nail}" stroke="${sh}" stroke-width=".5" opacity=".8">${TOE_NAILS}</g>`) +
+      lw(mapPathD('M170 700 C174 706 180 707 184 704 M230 700 C226 706 220 707 216 704', toC), sh, 1.6, .7) +
+      lw(mapPathD('M170 282 Q182 288 193 285 M230 282 Q218 288 207 285', toC), sh, 1.6, .6) +
+      `<path d="${mapPathD('M186 224 L214 224 L214 248 C206 251 194 251 186 248 Z', toC)}" fill="url(#neckSh)"/>` +   // soft shadow under the jaw
+      lw(mapPathD('M198 448 Q200 452 202 448', toC), sh, 1.6, .8);
+    // arms over the body, hands over the arms, then one shading pass over arm and hand together
+    const arm = `<path d="${ARM_C}" fill="${skin}"/><path d="${HAND_D}" fill="${skin}"/>` +
+      `<clipPath id="armRimClip"><path d="${ARM_C}"/><path d="${HAND_D}"/></clipPath>` +
+      `<g clip-path="url(#armRimClip)"><g filter="url(#rim)" opacity=".34">${lw(ARM_LINE_C, rimC, 12, 1)}${lw(HAND_EDGE, rimC, 9, 1)}</g>` +
+      `<g filter="url(#rimS)" opacity=".22">${lw(HAND_DETAIL, rimC, 3, 1)}</g></g>` +
+      lw(ARM_LINE_C, ol, 2.2, 1) + lw(HAND_EDGE, ol, 2, 1) + lw(HAND_DETAIL, ol, 1.1, .45) + `<g fill="${nail}" stroke="${sh}" stroke-width=".5" opacity=".8">${HAND_NAILS}</g>`;
+    return torso + both(arm);
   }
   function base(av) {
     const c = av.base || BASE_COLORS[0][1], st = dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
@@ -1329,7 +1401,7 @@ const ART = (() => {
   }
   /* Dashed outline of the doll, used to line up a photo model; follows the body points. */
   const GUIDE_ST = 'fill="none" stroke="#ff1f93" stroke-width="2.5" stroke-dasharray="7 6" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
-  const GUIDE_BODY = toCanon(mapSVG(`<path d="${BODY_D}" ${GUIDE_ST}/>` + both(`<path d="${ARM_D}" ${GUIDE_ST}/><path d="${FOOT_LINE}" ${GUIDE_ST}/>`), NARROW));
+  const GUIDE_BODY = `<path d="${BODY_C}" ${GUIDE_ST}/>` + flattenMirror(both(`<path d="${ARM_C}" ${GUIDE_ST}/><path d="${HAND_EDGE}" ${GUIDE_ST}/><path d="${FOOT_EDGE}" ${GUIDE_ST}/>`));
   const GUIDE_HEAD = `<path d="${HEAD_D}" ${GUIDE_ST}/>` + both(`<path d="${EYE_D}" transform="${EYE_T}" ${GUIDE_ST}/>`);
   function guide(warp) {
     return `<g pointer-events="none">${warp ? mapSVG(GUIDE_BODY, warp.W) : GUIDE_BODY}<g transform="${warp ? warp.headT + ' ' : ''}${HEAD_T}">${GUIDE_HEAD}</g></g>`;
@@ -1360,7 +1432,7 @@ const ART = (() => {
     } else {
       const hk = av.hair + '|' + av.hairColor + '|' + av.skin;
       if (!photoHair) layers.push({ z: 0, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hb' + hk, () => mapSVG(hair.back(hc), HAIR_STRETCH))}</g>` });
-      layers.push({ z: 10, s: `<g data-cat="body">${cached('body' + av.skin, () => toCanon(mapSVG(body(av), NARROW)))}</g>` });
+      layers.push({ z: 10, s: `<g data-cat="body">${cached('body' + av.skin, () => body(av))}</g>` });
       layers.push({ z: 78, s: `<g data-cat="body" transform="${HEAD_T}">${head(av, mk)}</g>` });
       layers.push({ z: 11, s: `<g data-cat="body">${cached('base' + av.base, () => toCanon(base(av)))}</g>` });
       if (!photoHair) layers.push({ z: 80, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hf' + hk, () => mapSVG(hair.front(hc), HAIR_STRETCH))}</g>` });
