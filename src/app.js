@@ -407,7 +407,7 @@
     h += iconTile(`data-add="${cat}"`, ICON.plus, 'Add photos');
     h += iconTile(`data-none="${cat}"`, ICON.none, 'None', !worn.size, 'none');
     h += mine.map(i => photoTile(i, worn.has(i.id))).join('');
-    if (starter.length) h += groupLabel('STARTER') + starter.map(i => svgTile(`data-wear="${i.id}"`, vbFor(i), i.svg.replace(/ clip-path="url\(#noarms\)"/g, ''), i.name, worn.has(i.id))).join('');
+    if (starter.length) h += groupLabel('STARTER') + starter.map(i => svgTile(`data-wear="${i.id}"`, vbFor(i), (cat === 'shoes' || cat === 'socks' ? ART.feet(S.avatar, makeupObj()) : '') + i.svg.replace(/ clip-path="url\(#noarms\)"/g, ''), i.name, worn.has(i.id))).join('');
     drawerIn.innerHTML = h + '</div>';
   }
   // a fingertip (or big toe) pointing down, as on the doll, with its nail growing toward the tip
