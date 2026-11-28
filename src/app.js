@@ -280,7 +280,7 @@
     const mi = modelItem();
     if (zoomed && ui.cat === 'makeup' && mi && (ui.mk === 'nails' || ui.mk === 'toes') && (mi.nailPts || []).length) return nailBox(mi, ui.mk === 'toes' ? 'toes' : 'hands');
     if (zoomed && ui.cat === 'makeup' && !mi) {
-      if (ui.mk === 'nails') return [14, 470, 130, 130];
+      if (ui.mk === 'nails') return [12, 482, 130, 130];
       if (ui.mk === 'toes') return [120, 840, 160, 130];
     }
     return zoomed ? faceBox() : FULL;
