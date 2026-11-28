@@ -703,8 +703,7 @@ const ART = (() => {
   const LEG_PREV_O = [155.1, 870], LEG_PREV_I = [187, 870];   // the legs' lines just above the ankle
   const FOOT_EDGE = M(FOOT_SIDE_O[0]) + cr(FOOT_SIDE_O, LEG_PREV_O) + toesD() + cr(FOOT_SIDE_I, null, LEG_PREV_I);
   const FOOT_D = M([157.6, 878.3]) + L(FOOT_SIDE_O[0]) + cr(FOOT_SIDE_O, LEG_PREV_O) + toesD() + cr(FOOT_SIDE_I, null, LEG_PREV_I) + L([186.4, 878.3]) + ' Z';
-  const FOOT_DETAIL = TOES.slice(0, 4).map(([, b], i) => `M${f1(b)} ${f1(TOE_NOTCH[i + 1])} L${f1(b - .3)} ${f1(TOE_NOTCH[i + 1] - 3.2)}`).join(' ') +
-    ' M185.6 887 C186.8 890 186.8 893 185.4 895.5 M158.2 892 C157.4 894 157.6 896.5 158.6 898';   // ankle bones
+  const FOOT_DETAIL = TOES.slice(0, 4).map(([, b], i) => `M${f1(b)} ${f1(TOE_NOTCH[i + 1])} L${f1(b - .3)} ${f1(TOE_NOTCH[i + 1] - 3.2)}`).join(' ');
 
   // garments are clipped around the arms down from the bust; the hand part follows the drawn hand
   const ARM_EX_PC = (() => {
@@ -1331,8 +1330,6 @@ const ART = (() => {
       `<clipPath id="bodyRimClip"><path d="${BODY_C}"/><path d="${FOOT_D}"/><path d="${FOOT_D}" transform="${MIRROR}"/></clipPath>` +
       `<g clip-path="url(#bodyRimClip)" mask="url(#volfade)"><g filter="url(#rim)" opacity=".34">${lw(BODY_EDGE_C, rimC, 13, 1)}${both(lw(FOOT_EDGE, rimC, 11, 1))}</g></g>` +
       both(lw(FOOT_EDGE, ol, 2, 1) + lw(FOOT_DETAIL, ol, 1.1, .35)) +
-      lw(mapPathD('M170 700 C174 706 180 707 184 704 M230 700 C226 706 220 707 216 704', toC), sh, 1.6, .7) +
-      lw(mapPathD('M170 282 Q182 288 193 285 M230 282 Q218 288 207 285', toC), sh, 1.6, .6) +
       `<path d="${mapPathD('M186 224 L214 224 L214 248 C206 251 194 251 186 248 Z', toC)}" fill="url(#neckSh)"/>` +   // soft shadow under the jaw
       lw(mapPathD('M198 448 Q200 452 202 448', toC), sh, 1.6, .8);
     // arms over the body, hands over the arms, then one shading pass over arm and hand together
