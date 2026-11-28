@@ -146,6 +146,58 @@
     return { cx: f1(r.cx), cy: f1(r.cy), w: f1(r.w), h: f1(r.h), r: 0, z: 0 };
   }
 
+  // Size and place a cut-out on the doll from its shape: a top by the body of the garment (not its
+  // sleeves), bottoms by the waistband, dresses by the bust, shoes and socks by the pair. A single shoe
+  // or sock goes on the left foot and is mirrored onto the right one.
+  function smartFit(cat, sub, out) {
+    const base = defaultFit(cat, sub, out.width, out.height);
+    let f = null;
+    try {
+      const d = Cutout.getData(out).data, N = out.width * out.height, m = new Uint8ClampedArray(N);
+      for (let p = 0; p < N; p++) m[p] = d[p * 4 + 3];
+      f = Cutout.analyze(m, out.width, out.height);
+    } catch (e) { }
+    if (!f) return base;
+    const W = out.width, H = out.height;
+    const lim = (s, a, b) => Math.max(a / W, Math.min(b / W, s));
+    const rel = (px, units) => px > W * .12 ? units / px : 0;   // doll units per photo pixel
+    const put = (s, cx, top) => ({ cx: f1(cx), cy: f1(top + H * s / 2), w: f1(W * s), h: f1(H * s), r: 0, z: 0 });
+    let s;
+    switch (cat) {
+      case 'tops': s = rel(f.centralRun(.62), 150); return s ? put(lim(s, 150, 330), 200, 198) : base;
+      case 'jackets': s = rel(f.centralRun(.5), 168); return s ? put(lim(s, 205, 360), 200, 194) : base;
+      case 'dresses': {
+        // the doll is a long-legged fashion figure, so real dresses are drawn a little longer
+        s = rel(Math.max(...[.06, .1, .14, .18, .22, .26].map(y => f.centralRun(y))), 142); if (!s) return base;   // bust: widest point near the top
+        const r = put(Math.min(lim(s, 150, 340), 640 / H), 200, 200), h = Math.min(760, r.h * 1.25);
+        return { ...r, h: f1(h), cy: f1(200 + h / 2) };
+      }
+      case 'bottoms': {
+        // width from the waistband; length from how long the piece is for its waist, measured on the
+        // doll's long legs (full length reaches the ankle, shorts stop on the thigh)
+        // wide enough for the waist and for the doll's hips (jeans are cut much straighter than she is)
+        const waist = f.widthAt(.03), hip = Math.max(...[.08, .14, .2, .26, .32].map(y => f.widthAt(y)));
+        s = Math.max(rel(waist, 114), rel(hip, 178)); if (!s) return base;
+        s = lim(s, 120, 330);
+        const h = Math.max(H * s, Math.min(1.05, (H / waist) / 2.7) * 535);
+        return { cx: 200, cy: f1(350 + h / 2), w: f1(W * s), h: f1(h), r: 0, z: 0 };
+      }
+      case 'shoes': case 'socks': {
+        const shoe = cat === 'shoes', bottom = shoe ? 962 : 952;
+        const single = !f.pair && f.parts === 1 && f.runsAt(.3).length < 2 && f.runsAt(.7).length < 2;
+        if (single) { s = (shoe ? 46 : 40) / W; return { ...put(s, 172, bottom - H * s), pair: true }; }
+        s = (shoe ? 106 : 92) / W; return put(s, 200, bottom - H * s);
+      }
+      default: return base;
+    }
+  }
+  async function imageCanvas(it) {
+    const img = await loadImg(Store.imageURL(it.id));
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c;
+  }
+
   /* ---------- status + toast ---------- */
   function setStatus(kind) {
     const labels = { loading: 'LOADING CLOSET…', saving: 'SAVING…', saved: Store.mode === 'cloud' ? 'SAVED TO ACCOUNT' : 'SAVED ON DEVICE', error: 'NOT SAVED', memory: 'NOT SAVING' };
@@ -233,7 +285,7 @@
     stageEl.innerHTML = ART.doll(S.avatar, makeupObj(), wornList(), {
       fitId: ui.fitting && ui.fitting.id, withRoom: true,
       model: m ? { item: m, url: Store.imageURL(m.id) } : null,
-      guide: !!(fi && fi.cat === 'model'),
+      guide: fi ? (fi.cat === 'model' ? true : 'faint') : false,
       layers: { tuck: !!S.outfit.tuck, shoesOver: !!S.outfit.shoesOver },
     }) + (fi && fi.cat === 'model' && ui.fitting.mode === 'points' ? handlesSVG(fi) : '');
     updateLabel();
@@ -612,7 +664,7 @@
     const zl = it.cat === 'tops' ? ['Tucked in', 'Normal', 'Over all'] : it.cat === 'hair' ? ['Behind', 'Wrap head', 'Over face'] : ['Behind', 'Normal', 'In front'];
     drawerIn.innerHTML = `<div class="fit">
       <div class="fit-title"><span class="px">FIT</span><b>${esc(it.name)}</b></div>
-      <p class="fit-hint">Drag to move, pinch to resize and turn, or use the sliders.</p>
+      <p class="fit-hint">Drag to move, pinch to resize and turn. The dashed outline shows the doll's body; pieces snap to its centre.</p>
       <label class="slider"><span>Size</span><input type="range" id="fSize" min="12" max="480" value="${Math.round(it.fit.w)}"></label>
       <label class="slider"><span>Stretch</span><input type="range" id="fStretch" min="40" max="260" value="${Math.max(40, Math.min(260, stretch))}"></label>
       <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-90" max="90" value="${Math.round(it.fit.r || 0)}"></label>
@@ -620,7 +672,7 @@
       <div class="seg sm" id="fLayer">${[-15, 0, 15].map((z, i) => `<button type="button" data-z="${z}" class="${(it.fit.z || 0) === z ? 'on' : ''}">${zl[i]}</button>`).join('')}</div>
       ${['tops', 'jackets', 'dresses', 'bottoms'].includes(it.cat) ? `<div class="field-label">DOLL'S ARMS</div>
       <div class="seg sm" id="fArms"><button type="button" data-arms="1" class="${ART.armsFront(it) ? 'on' : ''}">In front of it</button><button type="button" data-arms="0" class="${ART.armsFront(it) ? '' : 'on'}">Behind it</button></div>` : ''}
-      <div class="fit-row"><button type="button" class="chip" data-flip="1">Flip sideways</button></div>
+      <div class="fit-row"><button type="button" class="chip" data-autofit="1">Auto-fit to body</button><button type="button" class="chip" data-flip="1">Flip sideways</button>${it.cat === 'shoes' || it.cat === 'socks' ? `<button type="button" class="chip${it.fit.pair ? ' on' : ''}" data-pair="1" aria-pressed="${!!it.fit.pair}">One ${it.cat === 'shoes' ? 'shoe' : 'sock'} on both feet</button>` : ''}</div>
     </div>`;
     $('#fSize').addEventListener('input', e => { const ratio = it.fit.h / it.fit.w; it.fit.w = +e.target.value; it.fit.h = it.fit.w * ratio; redraw(); });
     $('#fStretch').addEventListener('input', e => { it.fit.h = it.fit.w * asp0 * (+e.target.value) / 100; redraw(); });
@@ -646,6 +698,8 @@
     if (p.length === 1 && fbase.p.length === 1) {
       it.fit.cx = fbase.fit.cx + (p[0].x - fbase.p[0].x) / kx;
       it.fit.cy = fbase.fit.cy + (p[0].y - fbase.p[0].y) / ky;
+      const centred = it.cat !== 'model' && !it.fit.pair && !(it.cat === 'jewelry' && (it.sub === 'ears' || it.sub === 'wrist'));
+      if (centred && Math.abs(it.fit.cx - 200) < 4) it.fit.cx = 200;
     } else if (p.length >= 2 && fbase.p.length >= 2) {
       const [a0, b0] = fbase.p, [a, b] = p;
       const d0 = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1, d = Math.hypot(b.x - a.x, b.y - a.y);
@@ -748,163 +802,274 @@
     const sh = $('#sheet');
     if (sh.hidden) return;
     sh.hidden = true; sh.innerHTML = '';
-    imp.queue = []; imp.body = null;
+    imp.entries = []; imp.body = null; imp.run++;
   }
 
-  /* ---------- adding photos ---------- */
-  const imp = { queue: [], i: 0, cur: null, cat: 'tops', sub: 'neck', mkType: 'lips', added: [], shades: 0, body: null, nameDraft: '' };
+  /* ---------- adding photos ----------
+     Every picked photo becomes an entry that is cut out, typed and sized automatically in the
+     background. One photo opens straight into its review; several show a grid to check at a glance. */
+  const imp = { entries: [], view: 'start', i: 0, type: 'auto', added: [], shades: 0, body: null, run: 0 };
+  const TYPE_CHOICES = [...PHOTO_TYPES, 'makeup'];
+  const BIG_BATCH = 6;   // past this many photos, full-size images are re-read from the file when needed
+  const isPhotoFile = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || '');
+  const typeName = c => c === 'auto' ? 'Auto-detect' : catInfo(c).one;
+  const live = () => imp.entries.filter(e => !e.removed);
   function openAdd(cat) {
     if (!ui.ready) { toast('Your closet is still loading. Try again in a moment.'); return; }
-    imp.cat = cat && (PHOTO_TYPES.includes(cat) || cat === 'makeup') ? cat : 'tops';
-    if (cat === 'makeup') imp.mkType = ui.mk;
-    imp.queue = []; imp.added = []; imp.shades = 0; imp.nameDraft = '';
-    openSheet('Add to your closet', renderAddStart);
+    imp.type = cat && TYPE_CHOICES.includes(cat) ? cat : 'auto';
+    imp.entries = []; imp.added = []; imp.shades = 0; imp.view = 'start'; imp.i = 0; imp.run++;
+    openSheet('Add to your closet', body => { imp.body = body; renderImp(); });
+  }
+  function renderImp() {
+    const body = imp.body; if (!body || $('#sheet').hidden) return;
+    body.onclick = null;
+    if (imp.view === 'grid') renderBatch(body);
+    else if (imp.view === 'detail') renderDetail(body);
+    else if (imp.view === 'done') renderAddDone(body);
+    else renderAddStart(body);
   }
   function renderAddStart(body) {
-    imp.body = body;
     body.innerHTML = `
-      <p class="lede">Pick photos of your clothes from your photo library, as many as you like, then sort them one at a time. Each piece is cut out from its background and hung in your closet.</p>
+      <p class="lede">Pick as many photos as you like. Each one is cut out from its background, sorted by type and sized to the doll for you, and you can check them all before they go in your closet.</p>
+      <div class="field-label">WHAT ARE YOU ADDING?</div>
+      <div class="chips" id="impType">${['auto', ...TYPE_CHOICES].map(c => `<button type="button" class="chip${c === imp.type ? ' on' : ''}" data-type="${c}">${typeName(c)}</button>`).join('')}</div>
       <div class="pick-row">
         <label class="bigbtn pink"><span class="ic">${ICON.photos}</span><span>Choose photos</span><input type="file" id="pickLib" accept="image/*" multiple class="vh"></label>
         <label class="bigbtn"><span class="ic">${ICON.camera}</span><span>Take a photo</span><input type="file" id="pickCam" accept="image/*" capture="environment" class="vh"></label>
       </div>
       <div class="tips"><div class="px">TIPS FOR CLEAN CUTOUTS</div><ul>
-        <li>Lay clothes flat on the floor or bed, or hang them on a plain wall. A background that contrasts with the piece cuts out best.</li>
-        <li>One piece per photo. You can touch up any cutout with your finger.</li>
-        <li>Choose <b>Model</b> for a full-length photo of yourself to dress up instead of the drawn doll, or <b>Hair</b> for hairstyles to try on.</li>
-        <li>Snap a lipstick or eyeshadow and choose <b>Makeup</b> to add its color to your makeup bag.</li>
+        <li>One piece per photo, laid flat or hung on a plain background that contrasts with it. Shoes can be a pair or a single shoe.</li>
+        <li><b>Auto-detect</b> guesses each photo's type from its shape and file name. Pick a type first if they're all the same.</li>
+        <li><b>Model</b> is a full-length photo of you to dress up instead of the drawn doll. <b>Makeup</b> takes the colour of a lipstick or eyeshadow.</li>
       </ul></div>`;
     const onPick = e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) startQueue(files); };
     $('#pickLib', body).addEventListener('change', onPick);
     $('#pickCam', body).addEventListener('change', onPick);
+    body.onclick = e => { const b = e.target.closest('[data-type]'); if (b) { imp.type = b.dataset.type; renderImp(); } };
   }
   async function startQueue(files) {
-    imp.queue = files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || ''));
-    if (!imp.queue.length) { toast('Those files are not photos. Pick JPG, PNG or HEIC images.'); return; }
-    imp.i = 0;
-    await loadCurrent();
+    files = files.filter(isPhotoFile);
+    if (!files.length) { toast('Those files are not photos. Pick JPG, PNG or HEIC images.'); return; }
+    const fixed = imp.type !== 'auto' ? imp.type : null;
+    for (const file of files) imp.entries.push({ file, status: 'wait', cat: fixed, auto: !fixed, sub: null, mkType: fixed === 'makeup' ? ui.mk : 'lips', name: '', cut: true, tol: 30 });
+    const n = live().length;
+    if (n === 1) { imp.view = 'detail'; imp.i = imp.entries.indexOf(live()[0]); } else imp.view = 'grid';
+    renderImp();
+    processQueue();
   }
-  async function loadCurrent() {
-    const body = imp.body;
-    imp.cur = null; renderTriage();
-    await nextFrame();
-    const file = imp.queue[imp.i];
-    let cur;
+  let processing = false;
+  async function processQueue() {
+    if (processing) return;
+    processing = true;
+    const run = imp.run;
     try {
-      const canvas = await Cutout.loadFile(file, 1000);
-      await nextFrame();
-      const { mask, ok } = Cutout.autoMask(Cutout.getData(canvas), 30);
-      cur = { canvas, mask, ok, cut: ok, tol: 30, color: null, preview: null };
-    } catch (e) { cur = { error: errMsg(e) }; }
-    if (imp.body !== body || $('#sheet').hidden) return;
-    imp.cur = cur;
-    renderTriage();
+      for (;;) {
+        const e = imp.entries.find(x => x.status === 'wait' && !x.removed);
+        if (!e || run !== imp.run) break;
+        e.status = 'busy'; updateEntry(e);
+        await nextFrame();
+        try { await prepEntry(e); e.status = 'ok'; } catch (err) { e.status = 'err'; e.err = errMsg(err); }
+        if (run !== imp.run) break;
+        updateEntry(e);
+      }
+    } finally { processing = false; }
   }
-  function renderTriage() {
-    const body = imp.body; if (!body) return;
-    const cur = imp.cur, n = imp.queue.length, cat = imp.cat, isMk = cat === 'makeup';
-    const done = imp.added.length + imp.shades;
-    const head = `<div class="tri-head"><span class="px">PHOTO ${imp.i + 1} OF ${n}</span>${done ? `<span class="px dim">${done} ADDED</span>` : ''}</div>`;
-    if (!cur) { body.innerHTML = head + `<div class="tri-preview loading"><div class="spinner" aria-hidden="true"></div><span class="px">CUTTING OUT…</span></div>`; return; }
-    if (cur.error) {
-      body.innerHTML = head + `<p class="note">${esc(cur.error)}</p><div class="sheet-actions"><button type="button" class="btn pink" data-a="skip">Next photo</button></div>`;
-      $('[data-a="skip"]', body).onclick = nextInQueue;
-      return;
-    }
-    body.innerHTML = head + `
-      <div class="tri-preview${isMk ? ' pickable' : ' checker'}"><canvas id="triCanvas"></canvas>${isMk ? '<div class="tri-tap px">TAP THE COLOR YOU WANT</div>' : ''}</div>
-      ${isMk ? `<div class="tri-row"><span class="pick-sw" style="--c:${cur.color || 'transparent'}"></span><span>${cur.color ? 'Picked ' + cur.color.toUpperCase() : 'No color picked yet'}</span></div>`
-        : `<div class="tri-row"><div class="seg" id="triCut"><button type="button" data-cut="1" class="${cur.cut ? 'on' : ''}">Cut out</button><button type="button" data-cut="0" class="${cur.cut ? '' : 'on'}">Whole photo</button></div><button type="button" class="btn" data-a="touch">Touch up</button></div>
-           ${!cur.ok && cur.cut ? '<p class="note">The background wasn’t plain enough to cut out automatically. Tap <b>Touch up</b> and use Magic erase on the background.</p>' : ''}`}
-      <div class="field-label">WHAT IS IT?</div>
-      <div class="chips" id="triCat">${[...PHOTO_TYPES, 'makeup'].map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-c="${c}">${catInfo(c).one}</button>`).join('')}</div>
-      ${cat === 'jewelry' ? `<div class="field-label">WEAR IT ON</div><div class="chips">${SUBS.map(([k, l]) => `<button type="button" class="chip${k === imp.sub ? ' on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>` : ''}
-      ${cat === 'hair' ? '<p class="note">Tap <b>Touch up</b> and erase the face so only the hair is left. It wraps around the doll\'s head.</p>' : ''}
-      ${cat === 'model' ? '<p class="note">A full-length photo against a plain wall works best. After adding it you\'ll line it up with the doll outline so clothes land in the right places.</p>' : ''}
-      ${isMk ? `<div class="field-label">MAKEUP TYPE</div><div class="chips">${MK.map(([k, l]) => `<button type="button" class="chip${k === imp.mkType ? ' on' : ''}" data-mk="${k}">${l}</button>`).join('')}</div>` : ''}
-      <label class="field"><span>NAME (OPTIONAL)</span><input id="triName" maxlength="60" autocomplete="off" placeholder="${isMk ? 'e.g. Cherry lip gloss' : 'e.g. Black cardigan'}" value="${esc(imp.nameDraft)}"></label>
-      <div class="sheet-actions"><button type="button" class="btn" data-a="skip">Skip</button><button type="button" class="btn pink" data-a="add"${isMk && !cur.color ? ' disabled' : ''}>${isMk ? 'Add color' : 'Add to closet'}</button></div>`;
-    drawTri();
-    const keepName = () => { const i = $('#triName', body); if (i) imp.nameDraft = i.value; };
+  const jewelSub = name => /earring|stud|hoop/i.test(name) ? 'ears' : /bracelet|bangle|watch|cuff/i.test(name) ? 'wrist' : /clip|scrunchie|barrette|bow/i.test(name) ? 'hair' : 'neck';
+  // cut out, guess the type, pick a makeup colour and make a thumbnail
+  async function prepEntry(e) {
+    const canvas = await Cutout.loadFile(e.file, 1000);
+    const data = Cutout.getData(canvas);
+    const { mask, ok, tol } = Cutout.autoMask(data);
+    e.w = canvas.width; e.h = canvas.height; e.ok = ok; e.cut = ok; e.tol = tol;
+    // drop stray bits around the piece; anything at least a quarter its size stays (the other shoe of a pair)
+    e.mask = ok ? Cutout.keepMain(mask, e.w, e.h, .25) : mask;
+    const f = ok ? Cutout.analyze(e.mask, e.w, e.h, data) : null;
+    e.guess = Cutout.guess(f, e.file.name);
+    e.pairCut = f && f.pair ? f.pairCut : 0;
+    if (!e.cat) e.cat = e.guess;
+    if (!e.sub) e.sub = jewelSub(e.file.name || '');
+    e.color = Cutout.dominant(data, ok ? e.mask : new Uint8ClampedArray(e.w * e.h).fill(255));
+    e.canvas = canvas;
+    e.thumb = thumbFor(e);
+    if (imp.entries.length > BIG_BATCH && imp.entries[imp.i] !== e && !e.pinned) e.canvas = null;
+  }
+  const fullMask = e => new Uint8ClampedArray(e.w * e.h).fill(255);
+  function thumbFor(e) {
+    const c = e.cat === 'makeup' || !e.cut ? Cutout.render(e.canvas, fullMask(e), 240) : Cutout.render(e.canvas, e.mask, 240);
+    return c ? c.toDataURL('image/png') : '';
+  }
+  async function canvasFor(e) { if (!e.canvas) e.canvas = await Cutout.loadFile(e.file, 1000); return e.canvas; }
+  // refresh just what an entry shows, without redrawing the whole sheet
+  function updateEntry(e) {
+    if (!imp.body || $('#sheet').hidden) return;
+    if (imp.view === 'detail' && imp.entries[imp.i] === e) return renderImp();
+    if (imp.view !== 'grid') return;
+    const cell = $(`.bcell[data-i="${imp.entries.indexOf(e)}"]`, imp.body);
+    if (cell) cell.outerHTML = cardHTML(e, imp.entries.indexOf(e));
+    batchStatus();
+  }
+  const subLabel = s => (SUBS.find(x => x[0] === s) || SUBS[0])[1];
+  function cardHTML(e, i) {
+    const st = e.status, ready = st === 'ok';
+    const pic = e.thumb ? `<img src="${e.thumb}" alt="">` : st === 'err' ? '<span class="bmsg">Can’t open</span>' : '<div class="spinner sm" aria-hidden="true"></div>';
+    const warn = st === 'err' || (ready && !e.ok && e.cat !== 'makeup') ? `<span class="bbad" title="${st === 'err' ? esc(e.err || '') : 'Background not removed: tap to touch up'}">!</span>` : '';
+    const opts = TYPE_CHOICES.map(c => `<option value="${c}"${c === e.cat ? ' selected' : ''}>${typeName(c)}${c === e.cat && e.auto ? ' (auto)' : ''}</option>`).join('');
+    return `<div class="bcell" data-i="${i}">
+      <button type="button" class="bcard${ready ? '' : ' busy'}" data-open="${i}" aria-label="Review photo ${i + 1}"${ready ? '' : ' disabled'}><span class="bthumb checker">${pic}${warn}</span></button>
+      ${ready ? `<select class="btype${e.auto ? ' auto' : ''}" data-type="${i}" aria-label="Type of photo ${i + 1}">${opts}</select>${e.cat === 'jewelry' ? `<span class="bsub">${subLabel(e.sub)}</span>` : ''}` : `<span class="btype wait">${st === 'err' ? 'Skipped' : 'Cutting out…'}</span>`}
+      <button type="button" class="bx" data-rm="${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`;
+  }
+  function batchStatus() {
+    const es = live(), ready = es.filter(e => e.status === 'ok').length, left = es.filter(e => e.status === 'wait' || e.status === 'busy').length;
+    const c = $('#bCount', imp.body); if (c) c.textContent = left ? `CUTTING OUT ${es.length - left + 1} OF ${es.length}` : `${ready} READY`;
+    const b = $('[data-a="addall"]', imp.body);
+    if (b && !b.dataset.busy) { b.disabled = !ready; b.textContent = ready ? `Add ${ready} to closet` : 'Add to closet'; }
+  }
+  function renderBatch(body) {
+    const es = imp.entries;
+    body.innerHTML = `
+      <div class="tri-head"><span class="px">${live().length} PHOTOS</span><span class="px dim" id="bCount"></span></div>
+      <p class="hint-line">Check each type, then add them all. Tap a photo to fix its cutout, colour or name.</p>
+      <div class="bgrid">${es.map((e, i) => e.removed ? '' : cardHTML(e, i)).join('')}
+        <label class="bmore"><input type="file" accept="image/*" multiple class="vh" id="bMore"><span class="ic">${ICON.plus}</span><span>More photos</span></label></div>
+      <div class="sheet-actions sticky-actions"><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pink" data-a="addall" disabled>Add to closet</button></div>`;
+    batchStatus();
+    $('#bMore', body).addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) startQueue(files); });
+    body.onchange = e => {
+      const s = e.target.closest('select[data-type]'); if (!s) return;
+      const en = imp.entries[+s.dataset.type]; en.cat = s.value; en.auto = false; if (en.canvas) en.thumb = thumbFor(en);
+      updateEntry(en);
+    };
     body.onclick = async e => {
       const b = e.target.closest('button'); if (!b || !body.contains(b)) return;
-      if (b.dataset.c) { keepName(); imp.cat = b.dataset.c; return renderTriage(); }
-      if (b.dataset.sub) { keepName(); imp.sub = b.dataset.sub; return renderTriage(); }
-      if (b.dataset.mk) { keepName(); imp.mkType = b.dataset.mk; return renderTriage(); }
-      if (b.dataset.cut) { keepName(); cur.cut = b.dataset.cut === '1'; return renderTriage(); }
-      if (b.dataset.a === 'touch') {
-        keepName();
-        const res = await Cutout.openEditor(cur.canvas, cur.cut ? cur.mask : new Uint8ClampedArray(cur.canvas.width * cur.canvas.height).fill(255), { tol: cur.tol });
-        if (res) { cur.mask = res.mask; cur.tol = res.tol; cur.cut = true; cur.ok = true; cur.preview = null; }
-        return renderTriage();
-      }
-      if (b.dataset.a === 'skip') { imp.nameDraft = ''; return nextInQueue(); }
-      if (b.dataset.a === 'add') return commitTriage(b);
+      if (b.dataset.open) { imp.i = +b.dataset.open; imp.view = 'detail'; return renderImp(); }
+      if (b.dataset.rm) { imp.entries[+b.dataset.rm].removed = true; if (!live().length) { imp.view = 'start'; } return renderImp(); }
+      if (b.dataset.a === 'cancel') return closeSheet();
+      if (b.dataset.a === 'addall') return addAll(b);
     };
-    if (isMk) {
-      const cv = $('#triCanvas', body);
-      cv.addEventListener('click', e => {
-        // the canvas is letterboxed with object-fit: contain
-        const r = cv.getBoundingClientRect(), cw = cur.canvas.width, ch = cur.canvas.height;
-        const k = Math.min(r.width / cw, r.height / ch), ox = (r.width - cw * k) / 2, oy = (r.height - ch * k) / 2;
-        const x = (e.clientX - r.left - ox) / k, y = (e.clientY - r.top - oy) / k;
-        if (x < 0 || y < 0 || x >= cw || y >= ch) return;
-        const c = Cutout.sample(cur.canvas, x, y, 3);
-        if (c) { keepName(); cur.color = c; renderTriage(); }
-      });
-    }
   }
-  function drawTri() {
-    const cur = imp.cur, cv = $('#triCanvas');
-    if (!cv || !cur || !cur.canvas) return;
-    let src = cur.canvas;
-    if (imp.cat !== 'makeup' && cur.cut) { if (!cur.preview) cur.preview = Cutout.render(cur.canvas, cur.mask, 640); src = cur.preview || cur.canvas; }
-    cv.width = src.width; cv.height = src.height;
-    cv.getContext('2d').drawImage(src, 0, 0);
+  async function addAll(btn) {
+    btn.dataset.busy = '1'; btn.disabled = true;
+    while (processing) { btn.textContent = 'Finishing cutouts…'; await new Promise(r => setTimeout(r, 120)); }
+    const list = live().filter(e => e.status === 'ok' && !e.saved);
+    let n = 0, fails = 0;
+    for (const e of list) {
+      btn.textContent = `Saving ${++n} of ${list.length}…`;
+      try { await saveEntry(e); } catch (err) { fails++; }
+      await nextFrame();
+    }
+    if (fails) toast(`${fails} photo${fails > 1 ? 's' : ''} couldn't be saved. Try touching ${fails > 1 ? 'them' : 'it'} up and adding again.`, { ms: 6000 });
+    imp.view = 'done'; renderImp();
+  }
+  async function saveEntry(e) {
+    if (e.cat === 'makeup') {
+      if (!e.color) throw new Error('Pick a colour first.');
+      const t = e.mkType || 'lips';
+      const sh = { id: rid('s'), type: t, name: e.name.trim() || `${MK.find(m => m[0] === t)[1]} ${e.color.toUpperCase()}`, color: e.color, gloss: t === 'lips', shimmer: false };
+      S.shades.push(sh); S.makeup[t] = sh.id; imp.shades++; e.saved = true;
+      changed();
+      return;
+    }
+    const canvas = await canvasFor(e);
+    let mask = e.cut ? e.mask : fullMask(e);
+    // earrings are drawn on both ears from one earring: from a photo of a pair, keep the left one
+    if (e.cat === 'jewelry' && (e.sub || 'neck') === 'ears' && e.pairCut && e.cut) { mask = mask.slice(); for (let y = 0; y < e.h; y++) mask.fill(0, y * e.w + e.pairCut, (y + 1) * e.w); }
+    const out = Cutout.render(canvas, mask, e.cat === 'model' ? 1000 : 820);
+    if (!out) throw new Error('Nothing is left after the cutout. Tap Touch up and restore the piece.');
+    const blob = await Cutout.toBlob(out);
+    const sub = e.cat === 'jewelry' ? e.sub || 'neck' : null;
+    const item = await Store.addItem({ cat: e.cat, sub, name: e.name.trim() || defaultName(e.cat), iw: out.width, ih: out.height, fit: smartFit(e.cat, sub, out), fitV: 2 }, blob);
+    ITEMS.unshift(item); imp.added.push(item); e.saved = true;
+    if (imp.entries.length > BIG_BATCH && !e.pinned) e.canvas = null;
+  }
+  // One photo, up close: cutout, type, name.
+  async function renderDetail(body) {
+    const e = imp.entries[imp.i]; if (!e) { imp.view = 'grid'; return renderImp(); }
+    const batch = live().length > 1, pos = live().indexOf(e) + 1;
+    const head = `<div class="tri-head">${batch ? `<button type="button" class="linkbtn" data-a="back">‹ All photos</button>` : ''}<span class="px">PHOTO ${pos} OF ${live().length}</span>${imp.added.length + imp.shades ? `<span class="px dim">${imp.added.length + imp.shades} ADDED</span>` : ''}</div>`;
+    if (e.status === 'wait' || e.status === 'busy') { body.innerHTML = head + `<div class="tri-preview loading"><div class="spinner" aria-hidden="true"></div><span class="px">CUTTING OUT…</span></div>`; bindDetail(body, e); return; }
+    if (e.status === 'err') {
+      body.innerHTML = head + `<p class="note">${esc(e.err)}</p><div class="sheet-actions"><button type="button" class="btn pink" data-a="${batch ? 'remove' : 'skip'}">${batch ? 'Remove photo' : 'Next photo'}</button></div>`;
+      bindDetail(body, e); return;
+    }
+    await canvasFor(e);
+    if (imp.entries[imp.i] !== e || imp.view !== 'detail') return;
+    const cat = e.cat, isMk = cat === 'makeup';
+    body.innerHTML = head + `
+      <div class="tri-preview${isMk ? ' pickable' : ' checker'}"><canvas id="triCanvas"></canvas>${isMk ? '<div class="tri-tap px">TAP THE COLOR YOU WANT</div>' : ''}</div>
+      ${isMk ? `<div class="tri-row"><span class="pick-sw" style="--c:${e.color || 'transparent'}"></span><span>${e.color ? 'Colour ' + e.color.toUpperCase() + ' (tap the photo to change it)' : 'No color picked yet'}</span></div>`
+        : `<div class="tri-row"><div class="seg" id="triCut"><button type="button" data-cut="1" class="${e.cut ? 'on' : ''}">Cut out</button><button type="button" data-cut="0" class="${e.cut ? '' : 'on'}">Whole photo</button></div><button type="button" class="btn" data-a="touch">Touch up</button></div>
+           ${!e.ok && e.cut ? '<p class="note">The background wasn’t plain enough to cut out automatically. Tap <b>Touch up</b> and draw a <b>Lasso</b> around the piece, or tap the background with <b>Erase area</b>.</p>' : ''}`}
+      <div class="field-label">WHAT IS IT?${e.auto && e.guess === cat ? ' <span class="autotag">AUTO</span>' : ''}</div>
+      <div class="chips" id="triCat">${TYPE_CHOICES.map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-c="${c}">${catInfo(c).one}</button>`).join('')}</div>
+      ${cat === 'jewelry' ? `<div class="field-label">WEAR IT ON</div><div class="chips">${SUBS.map(([k, l]) => `<button type="button" class="chip${k === e.sub ? ' on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>` : ''}
+      ${cat === 'hair' ? '<p class="note">Tap <b>Touch up</b> and erase the face so only the hair is left. It wraps around the doll\'s head.</p>' : ''}
+      ${cat === 'model' ? '<p class="note">A full-length photo against a plain wall works best. After adding it you\'ll line up its body points so clothes land in the right places.</p>' : ''}
+      ${isMk ? `<div class="field-label">MAKEUP TYPE</div><div class="chips">${MK.map(([k, l]) => `<button type="button" class="chip${k === e.mkType ? ' on' : ''}" data-mk="${k}">${l}</button>`).join('')}</div>` : ''}
+      <label class="field"><span>NAME (OPTIONAL)</span><input id="triName" maxlength="60" autocomplete="off" placeholder="${isMk ? 'e.g. Cherry lip gloss' : 'e.g. Black cardigan'}" value="${esc(e.name)}"></label>
+      <div class="sheet-actions">${batch ? `<button type="button" class="btn" data-a="remove">Remove</button><button type="button" class="btn pink" data-a="back">Done</button>`
+        : `<button type="button" class="btn" data-a="skip">Cancel</button><button type="button" class="btn pink" data-a="add"${isMk && !e.color ? ' disabled' : ''}>${isMk ? 'Add color' : 'Add to closet'}</button>`}</div>`;
+    const cv = $('#triCanvas', body), src = isMk || !e.cut ? e.canvas : (e.preview || (e.preview = Cutout.render(e.canvas, e.mask, 640)));
+    if (src) { cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); }
+    if (isMk) cv.addEventListener('click', ev => {
+      // the canvas is letterboxed with object-fit: contain
+      const r = cv.getBoundingClientRect(), cw = e.canvas.width, ch = e.canvas.height;
+      const k = Math.min(r.width / cw, r.height / ch), ox = (r.width - cw * k) / 2, oy = (r.height - ch * k) / 2;
+      const x = (ev.clientX - r.left - ox) / k, y = (ev.clientY - r.top - oy) / k;
+      if (x < 0 || y < 0 || x >= cw || y >= ch) return;
+      const c = Cutout.sample(e.canvas, x, y, 3);
+      if (c) { keepName(); e.color = c; renderImp(); }
+    });
+    const keepName = () => { const i = $('#triName', body); if (i) e.name = i.value; };
+    $('#triName', body).addEventListener('input', ev => { e.name = ev.target.value; });
+    bindDetail(body, e, keepName);
+  }
+  function bindDetail(body, e, keepName = () => { }) {
+    body.onclick = async ev => {
+      const b = ev.target.closest('button'); if (!b || !body.contains(b)) return;
+      if (b.dataset.c) { keepName(); e.cat = b.dataset.c; e.auto = false; e.thumb = e.canvas ? thumbFor(e) : e.thumb; return renderImp(); }
+      if (b.dataset.sub) { keepName(); e.sub = b.dataset.sub; return renderImp(); }
+      if (b.dataset.mk) { keepName(); e.mkType = b.dataset.mk; return renderImp(); }
+      if (b.dataset.cut) { keepName(); e.cut = b.dataset.cut === '1'; e.thumb = thumbFor(e); return renderImp(); }
+      const a = b.dataset.a;
+      if (a === 'touch') {
+        keepName();
+        const res = await Cutout.openEditor(await canvasFor(e), e.cut ? e.mask : fullMask(e), { tol: e.tol });
+        if (res) {
+          if (res.canvas) { e.canvas = res.canvas; e.w = res.canvas.width; e.h = res.canvas.height; e.pinned = true; }
+          e.mask = res.mask; e.tol = res.tol; e.cut = true; e.ok = true; e.preview = null;
+          const f = Cutout.analyze(e.mask, e.w, e.h, Cutout.getData(e.canvas));
+          e.pairCut = f && f.pair ? f.pairCut : 0;
+          if (e.auto) { const g = Cutout.guess(f, e.file.name); e.guess = g; e.cat = g; }
+          e.thumb = thumbFor(e);
+        }
+        return renderImp();
+      }
+      if (a === 'back') { keepName(); imp.view = 'grid'; return renderImp(); }
+      if (a === 'remove') { e.removed = true; imp.view = live().length ? 'grid' : 'start'; return renderImp(); }
+      if (a === 'skip') { closeSheet(); return; }
+      if (a === 'add') {
+        keepName();
+        const label = b.textContent; b.disabled = true; b.textContent = 'Saving…';
+        try { await saveEntry(e); imp.view = 'done'; renderImp(); }
+        catch (err) { b.disabled = false; b.textContent = label; toast(errMsg(err)); }
+      }
+    };
   }
   const defaultName = cat => `${catInfo(cat).one} ${ITEMS.filter(i => i.cat === cat).length + 1}`;
-  async function commitTriage(btn) {
-    const cur = imp.cur, cat = imp.cat;
-    const name = (($('#triName') || {}).value || '').trim();
-    const label = btn.textContent;
-    btn.disabled = true; btn.textContent = 'Saving…';
-    try {
-      if (cat === 'makeup') {
-        const sh = { id: rid('s'), type: imp.mkType, name: name || `${MK.find(m => m[0] === imp.mkType)[1]} ${cur.color.toUpperCase()}`, color: cur.color, gloss: imp.mkType === 'lips', shimmer: false };
-        S.shades.push(sh); S.makeup[sh.type] = sh.id; imp.shades++;
-        changed();
-      } else {
-        const mask = cur.cut ? cur.mask : new Uint8ClampedArray(cur.canvas.width * cur.canvas.height).fill(255);
-        const out = Cutout.render(cur.canvas, mask, cat === 'model' ? 1000 : 820);
-        if (!out) throw new Error('Nothing is left after the cutout. Tap Touch up and restore the piece.');
-        const blob = await Cutout.toBlob(out);
-        const sub = cat === 'jewelry' ? imp.sub : null;
-        const item = await Store.addItem({ cat, sub, name: name || defaultName(cat), iw: out.width, ih: out.height, fit: defaultFit(cat, sub, out.width, out.height), fitV: 2 }, blob);
-        ITEMS.unshift(item); imp.added.push(item);
-      }
-      imp.nameDraft = '';
-      nextInQueue();
-    } catch (e) {
-      btn.disabled = false; btn.textContent = label;
-      toast(errMsg(e));
-    }
-  }
-  function nextInQueue() {
-    imp.i++;
-    if (imp.i < imp.queue.length) loadCurrent(); else renderAddDone();
-  }
-  function renderAddDone() {
-    const body = imp.body; if (!body) return;
+  function renderAddDone(body) {
     const n = imp.added.length, m = imp.shades;
     const parts = [];
     if (n) parts.push(`${n} piece${n > 1 ? 's' : ''}`);
     if (m) parts.push(`${m} makeup color${m > 1 ? 's' : ''}`);
+    const one = n === 1 && imp.added[0].cat !== 'model' ? imp.added[0] : null;
     body.innerHTML = `<div class="done"><div class="done-star">${ICON.star}</div><h3>${parts.length ? 'Added ' + parts.join(' and ') : 'Nothing added this time'}</h3>
       ${n ? `<div class="done-strip checker">${imp.added.slice(-12).map(i => `<img src="${esc(Store.imageURL(i.id))}" alt="">`).join('')}</div>` : ''}
-      <div class="sheet-actions"><button type="button" class="btn" data-a="more">Add more</button><button type="button" class="btn pink" data-a="see">${n ? 'Try them on' : 'Close'}</button></div></div>`;
+      ${n ? '<p class="hint-line">Each piece was sized to the doll from its shape. You can fine-tune any of them with its pencil.</p>' : ''}
+      <div class="sheet-actions"><button type="button" class="btn" data-a="more">Add more</button>${one ? '<button type="button" class="btn" data-a="fit">Fine-tune fit</button>' : ''}<button type="button" class="btn pink" data-a="see">${n ? (n > 1 ? 'Try them on' : 'Try it on') : 'Close'}</button></div></div>`;
     body.onclick = e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
-      if (b.dataset.a === 'more') { imp.added = []; imp.shades = 0; return renderAddStart(body); }
+      if (b.dataset.a === 'more') { imp.added = []; imp.shades = 0; imp.entries = []; imp.view = 'start'; imp.run++; return renderImp(); }
       const added = imp.added.slice(), shades = imp.shades;
       closeSheet();
       if (added.length) { for (const it of added) wearDirect(it); const last = added[added.length - 1]; ui.cat = last.cat === 'model' ? 'body' : last.cat; ui.zoom = null; }
@@ -912,6 +1077,7 @@
       renderCats(); renderDrawer(); renderStage(); applyVB(true); scheduleSave();
       const newModel = added.filter(i => i.cat === 'model').pop();
       if (newModel) startFit(newModel);
+      else if (b.dataset.a === 'fit' && one) startFit(one);
     };
   }
 
@@ -1234,6 +1400,23 @@
     if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; return changed(true); }
     if (b.dataset.arms !== undefined) { const it = fitItem(); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
     if (b.dataset.flip) { const it = fitItem(); if (it) { it.fit.flip = !it.fit.flip; renderStage(); } return; }
+    if (b.dataset.autofit) {
+      const it = fitItem(); if (!it) return;
+      b.disabled = true;
+      imageCanvas(it).then(c => {
+        if (fitItem() !== it) return;
+        const nf = smartFit(it.cat, it.sub, c);
+        it.fit = { ...nf, z: it.fit.z || 0, flip: it.fit.flip, arms: it.fit.arms };
+        renderStage(); renderFitPanel(); applyVB(true); toast('Sized to the doll from its shape.');
+      }).catch(() => { b.disabled = false; toast('Couldn\'t read this photo.'); });
+      return;
+    }
+    if (b.dataset.pair) {
+      const it = fitItem(); if (!it) return;
+      const f = it.fit, k = f.pair ? 1 / .45 : .45, bottom = f.cy + f.h / 2;
+      f.pair = !f.pair; f.w *= k; f.h *= k; f.cx = f.pair ? 172 : 200; f.cy = bottom - f.h / 2;
+      renderStage(); renderFitPanel(); return;
+    }
     if (b.dataset.z !== undefined) { const it = fitItem(); if (it) { it.fit.z = +b.dataset.z; $$('#fLayer button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
   });
   $('#fitBar').addEventListener('click', e => {
@@ -1257,7 +1440,7 @@
   $('#clearBtn').addEventListener('click', undress);
   $('#saveLookBtn').addEventListener('click', saveLook);
   $('#btnLooks').addEventListener('click', openLooks);
-  $('#btnAdd').addEventListener('click', () => openAdd(ui.cat === 'body' ? 'model' : PHOTO_TYPES.includes(ui.cat) || ui.cat === 'makeup' ? ui.cat : 'tops'));
+  $('#btnAdd').addEventListener('click', () => openAdd(ui.cat === 'body' ? 'model' : 'auto'));
   $('#btnMenu').addEventListener('click', openMenu);
   document.addEventListener('keydown', e => {
     if (tourI >= 0) {
@@ -1369,6 +1552,6 @@
     if (ui.ready && !S.settings.tour) setTimeout(startTour, 350);
   }
 
-  window.__dressup = { get state() { return S; }, get items() { return ITEMS; }, startQueue: files => { openAdd(ui.cat); return startQueue(files); }, openItem, startFit, defaultFit };
+  window.__dressup = { get state() { return S; }, get items() { return ITEMS; }, startQueue: (files, type = 'auto') => { openAdd(type); return startQueue(files); }, smartFit, openItem, startFit, defaultFit };
   boot();
 })();

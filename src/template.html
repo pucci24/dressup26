@@ -253,6 +253,31 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .done-strip{display:flex;gap:6px;overflow-x:auto;width:100%;padding:8px;border:2px solid var(--ink);border-radius:14px}
 .done-strip img{height:84px;width:auto;flex:0 0 auto}
 .done .sheet-actions{align-self:stretch}
+/* batch review grid */
+.hint-line{margin:0;font-size:14px;color:#5b4a6b}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 10px;padding-top:6px}
+.bcell{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0}
+.bcard{display:block;border:0;padding:0;background:none;width:100%;cursor:pointer}
+.bcard:disabled{cursor:default}
+.bthumb{position:relative;display:grid;place-items:center;aspect-ratio:3/4;border:2px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:0 3px 0 var(--ink)}
+.bthumb img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}
+.bcard.busy .bthumb{background:var(--paper-2)}
+.bcard:not(:disabled):active .bthumb{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.bmsg{font-size:12px;color:var(--violet);padding:6px;text-align:center}
+.bbad{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--butter);border:2px solid var(--ink);font:700 13px/18px var(--f-body);color:var(--ink);text-align:center}
+.bx{position:absolute;top:-7px;right:-7px;z-index:2;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-size:11px;line-height:1;padding:0;box-shadow:0 2px 0 var(--ink)}
+.btype{width:100%;min-width:0;font:500 13px/1.2 var(--f-body);border:2px solid var(--ink);border-radius:999px;padding:5px 8px;background:#fff;color:var(--ink);text-align:center;text-align-last:center}
+.btype.auto{background:#fff3c4}
+.btype.wait{display:block;border-style:dashed;color:var(--violet);background:var(--paper-2)}
+.bsub{font-size:11px;text-align:center;color:var(--violet);margin-top:-2px}
+.bmore{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:3/4;border:2px dashed var(--violet);border-radius:12px;color:var(--violet);font-size:13px;cursor:pointer;align-self:start}
+.bmore .ic{width:28px;height:28px}
+.bmore .ic svg{width:100%;height:100%}
+.bmore:focus-within{outline:3px solid var(--violet);outline-offset:2px}
+.spinner.sm{width:26px;height:26px}
+.sticky-actions{position:sticky;bottom:-18px;margin:0 -16px -18px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:2px solid rgba(43,14,71,.12);z-index:3}
+.linkbtn{border:0;background:none;padding:0;font:500 15px var(--f-body);color:var(--pink);text-decoration:underline;cursor:pointer}
+.autotag{display:inline-block;font-size:13px;background:var(--butter);color:var(--ink);border:1.5px solid var(--ink);border-radius:5px;padding:2px 5px 1px;vertical-align:2px;margin-left:4px}
 .empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:10px 0}
 .empty p{max-width:44ch}
 .kbd{font-family:var(--f-pixel);font-size:18px;border:2px solid var(--ink);border-radius:6px;padding:0 6px;background:#fff;white-space:nowrap}
@@ -288,6 +313,15 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .ed-sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ed-row{display:flex;gap:8px}
 .ed-row .btn{flex:1;padding:10px 8px}
+.ed-seg{overflow-x:auto;scrollbar-width:none}
+.ed-seg::-webkit-scrollbar{display:none}
+.ed-seg button{flex:1 0 auto;white-space:nowrap;padding-left:11px;padding-right:11px}
+.ed-fixes{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px}
+.ed-fixes::-webkit-scrollbar{display:none}
+.ed-fixes .btn{flex:0 0 auto;padding:8px 14px}
+.ed-fixes .chip{flex:0 0 auto;white-space:nowrap;padding:8px 12px 7px}
+.ed-fixes .chip:active{background:var(--butter)}
+#edLasso{position:absolute;left:0;top:0;pointer-events:none}
 
 /* ---------- first-time tour ---------- */
 .tour{position:fixed;inset:0;z-index:80}

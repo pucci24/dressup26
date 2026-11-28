@@ -6,11 +6,18 @@ shoes, hats, glasses, jewelry, hair and makeup. You can also use a full-length p
 model instead of the drawn doll (BODY → MODEL), and hair photos as hairstyles (HAIR tab).
 Saved looks, auto-dress, backups.
 
+Adding photos: pick any number at once. Each is cut out, its type guessed (shape and file
+name), stray bits dropped and sized to the doll from its shape (a top by its body, bottoms by
+waist and hips, shoes by the pair; one shoe is mirrored onto both feet). A review grid lets you
+fix types before adding them all; the touch-up editor has Erase/Keep area, a Lasso that re-cuts
+inside the loop, brushes and quick fixes (main piece, fill holes, smooth, grow/shrink, rotate).
+
 ## Files
 - `index.html` — the whole app (built file; open or host this)
 - `manifest.webmanifest`, `sw.js`, `icon*.png`, `icon.svg` — home-screen install + offline
 - `src/` — source: `art.js` (doll + starter wardrobe), `store.js` (saving), `cutout.js`
-  (background removal + touch-up editor), `app.js` (UI), `template.html` (markup + CSS)
+  (background removal, shape reading/type guess, touch-up editor), `app.js` (UI, batch import,
+  shape-based fit), `template.html` (markup + CSS)
 - `build.js` — run `node build.js` after editing `src/` to rebuild `index.html` and
   `dist/artifact.html` (the claude.ai page version)
 

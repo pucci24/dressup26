@@ -237,6 +237,31 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .done-strip{display:flex;gap:6px;overflow-x:auto;width:100%;padding:8px;border:2px solid var(--ink);border-radius:14px}
 .done-strip img{height:84px;width:auto;flex:0 0 auto}
 .done .sheet-actions{align-self:stretch}
+/* batch review grid */
+.hint-line{margin:0;font-size:14px;color:#5b4a6b}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 10px;padding-top:6px}
+.bcell{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0}
+.bcard{display:block;border:0;padding:0;background:none;width:100%;cursor:pointer}
+.bcard:disabled{cursor:default}
+.bthumb{position:relative;display:grid;place-items:center;aspect-ratio:3/4;border:2px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:0 3px 0 var(--ink)}
+.bthumb img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}
+.bcard.busy .bthumb{background:var(--paper-2)}
+.bcard:not(:disabled):active .bthumb{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.bmsg{font-size:12px;color:var(--violet);padding:6px;text-align:center}
+.bbad{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--butter);border:2px solid var(--ink);font:700 13px/18px var(--f-body);color:var(--ink);text-align:center}
+.bx{position:absolute;top:-7px;right:-7px;z-index:2;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-size:11px;line-height:1;padding:0;box-shadow:0 2px 0 var(--ink)}
+.btype{width:100%;min-width:0;font:500 13px/1.2 var(--f-body);border:2px solid var(--ink);border-radius:999px;padding:5px 8px;background:#fff;color:var(--ink);text-align:center;text-align-last:center}
+.btype.auto{background:#fff3c4}
+.btype.wait{display:block;border-style:dashed;color:var(--violet);background:var(--paper-2)}
+.bsub{font-size:11px;text-align:center;color:var(--violet);margin-top:-2px}
+.bmore{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:3/4;border:2px dashed var(--violet);border-radius:12px;color:var(--violet);font-size:13px;cursor:pointer;align-self:start}
+.bmore .ic{width:28px;height:28px}
+.bmore .ic svg{width:100%;height:100%}
+.bmore:focus-within{outline:3px solid var(--violet);outline-offset:2px}
+.spinner.sm{width:26px;height:26px}
+.sticky-actions{position:sticky;bottom:-18px;margin:0 -16px -18px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:2px solid rgba(43,14,71,.12);z-index:3}
+.linkbtn{border:0;background:none;padding:0;font:500 15px var(--f-body);color:var(--pink);text-decoration:underline;cursor:pointer}
+.autotag{display:inline-block;font-size:13px;background:var(--butter);color:var(--ink);border:1.5px solid var(--ink);border-radius:5px;padding:2px 5px 1px;vertical-align:2px;margin-left:4px}
 .empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:10px 0}
 .empty p{max-width:44ch}
 .kbd{font-family:var(--f-pixel);font-size:18px;border:2px solid var(--ink);border-radius:6px;padding:0 6px;background:#fff;white-space:nowrap}
@@ -272,6 +297,15 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .ed-sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ed-row{display:flex;gap:8px}
 .ed-row .btn{flex:1;padding:10px 8px}
+.ed-seg{overflow-x:auto;scrollbar-width:none}
+.ed-seg::-webkit-scrollbar{display:none}
+.ed-seg button{flex:1 0 auto;white-space:nowrap;padding-left:11px;padding-right:11px}
+.ed-fixes{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px}
+.ed-fixes::-webkit-scrollbar{display:none}
+.ed-fixes .btn{flex:0 0 auto;padding:8px 14px}
+.ed-fixes .chip{flex:0 0 auto;white-space:nowrap;padding:8px 12px 7px}
+.ed-fixes .chip:active{background:var(--butter)}
+#edLasso{position:absolute;left:0;top:0;pointer-events:none}
 
 /* ---------- first-time tour ---------- */
 .tour{position:fixed;inset:0;z-index:80}
@@ -1340,9 +1374,14 @@ const ART = (() => {
         continue;
       }
       layers.push({ z: zOf(it) + z, s: ph() });
+      // one shoe or sock photo worn on both feet: draw a mirrored copy on the right
+      if (it.fit && it.fit.pair && !hd) {
+        const f = it.fit, mf = { ...f, cx: W - f.cx, r: -(f.r || 0), flip: !f.flip };
+        layers.push({ z: zOf(it) + z, s: reArm(photo(it, w.url, it.cat, true, displayFit({ ...it, fit: mf }, warp))) });
+      }
     }
     if (sel && sel.fit && sel.cat !== 'model') layers.push({ z: 998, s: isHeadItem(sel) ? inHead(selBox(sel.fit)) : selBox(displayFit(sel, warp)) });
-    if (opts.guide) layers.push({ z: 999, s: guide(warp) });
+    if (opts.guide) layers.push({ z: 999, s: opts.guide === 'faint' ? `<g opacity=".45">${guide(warp)}</g>` : guide(warp) });
     layers.sort((a, b) => a.z - b.z);
     return (opts.withRoom ? room(av) : '') + layers.map(l => l.s).join('');
   }
@@ -1561,8 +1600,9 @@ const Store = (() => {
 })();
 
 /* ==========================================================================
-   cutout.js — photo loading, automatic background removal and the
-   touch-up editor (magic erase, erase/restore brush, pinch zoom, undo).
+   cutout.js — photo loading, automatic background removal, shape reading
+   (type guess, pairs, garment width) and the touch-up editor (magic erase/keep,
+   lasso, erase/restore brush, quick fixes, rotate, pinch zoom, undo).
    A mask is a Uint8ClampedArray of alpha values (255 keep, 0 removed).
    ========================================================================== */
 const Cutout = (() => {
@@ -1589,11 +1629,8 @@ const Cutout = (() => {
   // perceptual-ish distance², scaled so values compare to tol² on a 0..255 scale
   function d2(d, i, r, g, b) { const dr = d[i] - r, dg = d[i + 1] - g, db = d[i + 2] - b; return (2 * dr * dr + 4 * dg * dg + 3 * db * db) / 9; }
 
-  function borderCenters(img) {
-    const { width: w, height: h, data: d } = img;
-    const S = [], step = Math.max(1, Math.floor((w + h) / 500));
-    for (let x = 0; x < w; x += step) S.push(x, (h - 1) * w + x);
-    for (let y = 0; y < h; y += step) S.push(y * w, y * w + w - 1);
+  // the main background colours among some sample pixels (k-means), plus how much they vary
+  function centersOf(d, S) {
     let C = [];
     for (let k = 0; k < 4; k++) { const i = S[Math.floor((k + .5) / 4 * S.length)] * 4; C.push([d[i], d[i + 1], d[i + 2], 0]); }
     for (let it = 0; it < 8; it++) {
@@ -1605,7 +1642,18 @@ const Cutout = (() => {
       }
       C = acc.map((a, k) => a[3] ? [a[0] / a[3], a[1] / a[3], a[2] / a[3], a[3]] : [C[k][0], C[k][1], C[k][2], 0]);
     }
-    return C.filter(c => c[3] >= S.length * .1);
+    const keep = C.filter(c => c[3] >= S.length * .1);
+    // how much the background itself varies (fabric, wood, noise): sets the default tolerance
+    let dev = 0;
+    for (const p of S) { const i = p * 4; let bd = Infinity; for (const c of keep) bd = Math.min(bd, d2(d, i, c[0], c[1], c[2])); dev += Math.sqrt(bd); }
+    keep.spread = dev / S.length;
+    return keep;
+  }
+  function borderSamples(w, h) {
+    const S = [], step = Math.max(1, Math.floor((w + h) / 500));
+    for (let x = 0; x < w; x += step) S.push(x, (h - 1) * w + x);
+    for (let y = 0; y < h; y += step) S.push(y * w, y * w + w - 1);
+    return S;
   }
 
   function alphaMask(img) {
@@ -1618,21 +1666,33 @@ const Cutout = (() => {
     return m;
   }
 
-  function autoMask(img, tol = 30) {
-    const pre = alphaMask(img);
-    if (pre) return { mask: pre, ok: true };
+  /* Flood the background in from seed pixels S (the photo's border, or the line of a lasso loop).
+     A pixel joins if it is close to a background colour, or if it continues a smooth shadow or lighting
+     change; it never crosses a real edge. `allowed` (optional) keeps the flood inside a region.
+     Returns the background map and the tolerance used. */
+  function floodBackground(img, S, tol, allowed) {
     const { width: w, height: h, data: d } = img, N = w * h;
-    const C = borderCenters(img);
-    const T2 = tol * tol, Tl2 = (tol * .45) ** 2, Tw2 = (tol * 2.4) ** 2;
-    const near = p => { const i = p * 4; let bd = Infinity; for (let k = 0; k < C.length; k++) { const v = d2(d, i, C[k][0], C[k][1], C[k][2]); if (v < bd) bd = v; } return bd; };
+    const C = centersOf(d, S);
+    if (!tol) tol = Math.round(Math.max(18, Math.min(34, 14 + C.spread * 2.2)));
+    const T2 = tol * tol, Tl2 = (tol * .35) ** 2, Tw2 = (tol * 2.4) ** 2;
+    // a lightly blurred copy: steps are judged over two pixels on it, so photo noise can't sneak the
+    // background across a real edge (a white stripe on a beige sheet), while soft shadows still pass
+    const bl = new Uint8ClampedArray(d.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; const i = (yy * w + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } }
+      const o = (y * w + x) * 4; bl[o] = r / n; bl[o + 1] = g / n; bl[o + 2] = b / n;
+    }
+    // distance of every pixel to the nearest background colour, worked out once
+    const NR = new Float32Array(N);
+    for (let p = 0; p < N; p++) { const i = p * 4; let bd = Infinity; for (let k = 0; k < C.length; k++) { const v = d2(d, i, C[k][0], C[k][1], C[k][2]); if (v < bd) bd = v; } NR[p] = bd; }
+    const near = p => NR[p];
     const bg = new Uint8Array(N), q = new Int32Array(N);
+    if (allowed) for (let p = 0; p < N; p++) if (!allowed[p]) bg[p] = 2;   // outside the region: off limits
     let qh = 0, qt = 0;
-    const seed = p => { if (!bg[p] && near(p) < T2) { bg[p] = 1; q[qt++] = p; } };
-    for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
-    for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+    for (const p of S) if (!bg[p] && near(p) < T2) { bg[p] = 1; q[qt++] = p; }
     while (qh < qt) {
-      const p = q[qh++], x = p % w, pi = p * 4;
-      const r = d[pi], g = d[pi + 1], b = d[pi + 2];
+      const p = q[qh++], x = p % w;
       for (let k = 0; k < 4; k++) {
         let n;
         if (k === 0) { if (x === 0) continue; n = p - 1; }
@@ -1641,17 +1701,74 @@ const Cutout = (() => {
         else { if (p >= N - w) continue; n = p + w; }
         if (bg[n]) continue;
         const dn = near(n);
-        if (dn < T2 || (d2(d, n * 4, r, g, b) < Tl2 && dn < Tw2)) { bg[n] = 1; q[qt++] = n; }
+        if (dn < T2) { bg[n] = 1; q[qt++] = n; continue; }
+        if (dn >= Tw2) continue;
+        let back = 2 * p - n;   // the pixel behind the current one, in the direction of travel
+        if (back < 0 || back >= N || (k < 2 && (back / w | 0) !== (p / w | 0))) back = p;
+        const bi = back * 4;
+        if (d2(bl, n * 4, bl[bi], bl[bi + 1], bl[bi + 2]) >= Tl2) continue;
+        // and only through areas that are smooth in every direction (shadows, lighting), never along
+        // the soft rim of an object's edge
+        const nx = n % w, l = nx > 0 ? n - 1 : n, rr = nx < w - 1 ? n + 1 : n, u = n >= w ? n - w : n, dn2 = n < N - w ? n + w : n;
+        if (d2(bl, l * 4, bl[rr * 4], bl[rr * 4 + 1], bl[rr * 4 + 2]) >= Tl2 || d2(bl, u * 4, bl[dn2 * 4], bl[dn2 * 4 + 1], bl[dn2 * 4 + 2]) >= Tl2) continue;
+        bg[n] = 1; q[qt++] = n;
       }
     }
-    const mask = new Uint8ClampedArray(N);
+    // background showing through closed gaps (glasses lenses, hoops, straps): same colour, a sizeable patch
+    const Th2 = T2 * .5, minHole = Math.max(150, N * .002), seen = new Uint8Array(N);
+    for (let s = 0; s < N; s++) {
+      if (bg[s] || seen[s] || near(s) >= Th2) continue;
+      let qh2 = 0, qt2 = 0; q[qt2++] = s; seen[s] = 1;
+      while (qh2 < qt2) {
+        const p = q[qh2++], x = p % w;
+        const ns = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p >= w ? p - w : -1, p < N - w ? p + w : -1];
+        for (const n of ns) if (n >= 0 && !seen[n] && !bg[n] && near(n) < Th2) { seen[n] = 1; q[qt2++] = n; }
+      }
+      if (qt2 >= minHole) for (let i = 0; i < qt2; i++) bg[q[i]] = 1;
+    }
+    return { bg, tol };
+  }
+  // the piece = everything that isn't background, tidied
+  function pieceMask(bg, w, h) {
+    const N = w * h, mask = new Uint8ClampedArray(N);
     for (let p = 0; p < N; p++) mask[p] = bg[p] ? 0 : 255;
     removeIslands(mask, w, h, Math.max(40, N * .003));
+    mask.set(fillHoles(mask, w, h, Math.max(30, N * .0015)));
+    return mask;
+  }
+
+  // tol: how far a colour may be from the background and still count as background.
+  // Left out, it is chosen from how plain the background is (tight for a clean sheet, looser for texture).
+  function autoMask(img, tol) {
+    const pre = alphaMask(img);
+    if (pre) return { mask: pre, ok: true, tol: tol || 20 };
+    const { width: w, height: h } = img, N = w * h;
+    const r = floodBackground(img, borderSamples(w, h), tol);
+    const mask = pieceMask(r.bg, w, h);
     let fg = 0;
     for (let p = 0; p < N; p++) if (mask[p]) fg++;
     const ratio = fg / N;
-    if (ratio < .02 || ratio > .985) return { mask: new Uint8ClampedArray(N).fill(255), ok: false };
-    return { mask, ok: true };
+    if (ratio < .02 || ratio > .985) return { mask: new Uint8ClampedArray(N).fill(255), ok: false, tol: r.tol };
+    return { mask, ok: true, tol: r.tol };
+  }
+  // Cut out again inside a loop someone drew around the piece: whatever lies along the loop is background.
+  // Returns null when that would leave almost nothing (the loop cut through the piece).
+  function recutInside(img, inside) {
+    const { width: w, height: h } = img, N = w * h, S = [];
+    let area = 0;
+    for (let p = 0; p < N; p++) {
+      if (!inside[p]) continue;
+      area++;
+      const x = p % w;
+      if ((x > 0 && !inside[p - 1]) || (x < w - 1 && !inside[p + 1]) || (p >= w && !inside[p - w]) || (p < N - w && !inside[p + w])) S.push(p);
+    }
+    if (S.length < 8) return null;
+    const step = Math.max(1, Math.floor(S.length / 1500)), Ss = step > 1 ? S.filter((_, i) => i % step === 0) : S;
+    const { bg } = floodBackground(img, Ss, 0, inside);
+    const mask = pieceMask(bg, w, h);
+    let fg = 0;
+    for (let p = 0; p < N; p++) if (mask[p]) fg++;
+    return fg >= area * .08 ? mask : null;
   }
 
   function removeIslands(mask, w, h, min) {
@@ -1732,48 +1849,218 @@ const Cutout = (() => {
     });
   }
 
+  /* ---------- mask clean-up (each returns a new mask) ---------- */
+  function components(mask, w, h) {
+    const N = w * h, lab = new Int32Array(N).fill(-1), q = new Int32Array(N), comps = [];
+    for (let s = 0; s < N; s++) {
+      if (mask[s] < 128 || lab[s] !== -1) continue;
+      const id = comps.length;
+      let qh = 0, qt = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+      q[qt++] = s; lab[s] = id;
+      while (qh < qt) {
+        const p = q[qh++], x = p % w, y = (p - x) / w;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && mask[p - 1] >= 128 && lab[p - 1] === -1) { lab[p - 1] = id; q[qt++] = p - 1; }
+        if (x < w - 1 && mask[p + 1] >= 128 && lab[p + 1] === -1) { lab[p + 1] = id; q[qt++] = p + 1; }
+        if (y > 0 && mask[p - w] >= 128 && lab[p - w] === -1) { lab[p - w] = id; q[qt++] = p - w; }
+        if (y < h - 1 && mask[p + w] >= 128 && lab[p + w] === -1) { lab[p + w] = id; q[qt++] = p + w; }
+      }
+      comps.push({ id, area: qt, x0, y0, x1, y1 });
+    }
+    return { lab, comps };
+  }
+  // keep the biggest piece, plus any piece at least `frac` of its size (the other shoe of a pair)
+  function keepMain(mask, w, h, frac = .3) {
+    const { lab, comps } = components(mask, w, h), out = new Uint8ClampedArray(mask);
+    if (comps.length < 2) return out;
+    const big = Math.max(...comps.map(c => c.area)), keep = comps.map(c => c.area >= big * frac);
+    for (let p = 0; p < out.length; p++) if (out[p] && (lab[p] < 0 || !keep[lab[p]])) out[p] = 0;
+    return out;
+  }
+  // fill see-through gaps the piece fully surrounds (up to maxArea pixels each)
+  function fillHoles(mask, w, h, maxArea = Infinity) {
+    const inv = new Uint8ClampedArray(mask.length);
+    for (let p = 0; p < inv.length; p++) inv[p] = mask[p] < 128 ? 255 : 0;
+    const { lab, comps } = components(inv, w, h), out = new Uint8ClampedArray(mask);
+    const fill = comps.map(c => c.x0 > 0 && c.y0 > 0 && c.x1 < w - 1 && c.y1 < h - 1 && c.area <= maxArea);
+    for (let p = 0; p < out.length; p++) if (lab[p] >= 0 && fill[lab[p]]) out[p] = 255;
+    return out;
+  }
+  // 3×3 majority vote: rounds off jagged edges and drops stray pixels
+  function smooth(mask, w, h) {
+    const out = new Uint8ClampedArray(mask.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let s = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy; if (yy < 0 || yy >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; n++; if (mask[yy * w + xx] >= 128) s++; }
+      }
+      out[y * w + x] = s * 2 > n ? 255 : 0;
+    }
+    return out;
+  }
+  // grow (dir 1) or shrink (dir -1) the kept area by a pixel
+  function grow(mask, w, h, dir = 1) {
+    const out = new Uint8ClampedArray(mask);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = y * w + x, on = mask[p] >= 128;
+      if (dir > 0 ? on : !on) continue;
+      const nb = (x > 0 && mask[p - 1] >= 128) + (x < w - 1 && mask[p + 1] >= 128) + (y > 0 && mask[p - w] >= 128) + (y < h - 1 && mask[p + w] >= 128);
+      if (dir > 0 ? nb > 0 : nb < 4) out[p] = dir > 0 ? 255 : 0;
+    }
+    return out;
+  }
+  // a quarter turn clockwise, photo and mask together
+  function rotate(src, mask) {
+    const w = src.width, h = src.height, c = document.createElement('canvas');
+    c.width = h; c.height = w;
+    const ctx = c.getContext('2d');
+    ctx.translate(h, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(src, 0, 0);
+    const m = new Uint8ClampedArray(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m[x * h + (h - 1 - y)] = mask[y * w + x];
+    return { canvas: c, mask: m };
+  }
+
+  /* ---------- reading a cut-out's shape: what is it, and how big is its body ---------- */
+  function analyze(mask, w, h, img) {
+    const { comps } = components(mask, w, h);
+    const total = comps.reduce((a, c) => a + c.area, 0);
+    if (!total) return null;
+    const big = comps.filter(c => c.area >= total * .06).sort((a, b) => b.area - a.area);
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (const c of big) { x0 = Math.min(x0, c.x0); y0 = Math.min(y0, c.y0); x1 = Math.max(x1, c.x1); y1 = Math.max(y1, c.y1); }
+    const W = x1 - x0 + 1, H = y1 - y0 + 1, cx = x0 + W / 2, minRun = Math.max(2, W * .025);
+    // solid stretches of the piece along one row (fy: 0 top … 1 bottom)
+    const runsAt = fy => {
+      const y = Math.round(y0 + Math.max(0, Math.min(1, fy)) * (H - 1)), runs = [];
+      let s = -1;
+      for (let x = x0; x <= x1 + 1; x++) {
+        const on = x <= x1 && mask[y * w + x] >= 128;
+        if (on && s < 0) s = x;
+        if (!on && s >= 0) { if (x - s >= minRun) runs.push([s, x - 1]); s = -1; }
+      }
+      return runs;
+    };
+    const widthAt = fy => { const r = runsAt(fy); return r.length ? r[r.length - 1][1] - r[0][0] + 1 : 0; };
+    // width of the stretch through the middle (a top's body without its sleeves)
+    const centralRun = fy => {
+      let best = 0, bd = Infinity;
+      for (const q of runsAt(fy)) { const d = q[0] <= cx && q[1] >= cx ? 0 : Math.min(Math.abs(q[0] - cx), Math.abs(q[1] - cx)); if (d < bd) { bd = d; best = q[1] - q[0] + 1; } }
+      return best;
+    };
+    let split = 0;   // rows in the lower half with a gap down the middle (trouser legs)
+    for (let k = 0; k < 10; k++) {
+      const r = runsAt(.55 + k * .045);
+      if (!r.some(q => q[0] <= cx && q[1] >= cx) && r.some(q => q[1] < cx) && r.some(q => q[0] > cx)) split++;
+    }
+    // how far the top part leans to one side (a shoe from the side) versus sitting centred (a hat)
+    let sx = 0, sn = 0;
+    for (let y = y0; y <= y0 + H * .4; y += Math.max(1, Math.round(H / 60))) for (let x = x0; x <= x1; x += Math.max(1, Math.round(W / 80))) if (mask[y * w + x] >= 128) { sx += x; sn++; }
+    const lean = sn ? Math.abs(sx / sn - cx) / W : 0;
+    let pair = false, pairCut = 0;
+    if (big.length >= 2) {
+      const [a, b] = big, ov = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), vov = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      pair = b.area >= a.area * .45 && ov < Math.min(a.x1 - a.x0, b.x1 - b.x0) * .25 && vov > Math.min(a.y1 - a.y0, b.y1 - b.y0) * .4;
+      if (pair) { const [l, r] = a.x0 < b.x0 ? [a, b] : [b, a]; pairCut = Math.round((l.x1 + r.x0) / 2); }   // a line between the two
+    }
+    let skin = 0, n = 0;
+    if (img) {
+      const d = img.data, st = Math.max(1, Math.round(Math.sqrt(W * H / 20000)));
+      for (let y = y0; y <= y1; y += st) for (let x = x0; x <= x1; x += st) {
+        const p = y * w + x; if (mask[p] < 128) continue;
+        n++; const i = p * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+        if (r > 95 && g > 40 && b > 20 && r > g && r > b && r - Math.min(g, b) > 15 && Math.abs(r - g) > 15) skin++;
+      }
+    }
+    const pieceA = (big[0].y1 - big[0].y0 + 1) / (big[0].x1 - big[0].x0 + 1);
+    return { x0, y0, x1, y1, W, H, a: H / W, fill: total / (W * H), parts: big.length, pair, pairCut, pieceA, split: split / 10, lean, skin: n ? skin / n : 0, runsAt, widthAt, centralRun };
+  }
+  const NAME_HINTS = [
+    [/sneaker|boot|heel|loafer|sandal|trainer|pump|shoe|mule|slipper|clog/i, 'shoes'],
+    [/sock|tights|stocking|warmer/i, 'socks'],
+    [/dress|gown|romper|jumpsuit/i, 'dresses'],
+    [/jean|pant|trouser|skirt|\bshorts\b|legging|cargo|jogger/i, 'bottoms'],
+    [/jacket|coat|blazer|cardigan|hoodie|puffer|parka|bomber/i, 'jackets'],
+    [/\bhat\b|\bcap\b|beanie|beret|bucket|headband|tiara/i, 'hats'],
+    [/glasses|shades|sunnies|sunglass/i, 'glasses'],
+    [/necklace|earring|bracelet|bangle|jewel|chain|pendant|choker|anklet|\bring\b/i, 'jewelry'],
+    [/\bwig\b|hairstyle|\bhair\b/i, 'hair'],
+    [/lipstick|lip ?gloss|eyeshadow|blush|eyeliner|makeup|palette/i, 'makeup'],
+    [/\btop\b|\btee\b|t-?shirt|shirt|blouse|cami|tank|sweater|crop|bodysuit|corset|vest|polo|jersey/i, 'tops'],
+  ];
+  // Best guess at what a cut-out is: a hint in the file name wins, otherwise its shape decides.
+  function guess(f, name = '') {
+    const nm = String(name).replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ');
+    for (const [re, c] of NAME_HINTS) if (re.test(nm)) return c;
+    if (!f) return 'tops';
+    if (f.a > 2 && f.skin > .12) return 'model';
+    if (f.pair) return f.pieceA > 2.4 ? 'socks' : 'shoes';
+    if (f.a < .6 && f.fill < .4) return 'glasses';
+    if (f.split >= .5 && f.a > .7) return 'bottoms';
+    const top = f.widthAt(.04), mid = f.widthAt(.5), bot = f.widthAt(.94);
+    const lowMax = Math.max(f.widthAt(.6), f.widthAt(.7), f.widthAt(.8), f.widthAt(.9));
+    // narrow on top, widest low down: a hat if it sits centred, a shoe seen from the side if it leans
+    if (f.a < 1.05 && f.a > .22 && top < lowMax * .45) return f.lean > .1 ? 'shoes' : 'hats';
+    if (f.a > 1.55) return 'dresses';
+    if (f.a < 1.4 && top > bot * .45 && bot > mid * 1.08 && f.runsAt(.3).length === 1) return 'bottoms';
+    if (f.a > .9 && f.runsAt(.75).length >= 3) return 'jackets';
+    return 'tops';
+  }
+  // the piece's main colour: the most saturated quarter of its pixels (for makeup photos)
+  function dominant(img, mask) {
+    const d = img.data, N = mask.length, st = Math.max(1, Math.round(N / 40000)), px = [];
+    for (let p = 0; p < N; p += st) {
+      if (mask[p] < 128) continue;
+      const i = p * 4, r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      px.push([mx ? (mx - mn) / mx : 0, r, g, b, mx]);
+    }
+    if (!px.length) return null;
+    px.sort((a, b) => b[0] - a[0]);
+    let use = px.slice(0, Math.max(1, Math.round(px.length * .25))).filter(q => q[4] > 40);
+    if (!use.length) use = px;
+    let R = 0, G = 0, B = 0;
+    for (const q of use) { R += q[1]; G += q[2]; B += q[3]; }
+    return '#' + [R, G, B].map(v => Math.round(v / use.length).toString(16).padStart(2, '0')).join('');
+  }
+
   /* ---------- the touch-up editor ---------- */
-  function openEditor(src, mask0, { tol = 30 } = {}) {
+  function openEditor(src0, mask0, { tol = 30 } = {}) {
     return new Promise(resolve => {
       const ov = document.getElementById('editor');
-      const w = src.width, h = src.height, img = getData(src);
-      let mask = new Uint8ClampedArray(mask0);
-      const undo = [];
-      let tool = 'magic', brush = 26, tolerance = tol;
+      let src = src0, w = src.width, h = src.height, img = getData(src), out = null;
+      let mask = new Uint8ClampedArray(mask0), undo = [], tool = 'magic', brush = 26, tolerance = tol;
+      const TOOLS = [['magic', 'Erase area'], ['keep', 'Keep area'], ['lasso', 'Lasso'], ['erase', 'Erase'], ['restore', 'Restore']];
+      const FIXES = [['auto', 'Auto cut'], ['main', 'Main piece'], ['holes', 'Fill holes'], ['smooth', 'Smooth edge'], ['grow', 'Grow'], ['shrink', 'Shrink'], ['rotate', 'Rotate'], ['all', 'Keep all']];
       ov.innerHTML = `
         <div class="ed-head">
           <button class="btn ghost" data-a="cancel" type="button">Cancel</button>
           <div class="ed-title">TOUCH UP</div>
           <button class="btn pink" data-a="done" type="button">Done</button>
         </div>
-        <div class="ed-stage checker" id="edStage"><div class="ed-wrap" id="edWrap"><canvas id="edCanvas"></canvas></div></div>
+        <div class="ed-stage checker" id="edStage"><div class="ed-wrap" id="edWrap"><canvas id="edCanvas"></canvas><canvas id="edLasso"></canvas></div></div>
         <div class="ed-hint" id="edHint"></div>
         <div class="ed-tools">
-          <div class="seg" role="group" aria-label="Tool">
-            <button type="button" data-t="magic" class="on">Magic erase</button>
-            <button type="button" data-t="erase">Erase</button>
-            <button type="button" data-t="restore">Restore</button>
-          </div>
+          <div class="seg ed-seg" role="group" aria-label="Tool">${TOOLS.map(([k, l]) => `<button type="button" data-t="${k}" class="${k === tool ? 'on' : ''}">${l}</button>`).join('')}</div>
           <div class="ed-sliders">
             <label class="slider"><span>Brush</span><input id="edBrush" type="range" min="6" max="90" value="${brush}"></label>
             <label class="slider"><span>Match</span><input id="edTol" type="range" min="6" max="80" value="${tolerance}"></label>
           </div>
-          <div class="ed-row">
-            <button class="btn" type="button" data-a="undo">Undo</button>
-            <button class="btn" type="button" data-a="auto">Auto cut</button>
-            <button class="btn" type="button" data-a="all">Keep all</button>
-          </div>
+          <div class="ed-fixes" role="group" aria-label="Quick fixes"><button class="btn" type="button" data-a="undo">Undo</button>${FIXES.map(([k, l]) => `<button type="button" class="chip" data-f="${k}">${l}</button>`).join('')}</div>
         </div>`;
       ov.hidden = false;
-      const cv = ov.querySelector('#edCanvas'), wrap = ov.querySelector('#edWrap'), stage = ov.querySelector('#edStage');
-      cv.width = w; cv.height = h;
-      const ctx = cv.getContext('2d');
-      const out = ctx.createImageData(w, h);
-      const hints = { magic: 'Tap a background area to erase everything that colour around it. Pinch with two fingers to zoom.', erase: 'Paint over anything that should go. Pinch with two fingers to zoom.', restore: 'Paint to bring back parts of the photo. Faded areas are what you removed.' };
+      const cv = ov.querySelector('#edCanvas'), lc = ov.querySelector('#edLasso'), wrap = ov.querySelector('#edWrap'), stage = ov.querySelector('#edStage');
+      const ctx = cv.getContext('2d'), lctx = lc.getContext('2d');
+      const hints = {
+        magic: 'Tap the background to erase everything that colour around it. Pinch with two fingers to zoom.',
+        keep: 'Tap part of the piece that went missing to bring back everything that colour around it.',
+        lasso: 'Draw a loop around the piece with your finger. Everything outside it goes, and the background inside it is cut away too.',
+        erase: 'Paint over anything that should go. Pinch with two fingers to zoom.',
+        restore: 'Paint to bring back parts of the photo. Faded areas are what you removed.',
+      };
       const hint = () => { ov.querySelector('#edHint').textContent = hints[tool]; };
       function draw(x0 = 0, y0 = 0, x1 = w, y1 = h) {
         x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(w, Math.ceil(x1)); y1 = Math.min(h, Math.ceil(y1));
-        const d = img.data, o = out.data, ghost = tool === 'restore' ? 70 : 0;
+        const d = img.data, o = out.data, ghost = tool === 'restore' || tool === 'keep' ? 70 : 0;
         for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
           const p = y * w + x, i = p * 4;
           o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2];
@@ -1781,14 +2068,19 @@ const Cutout = (() => {
         }
         ctx.putImageData(out, 0, 0, x0, y0, x1 - x0, y1 - y0);
       }
-      // fit canvas into stage
       let view = { s: 1, tx: 0, ty: 0 };
       function layout() {
         const r = stage.getBoundingClientRect();
         const sc = Math.min(r.width / w, r.height / h);
-        cv.style.width = (w * sc) + 'px'; cv.style.height = (h * sc) + 'px';
+        for (const c of [cv, lc]) { c.style.width = (w * sc) + 'px'; c.style.height = (h * sc) + 'px'; }
         wrap.style.left = ((r.width - w * sc) / 2) + 'px'; wrap.style.top = ((r.height - h * sc) / 2) + 'px';
         applyView();
+      }
+      function setup() {
+        cv.width = lc.width = w; cv.height = lc.height = h;
+        out = ctx.createImageData(w, h);
+        view = { s: 1, tx: 0, ty: 0 };
+        draw(); layout();
       }
       const applyView = () => { wrap.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`; };
       const toImg = (cx, cy) => { const r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * w, (cy - r.top) / r.height * h, w / r.width]; };
@@ -1799,19 +2091,49 @@ const Cutout = (() => {
         for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) { const dx = xx - x, dy = yy - y; if (dx * dx + dy * dy <= r2) mask[yy * w + xx] = val; }
         box[0] = Math.min(box[0], xa); box[1] = Math.min(box[1], ya); box[2] = Math.max(box[2], xb + 1); box[3] = Math.max(box[3], yb + 1);
       }
+      let lasso = null;
+      function drawLasso() {
+        lctx.clearRect(0, 0, w, h);
+        if (!lasso || lasso.length < 2) return;
+        const k = toImg(0, 0)[2] / view.s;
+        lctx.beginPath(); lasso.forEach((p, i) => i ? lctx.lineTo(p[0], p[1]) : lctx.moveTo(p[0], p[1]));
+        lctx.lineJoin = 'round'; lctx.lineCap = 'round';
+        lctx.strokeStyle = '#2b0e47'; lctx.lineWidth = 5 * k; lctx.stroke();
+        lctx.strokeStyle = '#ffe45c'; lctx.lineWidth = 2.5 * k; lctx.setLineDash([8 * k, 6 * k]); lctx.stroke(); lctx.setLineDash([]);
+      }
+      function applyLasso() {
+        if (!lasso || lasso.length < 3) return false;
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d');
+        x.beginPath(); lasso.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill();
+        const a = x.getImageData(0, 0, w, h).data, N = w * h, inside = new Uint8Array(N);
+        let area = 0, before = 0;
+        for (let p = 0; p < N; p++) if (a[p * 4 + 3] >= 128) { inside[p] = 1; area++; if (mask[p]) before++; }
+        if (area < N * .002) return false;
+        // cut out afresh inside the loop, treating what the loop runs over as background;
+        // if that leaves too little (the loop crossed the piece), just clear outside the loop
+        const re = recutInside(img, inside);
+        let after = 0;
+        if (re) for (let p = 0; p < N; p++) if (re[p]) after++;
+        if (re && after >= before * .3) mask = re;
+        else for (let p = 0; p < N; p++) if (!inside[p]) mask[p] = 0;
+        return true;
+      }
 
       const pts = new Map();
       let mode = null, last = null, gesture = null, moved = 0, downAt = null;
       stage.addEventListener('pointerdown', e => {
-        stage.setPointerCapture(e.pointerId);
+        try { stage.setPointerCapture(e.pointerId); } catch (_) { }
         pts.set(e.pointerId, [e.clientX, e.clientY]);
         if (pts.size === 1) {
           mode = 'paint'; moved = 0; downAt = [e.clientX, e.clientY];
           pushUndo();
           last = toImg(e.clientX, e.clientY);
-          if (tool !== 'magic') { const box = [w, h, 0, 0]; stamp(last[0], last[1], brush / 2 * last[2], tool === 'erase' ? 0 : 255, box); draw(...box); }
+          if (tool === 'lasso') { lasso = [last.slice(0, 2)]; drawLasso(); }
+          else if (tool === 'erase' || tool === 'restore') { const box = [w, h, 0, 0]; stamp(last[0], last[1], brush / 2 * last[2], tool === 'erase' ? 0 : 255, box); draw(...box); }
         } else if (pts.size === 2) {
           if (mode === 'paint' && undo.length) { mask = undo.pop(); draw(); }
+          lasso = null; drawLasso();
           mode = 'gesture';
           const [a, b] = [...pts.values()];
           gesture = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, s: view.s, tx: view.tx, ty: view.ty };
@@ -1822,8 +2144,10 @@ const Cutout = (() => {
         pts.set(e.pointerId, [e.clientX, e.clientY]);
         if (mode === 'paint') {
           moved = Math.max(moved, Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]));
-          if (tool === 'magic') return;
-          const cur = toImg(e.clientX, e.clientY), rad = brush / 2 * cur[2];
+          const cur = toImg(e.clientX, e.clientY);
+          if (tool === 'lasso') { const l = lasso[lasso.length - 1]; if (Math.hypot(cur[0] - l[0], cur[1] - l[1]) > 3 * cur[2]) { lasso.push(cur.slice(0, 2)); drawLasso(); } return; }
+          if (tool !== 'erase' && tool !== 'restore') return;
+          const rad = brush / 2 * cur[2];
           const box = [w, h, 0, 0], dist = Math.hypot(cur[0] - last[0], cur[1] - last[1]), steps = Math.max(1, Math.ceil(dist / Math.max(1, rad / 3)));
           for (let i = 1; i <= steps; i++) stamp(last[0] + (cur[0] - last[0]) * i / steps, last[1] + (cur[1] - last[1]) * i / steps, rad, tool === 'erase' ? 0 : 255, box);
           draw(...box); last = cur;
@@ -1842,11 +2166,15 @@ const Cutout = (() => {
       const end = e => {
         if (!pts.has(e.pointerId)) return;
         pts.delete(e.pointerId);
-        if (mode === 'paint' && tool === 'magic' && moved < 10 && e.type === 'pointerup') {
-          const p = toImg(e.clientX, e.clientY);
-          const box = magic(img, mask, p[0], p[1], tolerance, 0);
-          draw(...box);
-        } else if (mode === 'paint' && tool === 'magic' && undo.length) undo.pop();
+        if (mode === 'paint' && e.type === 'pointerup') {
+          if ((tool === 'magic' || tool === 'keep') && moved < 10) {
+            const p = toImg(e.clientX, e.clientY);
+            draw(...magic(img, mask, p[0], p[1], tolerance, tool === 'magic' ? 0 : 255));
+          } else if (tool === 'lasso') {
+            if (applyLasso()) draw(); else if (undo.length) undo.pop();
+            lasso = null; drawLasso();
+          } else if (tool === 'magic' || tool === 'keep') { if (undo.length) undo.pop(); }
+        } else if (mode === 'paint' && (tool === 'magic' || tool === 'keep' || tool === 'lasso')) { if (undo.length) undo.pop(); lasso = null; drawLasso(); }
         if (pts.size === 0) mode = null;
       };
       stage.addEventListener('pointerup', end);
@@ -1861,13 +2189,28 @@ const Cutout = (() => {
       ov.querySelector('#edTol').addEventListener('input', e => { tolerance = +e.target.value; });
       const close = val => { ov.hidden = true; ov.innerHTML = ''; window.removeEventListener('resize', layout); resolve(val); };
       ov.querySelector('[data-a="cancel"]').addEventListener('click', () => close(null));
-      ov.querySelector('[data-a="done"]').addEventListener('click', () => close({ mask, tol: tolerance }));
+      ov.querySelector('[data-a="done"]').addEventListener('click', () => close({ mask, tol: tolerance, canvas: src !== src0 ? src : null }));
       ov.querySelector('[data-a="undo"]').addEventListener('click', () => { if (undo.length) { mask = undo.pop(); draw(); } });
-      ov.querySelector('[data-a="auto"]').addEventListener('click', () => { pushUndo(); mask = autoMask(img, tolerance).mask; draw(); });
-      ov.querySelector('[data-a="all"]').addEventListener('click', () => { pushUndo(); mask = new Uint8ClampedArray(w * h).fill(255); draw(); });
+      ov.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => {
+        const f = b.dataset.f;
+        if (f === 'rotate') {
+          const r = rotate(src, mask);
+          src = r.canvas; mask = r.mask; w = src.width; h = src.height; img = getData(src); undo = [];
+          return setup();
+        }
+        pushUndo();
+        if (f === 'auto') mask = autoMask(img, tolerance).mask;
+        else if (f === 'main') mask = keepMain(mask, w, h);
+        else if (f === 'holes') mask = fillHoles(mask, w, h);
+        else if (f === 'smooth') mask = smooth(smooth(mask, w, h), w, h);
+        else if (f === 'grow') mask = grow(grow(mask, w, h, 1), w, h, 1);
+        else if (f === 'shrink') mask = grow(grow(mask, w, h, -1), w, h, -1);
+        else if (f === 'all') mask = new Uint8ClampedArray(w * h).fill(255);
+        draw();
+      }));
       window.addEventListener('resize', layout);
-      hint(); draw();
-      requestAnimationFrame(layout);
+      hint();
+      requestAnimationFrame(setup);
     });
   }
 
@@ -1883,7 +2226,7 @@ const Cutout = (() => {
     return '#' + [R / n, G / n, B / n].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
   }
 
-  return { loadFile, getData, autoMask, render, toBlob, openEditor, sample };
+  return { loadFile, getData, autoMask, render, toBlob, openEditor, sample, analyze, guess, dominant, keepMain, fillHoles, smooth, grow, rotate };
 })();
 
 /* ==========================================================================
@@ -2034,6 +2377,58 @@ const Cutout = (() => {
     return { cx: f1(r.cx), cy: f1(r.cy), w: f1(r.w), h: f1(r.h), r: 0, z: 0 };
   }
 
+  // Size and place a cut-out on the doll from its shape: a top by the body of the garment (not its
+  // sleeves), bottoms by the waistband, dresses by the bust, shoes and socks by the pair. A single shoe
+  // or sock goes on the left foot and is mirrored onto the right one.
+  function smartFit(cat, sub, out) {
+    const base = defaultFit(cat, sub, out.width, out.height);
+    let f = null;
+    try {
+      const d = Cutout.getData(out).data, N = out.width * out.height, m = new Uint8ClampedArray(N);
+      for (let p = 0; p < N; p++) m[p] = d[p * 4 + 3];
+      f = Cutout.analyze(m, out.width, out.height);
+    } catch (e) { }
+    if (!f) return base;
+    const W = out.width, H = out.height;
+    const lim = (s, a, b) => Math.max(a / W, Math.min(b / W, s));
+    const rel = (px, units) => px > W * .12 ? units / px : 0;   // doll units per photo pixel
+    const put = (s, cx, top) => ({ cx: f1(cx), cy: f1(top + H * s / 2), w: f1(W * s), h: f1(H * s), r: 0, z: 0 });
+    let s;
+    switch (cat) {
+      case 'tops': s = rel(f.centralRun(.62), 150); return s ? put(lim(s, 150, 330), 200, 198) : base;
+      case 'jackets': s = rel(f.centralRun(.5), 168); return s ? put(lim(s, 205, 360), 200, 194) : base;
+      case 'dresses': {
+        // the doll is a long-legged fashion figure, so real dresses are drawn a little longer
+        s = rel(Math.max(...[.06, .1, .14, .18, .22, .26].map(y => f.centralRun(y))), 142); if (!s) return base;   // bust: widest point near the top
+        const r = put(Math.min(lim(s, 150, 340), 640 / H), 200, 200), h = Math.min(760, r.h * 1.25);
+        return { ...r, h: f1(h), cy: f1(200 + h / 2) };
+      }
+      case 'bottoms': {
+        // width from the waistband; length from how long the piece is for its waist, measured on the
+        // doll's long legs (full length reaches the ankle, shorts stop on the thigh)
+        // wide enough for the waist and for the doll's hips (jeans are cut much straighter than she is)
+        const waist = f.widthAt(.03), hip = Math.max(...[.08, .14, .2, .26, .32].map(y => f.widthAt(y)));
+        s = Math.max(rel(waist, 114), rel(hip, 178)); if (!s) return base;
+        s = lim(s, 120, 330);
+        const h = Math.max(H * s, Math.min(1.05, (H / waist) / 2.7) * 535);
+        return { cx: 200, cy: f1(350 + h / 2), w: f1(W * s), h: f1(h), r: 0, z: 0 };
+      }
+      case 'shoes': case 'socks': {
+        const shoe = cat === 'shoes', bottom = shoe ? 962 : 952;
+        const single = !f.pair && f.parts === 1 && f.runsAt(.3).length < 2 && f.runsAt(.7).length < 2;
+        if (single) { s = (shoe ? 46 : 40) / W; return { ...put(s, 172, bottom - H * s), pair: true }; }
+        s = (shoe ? 106 : 92) / W; return put(s, 200, bottom - H * s);
+      }
+      default: return base;
+    }
+  }
+  async function imageCanvas(it) {
+    const img = await loadImg(Store.imageURL(it.id));
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c;
+  }
+
   /* ---------- status + toast ---------- */
   function setStatus(kind) {
     const labels = { loading: 'LOADING CLOSET…', saving: 'SAVING…', saved: Store.mode === 'cloud' ? 'SAVED TO ACCOUNT' : 'SAVED ON DEVICE', error: 'NOT SAVED', memory: 'NOT SAVING' };
@@ -2121,7 +2516,7 @@ const Cutout = (() => {
     stageEl.innerHTML = ART.doll(S.avatar, makeupObj(), wornList(), {
       fitId: ui.fitting && ui.fitting.id, withRoom: true,
       model: m ? { item: m, url: Store.imageURL(m.id) } : null,
-      guide: !!(fi && fi.cat === 'model'),
+      guide: fi ? (fi.cat === 'model' ? true : 'faint') : false,
       layers: { tuck: !!S.outfit.tuck, shoesOver: !!S.outfit.shoesOver },
     }) + (fi && fi.cat === 'model' && ui.fitting.mode === 'points' ? handlesSVG(fi) : '');
     updateLabel();
@@ -2500,7 +2895,7 @@ const Cutout = (() => {
     const zl = it.cat === 'tops' ? ['Tucked in', 'Normal', 'Over all'] : it.cat === 'hair' ? ['Behind', 'Wrap head', 'Over face'] : ['Behind', 'Normal', 'In front'];
     drawerIn.innerHTML = `<div class="fit">
       <div class="fit-title"><span class="px">FIT</span><b>${esc(it.name)}</b></div>
-      <p class="fit-hint">Drag to move, pinch to resize and turn, or use the sliders.</p>
+      <p class="fit-hint">Drag to move, pinch to resize and turn. The dashed outline shows the doll's body; pieces snap to its centre.</p>
       <label class="slider"><span>Size</span><input type="range" id="fSize" min="12" max="480" value="${Math.round(it.fit.w)}"></label>
       <label class="slider"><span>Stretch</span><input type="range" id="fStretch" min="40" max="260" value="${Math.max(40, Math.min(260, stretch))}"></label>
       <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-90" max="90" value="${Math.round(it.fit.r || 0)}"></label>
@@ -2508,7 +2903,7 @@ const Cutout = (() => {
       <div class="seg sm" id="fLayer">${[-15, 0, 15].map((z, i) => `<button type="button" data-z="${z}" class="${(it.fit.z || 0) === z ? 'on' : ''}">${zl[i]}</button>`).join('')}</div>
       ${['tops', 'jackets', 'dresses', 'bottoms'].includes(it.cat) ? `<div class="field-label">DOLL'S ARMS</div>
       <div class="seg sm" id="fArms"><button type="button" data-arms="1" class="${ART.armsFront(it) ? 'on' : ''}">In front of it</button><button type="button" data-arms="0" class="${ART.armsFront(it) ? '' : 'on'}">Behind it</button></div>` : ''}
-      <div class="fit-row"><button type="button" class="chip" data-flip="1">Flip sideways</button></div>
+      <div class="fit-row"><button type="button" class="chip" data-autofit="1">Auto-fit to body</button><button type="button" class="chip" data-flip="1">Flip sideways</button>${it.cat === 'shoes' || it.cat === 'socks' ? `<button type="button" class="chip${it.fit.pair ? ' on' : ''}" data-pair="1" aria-pressed="${!!it.fit.pair}">One ${it.cat === 'shoes' ? 'shoe' : 'sock'} on both feet</button>` : ''}</div>
     </div>`;
     $('#fSize').addEventListener('input', e => { const ratio = it.fit.h / it.fit.w; it.fit.w = +e.target.value; it.fit.h = it.fit.w * ratio; redraw(); });
     $('#fStretch').addEventListener('input', e => { it.fit.h = it.fit.w * asp0 * (+e.target.value) / 100; redraw(); });
@@ -2534,6 +2929,8 @@ const Cutout = (() => {
     if (p.length === 1 && fbase.p.length === 1) {
       it.fit.cx = fbase.fit.cx + (p[0].x - fbase.p[0].x) / kx;
       it.fit.cy = fbase.fit.cy + (p[0].y - fbase.p[0].y) / ky;
+      const centred = it.cat !== 'model' && !it.fit.pair && !(it.cat === 'jewelry' && (it.sub === 'ears' || it.sub === 'wrist'));
+      if (centred && Math.abs(it.fit.cx - 200) < 4) it.fit.cx = 200;
     } else if (p.length >= 2 && fbase.p.length >= 2) {
       const [a0, b0] = fbase.p, [a, b] = p;
       const d0 = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1, d = Math.hypot(b.x - a.x, b.y - a.y);
@@ -2636,163 +3033,274 @@ const Cutout = (() => {
     const sh = $('#sheet');
     if (sh.hidden) return;
     sh.hidden = true; sh.innerHTML = '';
-    imp.queue = []; imp.body = null;
+    imp.entries = []; imp.body = null; imp.run++;
   }
 
-  /* ---------- adding photos ---------- */
-  const imp = { queue: [], i: 0, cur: null, cat: 'tops', sub: 'neck', mkType: 'lips', added: [], shades: 0, body: null, nameDraft: '' };
+  /* ---------- adding photos ----------
+     Every picked photo becomes an entry that is cut out, typed and sized automatically in the
+     background. One photo opens straight into its review; several show a grid to check at a glance. */
+  const imp = { entries: [], view: 'start', i: 0, type: 'auto', added: [], shades: 0, body: null, run: 0 };
+  const TYPE_CHOICES = [...PHOTO_TYPES, 'makeup'];
+  const BIG_BATCH = 6;   // past this many photos, full-size images are re-read from the file when needed
+  const isPhotoFile = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || '');
+  const typeName = c => c === 'auto' ? 'Auto-detect' : catInfo(c).one;
+  const live = () => imp.entries.filter(e => !e.removed);
   function openAdd(cat) {
     if (!ui.ready) { toast('Your closet is still loading. Try again in a moment.'); return; }
-    imp.cat = cat && (PHOTO_TYPES.includes(cat) || cat === 'makeup') ? cat : 'tops';
-    if (cat === 'makeup') imp.mkType = ui.mk;
-    imp.queue = []; imp.added = []; imp.shades = 0; imp.nameDraft = '';
-    openSheet('Add to your closet', renderAddStart);
+    imp.type = cat && TYPE_CHOICES.includes(cat) ? cat : 'auto';
+    imp.entries = []; imp.added = []; imp.shades = 0; imp.view = 'start'; imp.i = 0; imp.run++;
+    openSheet('Add to your closet', body => { imp.body = body; renderImp(); });
+  }
+  function renderImp() {
+    const body = imp.body; if (!body || $('#sheet').hidden) return;
+    body.onclick = null;
+    if (imp.view === 'grid') renderBatch(body);
+    else if (imp.view === 'detail') renderDetail(body);
+    else if (imp.view === 'done') renderAddDone(body);
+    else renderAddStart(body);
   }
   function renderAddStart(body) {
-    imp.body = body;
     body.innerHTML = `
-      <p class="lede">Pick photos of your clothes from your photo library, as many as you like, then sort them one at a time. Each piece is cut out from its background and hung in your closet.</p>
+      <p class="lede">Pick as many photos as you like. Each one is cut out from its background, sorted by type and sized to the doll for you, and you can check them all before they go in your closet.</p>
+      <div class="field-label">WHAT ARE YOU ADDING?</div>
+      <div class="chips" id="impType">${['auto', ...TYPE_CHOICES].map(c => `<button type="button" class="chip${c === imp.type ? ' on' : ''}" data-type="${c}">${typeName(c)}</button>`).join('')}</div>
       <div class="pick-row">
         <label class="bigbtn pink"><span class="ic">${ICON.photos}</span><span>Choose photos</span><input type="file" id="pickLib" accept="image/*" multiple class="vh"></label>
         <label class="bigbtn"><span class="ic">${ICON.camera}</span><span>Take a photo</span><input type="file" id="pickCam" accept="image/*" capture="environment" class="vh"></label>
       </div>
       <div class="tips"><div class="px">TIPS FOR CLEAN CUTOUTS</div><ul>
-        <li>Lay clothes flat on the floor or bed, or hang them on a plain wall. A background that contrasts with the piece cuts out best.</li>
-        <li>One piece per photo. You can touch up any cutout with your finger.</li>
-        <li>Choose <b>Model</b> for a full-length photo of yourself to dress up instead of the drawn doll, or <b>Hair</b> for hairstyles to try on.</li>
-        <li>Snap a lipstick or eyeshadow and choose <b>Makeup</b> to add its color to your makeup bag.</li>
+        <li>One piece per photo, laid flat or hung on a plain background that contrasts with it. Shoes can be a pair or a single shoe.</li>
+        <li><b>Auto-detect</b> guesses each photo's type from its shape and file name. Pick a type first if they're all the same.</li>
+        <li><b>Model</b> is a full-length photo of you to dress up instead of the drawn doll. <b>Makeup</b> takes the colour of a lipstick or eyeshadow.</li>
       </ul></div>`;
     const onPick = e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) startQueue(files); };
     $('#pickLib', body).addEventListener('change', onPick);
     $('#pickCam', body).addEventListener('change', onPick);
+    body.onclick = e => { const b = e.target.closest('[data-type]'); if (b) { imp.type = b.dataset.type; renderImp(); } };
   }
   async function startQueue(files) {
-    imp.queue = files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || ''));
-    if (!imp.queue.length) { toast('Those files are not photos. Pick JPG, PNG or HEIC images.'); return; }
-    imp.i = 0;
-    await loadCurrent();
+    files = files.filter(isPhotoFile);
+    if (!files.length) { toast('Those files are not photos. Pick JPG, PNG or HEIC images.'); return; }
+    const fixed = imp.type !== 'auto' ? imp.type : null;
+    for (const file of files) imp.entries.push({ file, status: 'wait', cat: fixed, auto: !fixed, sub: null, mkType: fixed === 'makeup' ? ui.mk : 'lips', name: '', cut: true, tol: 30 });
+    const n = live().length;
+    if (n === 1) { imp.view = 'detail'; imp.i = imp.entries.indexOf(live()[0]); } else imp.view = 'grid';
+    renderImp();
+    processQueue();
   }
-  async function loadCurrent() {
-    const body = imp.body;
-    imp.cur = null; renderTriage();
-    await nextFrame();
-    const file = imp.queue[imp.i];
-    let cur;
+  let processing = false;
+  async function processQueue() {
+    if (processing) return;
+    processing = true;
+    const run = imp.run;
     try {
-      const canvas = await Cutout.loadFile(file, 1000);
-      await nextFrame();
-      const { mask, ok } = Cutout.autoMask(Cutout.getData(canvas), 30);
-      cur = { canvas, mask, ok, cut: ok, tol: 30, color: null, preview: null };
-    } catch (e) { cur = { error: errMsg(e) }; }
-    if (imp.body !== body || $('#sheet').hidden) return;
-    imp.cur = cur;
-    renderTriage();
+      for (;;) {
+        const e = imp.entries.find(x => x.status === 'wait' && !x.removed);
+        if (!e || run !== imp.run) break;
+        e.status = 'busy'; updateEntry(e);
+        await nextFrame();
+        try { await prepEntry(e); e.status = 'ok'; } catch (err) { e.status = 'err'; e.err = errMsg(err); }
+        if (run !== imp.run) break;
+        updateEntry(e);
+      }
+    } finally { processing = false; }
   }
-  function renderTriage() {
-    const body = imp.body; if (!body) return;
-    const cur = imp.cur, n = imp.queue.length, cat = imp.cat, isMk = cat === 'makeup';
-    const done = imp.added.length + imp.shades;
-    const head = `<div class="tri-head"><span class="px">PHOTO ${imp.i + 1} OF ${n}</span>${done ? `<span class="px dim">${done} ADDED</span>` : ''}</div>`;
-    if (!cur) { body.innerHTML = head + `<div class="tri-preview loading"><div class="spinner" aria-hidden="true"></div><span class="px">CUTTING OUT…</span></div>`; return; }
-    if (cur.error) {
-      body.innerHTML = head + `<p class="note">${esc(cur.error)}</p><div class="sheet-actions"><button type="button" class="btn pink" data-a="skip">Next photo</button></div>`;
-      $('[data-a="skip"]', body).onclick = nextInQueue;
-      return;
-    }
-    body.innerHTML = head + `
-      <div class="tri-preview${isMk ? ' pickable' : ' checker'}"><canvas id="triCanvas"></canvas>${isMk ? '<div class="tri-tap px">TAP THE COLOR YOU WANT</div>' : ''}</div>
-      ${isMk ? `<div class="tri-row"><span class="pick-sw" style="--c:${cur.color || 'transparent'}"></span><span>${cur.color ? 'Picked ' + cur.color.toUpperCase() : 'No color picked yet'}</span></div>`
-        : `<div class="tri-row"><div class="seg" id="triCut"><button type="button" data-cut="1" class="${cur.cut ? 'on' : ''}">Cut out</button><button type="button" data-cut="0" class="${cur.cut ? '' : 'on'}">Whole photo</button></div><button type="button" class="btn" data-a="touch">Touch up</button></div>
-           ${!cur.ok && cur.cut ? '<p class="note">The background wasn’t plain enough to cut out automatically. Tap <b>Touch up</b> and use Magic erase on the background.</p>' : ''}`}
-      <div class="field-label">WHAT IS IT?</div>
-      <div class="chips" id="triCat">${[...PHOTO_TYPES, 'makeup'].map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-c="${c}">${catInfo(c).one}</button>`).join('')}</div>
-      ${cat === 'jewelry' ? `<div class="field-label">WEAR IT ON</div><div class="chips">${SUBS.map(([k, l]) => `<button type="button" class="chip${k === imp.sub ? ' on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>` : ''}
-      ${cat === 'hair' ? '<p class="note">Tap <b>Touch up</b> and erase the face so only the hair is left. It wraps around the doll\'s head.</p>' : ''}
-      ${cat === 'model' ? '<p class="note">A full-length photo against a plain wall works best. After adding it you\'ll line it up with the doll outline so clothes land in the right places.</p>' : ''}
-      ${isMk ? `<div class="field-label">MAKEUP TYPE</div><div class="chips">${MK.map(([k, l]) => `<button type="button" class="chip${k === imp.mkType ? ' on' : ''}" data-mk="${k}">${l}</button>`).join('')}</div>` : ''}
-      <label class="field"><span>NAME (OPTIONAL)</span><input id="triName" maxlength="60" autocomplete="off" placeholder="${isMk ? 'e.g. Cherry lip gloss' : 'e.g. Black cardigan'}" value="${esc(imp.nameDraft)}"></label>
-      <div class="sheet-actions"><button type="button" class="btn" data-a="skip">Skip</button><button type="button" class="btn pink" data-a="add"${isMk && !cur.color ? ' disabled' : ''}>${isMk ? 'Add color' : 'Add to closet'}</button></div>`;
-    drawTri();
-    const keepName = () => { const i = $('#triName', body); if (i) imp.nameDraft = i.value; };
+  const jewelSub = name => /earring|stud|hoop/i.test(name) ? 'ears' : /bracelet|bangle|watch|cuff/i.test(name) ? 'wrist' : /clip|scrunchie|barrette|bow/i.test(name) ? 'hair' : 'neck';
+  // cut out, guess the type, pick a makeup colour and make a thumbnail
+  async function prepEntry(e) {
+    const canvas = await Cutout.loadFile(e.file, 1000);
+    const data = Cutout.getData(canvas);
+    const { mask, ok, tol } = Cutout.autoMask(data);
+    e.w = canvas.width; e.h = canvas.height; e.ok = ok; e.cut = ok; e.tol = tol;
+    // drop stray bits around the piece; anything at least a quarter its size stays (the other shoe of a pair)
+    e.mask = ok ? Cutout.keepMain(mask, e.w, e.h, .25) : mask;
+    const f = ok ? Cutout.analyze(e.mask, e.w, e.h, data) : null;
+    e.guess = Cutout.guess(f, e.file.name);
+    e.pairCut = f && f.pair ? f.pairCut : 0;
+    if (!e.cat) e.cat = e.guess;
+    if (!e.sub) e.sub = jewelSub(e.file.name || '');
+    e.color = Cutout.dominant(data, ok ? e.mask : new Uint8ClampedArray(e.w * e.h).fill(255));
+    e.canvas = canvas;
+    e.thumb = thumbFor(e);
+    if (imp.entries.length > BIG_BATCH && imp.entries[imp.i] !== e && !e.pinned) e.canvas = null;
+  }
+  const fullMask = e => new Uint8ClampedArray(e.w * e.h).fill(255);
+  function thumbFor(e) {
+    const c = e.cat === 'makeup' || !e.cut ? Cutout.render(e.canvas, fullMask(e), 240) : Cutout.render(e.canvas, e.mask, 240);
+    return c ? c.toDataURL('image/png') : '';
+  }
+  async function canvasFor(e) { if (!e.canvas) e.canvas = await Cutout.loadFile(e.file, 1000); return e.canvas; }
+  // refresh just what an entry shows, without redrawing the whole sheet
+  function updateEntry(e) {
+    if (!imp.body || $('#sheet').hidden) return;
+    if (imp.view === 'detail' && imp.entries[imp.i] === e) return renderImp();
+    if (imp.view !== 'grid') return;
+    const cell = $(`.bcell[data-i="${imp.entries.indexOf(e)}"]`, imp.body);
+    if (cell) cell.outerHTML = cardHTML(e, imp.entries.indexOf(e));
+    batchStatus();
+  }
+  const subLabel = s => (SUBS.find(x => x[0] === s) || SUBS[0])[1];
+  function cardHTML(e, i) {
+    const st = e.status, ready = st === 'ok';
+    const pic = e.thumb ? `<img src="${e.thumb}" alt="">` : st === 'err' ? '<span class="bmsg">Can’t open</span>' : '<div class="spinner sm" aria-hidden="true"></div>';
+    const warn = st === 'err' || (ready && !e.ok && e.cat !== 'makeup') ? `<span class="bbad" title="${st === 'err' ? esc(e.err || '') : 'Background not removed: tap to touch up'}">!</span>` : '';
+    const opts = TYPE_CHOICES.map(c => `<option value="${c}"${c === e.cat ? ' selected' : ''}>${typeName(c)}${c === e.cat && e.auto ? ' (auto)' : ''}</option>`).join('');
+    return `<div class="bcell" data-i="${i}">
+      <button type="button" class="bcard${ready ? '' : ' busy'}" data-open="${i}" aria-label="Review photo ${i + 1}"${ready ? '' : ' disabled'}><span class="bthumb checker">${pic}${warn}</span></button>
+      ${ready ? `<select class="btype${e.auto ? ' auto' : ''}" data-type="${i}" aria-label="Type of photo ${i + 1}">${opts}</select>${e.cat === 'jewelry' ? `<span class="bsub">${subLabel(e.sub)}</span>` : ''}` : `<span class="btype wait">${st === 'err' ? 'Skipped' : 'Cutting out…'}</span>`}
+      <button type="button" class="bx" data-rm="${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`;
+  }
+  function batchStatus() {
+    const es = live(), ready = es.filter(e => e.status === 'ok').length, left = es.filter(e => e.status === 'wait' || e.status === 'busy').length;
+    const c = $('#bCount', imp.body); if (c) c.textContent = left ? `CUTTING OUT ${es.length - left + 1} OF ${es.length}` : `${ready} READY`;
+    const b = $('[data-a="addall"]', imp.body);
+    if (b && !b.dataset.busy) { b.disabled = !ready; b.textContent = ready ? `Add ${ready} to closet` : 'Add to closet'; }
+  }
+  function renderBatch(body) {
+    const es = imp.entries;
+    body.innerHTML = `
+      <div class="tri-head"><span class="px">${live().length} PHOTOS</span><span class="px dim" id="bCount"></span></div>
+      <p class="hint-line">Check each type, then add them all. Tap a photo to fix its cutout, colour or name.</p>
+      <div class="bgrid">${es.map((e, i) => e.removed ? '' : cardHTML(e, i)).join('')}
+        <label class="bmore"><input type="file" accept="image/*" multiple class="vh" id="bMore"><span class="ic">${ICON.plus}</span><span>More photos</span></label></div>
+      <div class="sheet-actions sticky-actions"><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pink" data-a="addall" disabled>Add to closet</button></div>`;
+    batchStatus();
+    $('#bMore', body).addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) startQueue(files); });
+    body.onchange = e => {
+      const s = e.target.closest('select[data-type]'); if (!s) return;
+      const en = imp.entries[+s.dataset.type]; en.cat = s.value; en.auto = false; if (en.canvas) en.thumb = thumbFor(en);
+      updateEntry(en);
+    };
     body.onclick = async e => {
       const b = e.target.closest('button'); if (!b || !body.contains(b)) return;
-      if (b.dataset.c) { keepName(); imp.cat = b.dataset.c; return renderTriage(); }
-      if (b.dataset.sub) { keepName(); imp.sub = b.dataset.sub; return renderTriage(); }
-      if (b.dataset.mk) { keepName(); imp.mkType = b.dataset.mk; return renderTriage(); }
-      if (b.dataset.cut) { keepName(); cur.cut = b.dataset.cut === '1'; return renderTriage(); }
-      if (b.dataset.a === 'touch') {
-        keepName();
-        const res = await Cutout.openEditor(cur.canvas, cur.cut ? cur.mask : new Uint8ClampedArray(cur.canvas.width * cur.canvas.height).fill(255), { tol: cur.tol });
-        if (res) { cur.mask = res.mask; cur.tol = res.tol; cur.cut = true; cur.ok = true; cur.preview = null; }
-        return renderTriage();
-      }
-      if (b.dataset.a === 'skip') { imp.nameDraft = ''; return nextInQueue(); }
-      if (b.dataset.a === 'add') return commitTriage(b);
+      if (b.dataset.open) { imp.i = +b.dataset.open; imp.view = 'detail'; return renderImp(); }
+      if (b.dataset.rm) { imp.entries[+b.dataset.rm].removed = true; if (!live().length) { imp.view = 'start'; } return renderImp(); }
+      if (b.dataset.a === 'cancel') return closeSheet();
+      if (b.dataset.a === 'addall') return addAll(b);
     };
-    if (isMk) {
-      const cv = $('#triCanvas', body);
-      cv.addEventListener('click', e => {
-        // the canvas is letterboxed with object-fit: contain
-        const r = cv.getBoundingClientRect(), cw = cur.canvas.width, ch = cur.canvas.height;
-        const k = Math.min(r.width / cw, r.height / ch), ox = (r.width - cw * k) / 2, oy = (r.height - ch * k) / 2;
-        const x = (e.clientX - r.left - ox) / k, y = (e.clientY - r.top - oy) / k;
-        if (x < 0 || y < 0 || x >= cw || y >= ch) return;
-        const c = Cutout.sample(cur.canvas, x, y, 3);
-        if (c) { keepName(); cur.color = c; renderTriage(); }
-      });
-    }
   }
-  function drawTri() {
-    const cur = imp.cur, cv = $('#triCanvas');
-    if (!cv || !cur || !cur.canvas) return;
-    let src = cur.canvas;
-    if (imp.cat !== 'makeup' && cur.cut) { if (!cur.preview) cur.preview = Cutout.render(cur.canvas, cur.mask, 640); src = cur.preview || cur.canvas; }
-    cv.width = src.width; cv.height = src.height;
-    cv.getContext('2d').drawImage(src, 0, 0);
+  async function addAll(btn) {
+    btn.dataset.busy = '1'; btn.disabled = true;
+    while (processing) { btn.textContent = 'Finishing cutouts…'; await new Promise(r => setTimeout(r, 120)); }
+    const list = live().filter(e => e.status === 'ok' && !e.saved);
+    let n = 0, fails = 0;
+    for (const e of list) {
+      btn.textContent = `Saving ${++n} of ${list.length}…`;
+      try { await saveEntry(e); } catch (err) { fails++; }
+      await nextFrame();
+    }
+    if (fails) toast(`${fails} photo${fails > 1 ? 's' : ''} couldn't be saved. Try touching ${fails > 1 ? 'them' : 'it'} up and adding again.`, { ms: 6000 });
+    imp.view = 'done'; renderImp();
+  }
+  async function saveEntry(e) {
+    if (e.cat === 'makeup') {
+      if (!e.color) throw new Error('Pick a colour first.');
+      const t = e.mkType || 'lips';
+      const sh = { id: rid('s'), type: t, name: e.name.trim() || `${MK.find(m => m[0] === t)[1]} ${e.color.toUpperCase()}`, color: e.color, gloss: t === 'lips', shimmer: false };
+      S.shades.push(sh); S.makeup[t] = sh.id; imp.shades++; e.saved = true;
+      changed();
+      return;
+    }
+    const canvas = await canvasFor(e);
+    let mask = e.cut ? e.mask : fullMask(e);
+    // earrings are drawn on both ears from one earring: from a photo of a pair, keep the left one
+    if (e.cat === 'jewelry' && (e.sub || 'neck') === 'ears' && e.pairCut && e.cut) { mask = mask.slice(); for (let y = 0; y < e.h; y++) mask.fill(0, y * e.w + e.pairCut, (y + 1) * e.w); }
+    const out = Cutout.render(canvas, mask, e.cat === 'model' ? 1000 : 820);
+    if (!out) throw new Error('Nothing is left after the cutout. Tap Touch up and restore the piece.');
+    const blob = await Cutout.toBlob(out);
+    const sub = e.cat === 'jewelry' ? e.sub || 'neck' : null;
+    const item = await Store.addItem({ cat: e.cat, sub, name: e.name.trim() || defaultName(e.cat), iw: out.width, ih: out.height, fit: smartFit(e.cat, sub, out), fitV: 2 }, blob);
+    ITEMS.unshift(item); imp.added.push(item); e.saved = true;
+    if (imp.entries.length > BIG_BATCH && !e.pinned) e.canvas = null;
+  }
+  // One photo, up close: cutout, type, name.
+  async function renderDetail(body) {
+    const e = imp.entries[imp.i]; if (!e) { imp.view = 'grid'; return renderImp(); }
+    const batch = live().length > 1, pos = live().indexOf(e) + 1;
+    const head = `<div class="tri-head">${batch ? `<button type="button" class="linkbtn" data-a="back">‹ All photos</button>` : ''}<span class="px">PHOTO ${pos} OF ${live().length}</span>${imp.added.length + imp.shades ? `<span class="px dim">${imp.added.length + imp.shades} ADDED</span>` : ''}</div>`;
+    if (e.status === 'wait' || e.status === 'busy') { body.innerHTML = head + `<div class="tri-preview loading"><div class="spinner" aria-hidden="true"></div><span class="px">CUTTING OUT…</span></div>`; bindDetail(body, e); return; }
+    if (e.status === 'err') {
+      body.innerHTML = head + `<p class="note">${esc(e.err)}</p><div class="sheet-actions"><button type="button" class="btn pink" data-a="${batch ? 'remove' : 'skip'}">${batch ? 'Remove photo' : 'Next photo'}</button></div>`;
+      bindDetail(body, e); return;
+    }
+    await canvasFor(e);
+    if (imp.entries[imp.i] !== e || imp.view !== 'detail') return;
+    const cat = e.cat, isMk = cat === 'makeup';
+    body.innerHTML = head + `
+      <div class="tri-preview${isMk ? ' pickable' : ' checker'}"><canvas id="triCanvas"></canvas>${isMk ? '<div class="tri-tap px">TAP THE COLOR YOU WANT</div>' : ''}</div>
+      ${isMk ? `<div class="tri-row"><span class="pick-sw" style="--c:${e.color || 'transparent'}"></span><span>${e.color ? 'Colour ' + e.color.toUpperCase() + ' (tap the photo to change it)' : 'No color picked yet'}</span></div>`
+        : `<div class="tri-row"><div class="seg" id="triCut"><button type="button" data-cut="1" class="${e.cut ? 'on' : ''}">Cut out</button><button type="button" data-cut="0" class="${e.cut ? '' : 'on'}">Whole photo</button></div><button type="button" class="btn" data-a="touch">Touch up</button></div>
+           ${!e.ok && e.cut ? '<p class="note">The background wasn’t plain enough to cut out automatically. Tap <b>Touch up</b> and draw a <b>Lasso</b> around the piece, or tap the background with <b>Erase area</b>.</p>' : ''}`}
+      <div class="field-label">WHAT IS IT?${e.auto && e.guess === cat ? ' <span class="autotag">AUTO</span>' : ''}</div>
+      <div class="chips" id="triCat">${TYPE_CHOICES.map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-c="${c}">${catInfo(c).one}</button>`).join('')}</div>
+      ${cat === 'jewelry' ? `<div class="field-label">WEAR IT ON</div><div class="chips">${SUBS.map(([k, l]) => `<button type="button" class="chip${k === e.sub ? ' on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>` : ''}
+      ${cat === 'hair' ? '<p class="note">Tap <b>Touch up</b> and erase the face so only the hair is left. It wraps around the doll\'s head.</p>' : ''}
+      ${cat === 'model' ? '<p class="note">A full-length photo against a plain wall works best. After adding it you\'ll line up its body points so clothes land in the right places.</p>' : ''}
+      ${isMk ? `<div class="field-label">MAKEUP TYPE</div><div class="chips">${MK.map(([k, l]) => `<button type="button" class="chip${k === e.mkType ? ' on' : ''}" data-mk="${k}">${l}</button>`).join('')}</div>` : ''}
+      <label class="field"><span>NAME (OPTIONAL)</span><input id="triName" maxlength="60" autocomplete="off" placeholder="${isMk ? 'e.g. Cherry lip gloss' : 'e.g. Black cardigan'}" value="${esc(e.name)}"></label>
+      <div class="sheet-actions">${batch ? `<button type="button" class="btn" data-a="remove">Remove</button><button type="button" class="btn pink" data-a="back">Done</button>`
+        : `<button type="button" class="btn" data-a="skip">Cancel</button><button type="button" class="btn pink" data-a="add"${isMk && !e.color ? ' disabled' : ''}>${isMk ? 'Add color' : 'Add to closet'}</button>`}</div>`;
+    const cv = $('#triCanvas', body), src = isMk || !e.cut ? e.canvas : (e.preview || (e.preview = Cutout.render(e.canvas, e.mask, 640)));
+    if (src) { cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); }
+    if (isMk) cv.addEventListener('click', ev => {
+      // the canvas is letterboxed with object-fit: contain
+      const r = cv.getBoundingClientRect(), cw = e.canvas.width, ch = e.canvas.height;
+      const k = Math.min(r.width / cw, r.height / ch), ox = (r.width - cw * k) / 2, oy = (r.height - ch * k) / 2;
+      const x = (ev.clientX - r.left - ox) / k, y = (ev.clientY - r.top - oy) / k;
+      if (x < 0 || y < 0 || x >= cw || y >= ch) return;
+      const c = Cutout.sample(e.canvas, x, y, 3);
+      if (c) { keepName(); e.color = c; renderImp(); }
+    });
+    const keepName = () => { const i = $('#triName', body); if (i) e.name = i.value; };
+    $('#triName', body).addEventListener('input', ev => { e.name = ev.target.value; });
+    bindDetail(body, e, keepName);
+  }
+  function bindDetail(body, e, keepName = () => { }) {
+    body.onclick = async ev => {
+      const b = ev.target.closest('button'); if (!b || !body.contains(b)) return;
+      if (b.dataset.c) { keepName(); e.cat = b.dataset.c; e.auto = false; e.thumb = e.canvas ? thumbFor(e) : e.thumb; return renderImp(); }
+      if (b.dataset.sub) { keepName(); e.sub = b.dataset.sub; return renderImp(); }
+      if (b.dataset.mk) { keepName(); e.mkType = b.dataset.mk; return renderImp(); }
+      if (b.dataset.cut) { keepName(); e.cut = b.dataset.cut === '1'; e.thumb = thumbFor(e); return renderImp(); }
+      const a = b.dataset.a;
+      if (a === 'touch') {
+        keepName();
+        const res = await Cutout.openEditor(await canvasFor(e), e.cut ? e.mask : fullMask(e), { tol: e.tol });
+        if (res) {
+          if (res.canvas) { e.canvas = res.canvas; e.w = res.canvas.width; e.h = res.canvas.height; e.pinned = true; }
+          e.mask = res.mask; e.tol = res.tol; e.cut = true; e.ok = true; e.preview = null;
+          const f = Cutout.analyze(e.mask, e.w, e.h, Cutout.getData(e.canvas));
+          e.pairCut = f && f.pair ? f.pairCut : 0;
+          if (e.auto) { const g = Cutout.guess(f, e.file.name); e.guess = g; e.cat = g; }
+          e.thumb = thumbFor(e);
+        }
+        return renderImp();
+      }
+      if (a === 'back') { keepName(); imp.view = 'grid'; return renderImp(); }
+      if (a === 'remove') { e.removed = true; imp.view = live().length ? 'grid' : 'start'; return renderImp(); }
+      if (a === 'skip') { closeSheet(); return; }
+      if (a === 'add') {
+        keepName();
+        const label = b.textContent; b.disabled = true; b.textContent = 'Saving…';
+        try { await saveEntry(e); imp.view = 'done'; renderImp(); }
+        catch (err) { b.disabled = false; b.textContent = label; toast(errMsg(err)); }
+      }
+    };
   }
   const defaultName = cat => `${catInfo(cat).one} ${ITEMS.filter(i => i.cat === cat).length + 1}`;
-  async function commitTriage(btn) {
-    const cur = imp.cur, cat = imp.cat;
-    const name = (($('#triName') || {}).value || '').trim();
-    const label = btn.textContent;
-    btn.disabled = true; btn.textContent = 'Saving…';
-    try {
-      if (cat === 'makeup') {
-        const sh = { id: rid('s'), type: imp.mkType, name: name || `${MK.find(m => m[0] === imp.mkType)[1]} ${cur.color.toUpperCase()}`, color: cur.color, gloss: imp.mkType === 'lips', shimmer: false };
-        S.shades.push(sh); S.makeup[sh.type] = sh.id; imp.shades++;
-        changed();
-      } else {
-        const mask = cur.cut ? cur.mask : new Uint8ClampedArray(cur.canvas.width * cur.canvas.height).fill(255);
-        const out = Cutout.render(cur.canvas, mask, cat === 'model' ? 1000 : 820);
-        if (!out) throw new Error('Nothing is left after the cutout. Tap Touch up and restore the piece.');
-        const blob = await Cutout.toBlob(out);
-        const sub = cat === 'jewelry' ? imp.sub : null;
-        const item = await Store.addItem({ cat, sub, name: name || defaultName(cat), iw: out.width, ih: out.height, fit: defaultFit(cat, sub, out.width, out.height), fitV: 2 }, blob);
-        ITEMS.unshift(item); imp.added.push(item);
-      }
-      imp.nameDraft = '';
-      nextInQueue();
-    } catch (e) {
-      btn.disabled = false; btn.textContent = label;
-      toast(errMsg(e));
-    }
-  }
-  function nextInQueue() {
-    imp.i++;
-    if (imp.i < imp.queue.length) loadCurrent(); else renderAddDone();
-  }
-  function renderAddDone() {
-    const body = imp.body; if (!body) return;
+  function renderAddDone(body) {
     const n = imp.added.length, m = imp.shades;
     const parts = [];
     if (n) parts.push(`${n} piece${n > 1 ? 's' : ''}`);
     if (m) parts.push(`${m} makeup color${m > 1 ? 's' : ''}`);
+    const one = n === 1 && imp.added[0].cat !== 'model' ? imp.added[0] : null;
     body.innerHTML = `<div class="done"><div class="done-star">${ICON.star}</div><h3>${parts.length ? 'Added ' + parts.join(' and ') : 'Nothing added this time'}</h3>
       ${n ? `<div class="done-strip checker">${imp.added.slice(-12).map(i => `<img src="${esc(Store.imageURL(i.id))}" alt="">`).join('')}</div>` : ''}
-      <div class="sheet-actions"><button type="button" class="btn" data-a="more">Add more</button><button type="button" class="btn pink" data-a="see">${n ? 'Try them on' : 'Close'}</button></div></div>`;
+      ${n ? '<p class="hint-line">Each piece was sized to the doll from its shape. You can fine-tune any of them with its pencil.</p>' : ''}
+      <div class="sheet-actions"><button type="button" class="btn" data-a="more">Add more</button>${one ? '<button type="button" class="btn" data-a="fit">Fine-tune fit</button>' : ''}<button type="button" class="btn pink" data-a="see">${n ? (n > 1 ? 'Try them on' : 'Try it on') : 'Close'}</button></div></div>`;
     body.onclick = e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
-      if (b.dataset.a === 'more') { imp.added = []; imp.shades = 0; return renderAddStart(body); }
+      if (b.dataset.a === 'more') { imp.added = []; imp.shades = 0; imp.entries = []; imp.view = 'start'; imp.run++; return renderImp(); }
       const added = imp.added.slice(), shades = imp.shades;
       closeSheet();
       if (added.length) { for (const it of added) wearDirect(it); const last = added[added.length - 1]; ui.cat = last.cat === 'model' ? 'body' : last.cat; ui.zoom = null; }
@@ -2800,6 +3308,7 @@ const Cutout = (() => {
       renderCats(); renderDrawer(); renderStage(); applyVB(true); scheduleSave();
       const newModel = added.filter(i => i.cat === 'model').pop();
       if (newModel) startFit(newModel);
+      else if (b.dataset.a === 'fit' && one) startFit(one);
     };
   }
 
@@ -3122,6 +3631,23 @@ const Cutout = (() => {
     if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; return changed(true); }
     if (b.dataset.arms !== undefined) { const it = fitItem(); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
     if (b.dataset.flip) { const it = fitItem(); if (it) { it.fit.flip = !it.fit.flip; renderStage(); } return; }
+    if (b.dataset.autofit) {
+      const it = fitItem(); if (!it) return;
+      b.disabled = true;
+      imageCanvas(it).then(c => {
+        if (fitItem() !== it) return;
+        const nf = smartFit(it.cat, it.sub, c);
+        it.fit = { ...nf, z: it.fit.z || 0, flip: it.fit.flip, arms: it.fit.arms };
+        renderStage(); renderFitPanel(); applyVB(true); toast('Sized to the doll from its shape.');
+      }).catch(() => { b.disabled = false; toast('Couldn\'t read this photo.'); });
+      return;
+    }
+    if (b.dataset.pair) {
+      const it = fitItem(); if (!it) return;
+      const f = it.fit, k = f.pair ? 1 / .45 : .45, bottom = f.cy + f.h / 2;
+      f.pair = !f.pair; f.w *= k; f.h *= k; f.cx = f.pair ? 172 : 200; f.cy = bottom - f.h / 2;
+      renderStage(); renderFitPanel(); return;
+    }
     if (b.dataset.z !== undefined) { const it = fitItem(); if (it) { it.fit.z = +b.dataset.z; $$('#fLayer button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
   });
   $('#fitBar').addEventListener('click', e => {
@@ -3145,7 +3671,7 @@ const Cutout = (() => {
   $('#clearBtn').addEventListener('click', undress);
   $('#saveLookBtn').addEventListener('click', saveLook);
   $('#btnLooks').addEventListener('click', openLooks);
-  $('#btnAdd').addEventListener('click', () => openAdd(ui.cat === 'body' ? 'model' : PHOTO_TYPES.includes(ui.cat) || ui.cat === 'makeup' ? ui.cat : 'tops'));
+  $('#btnAdd').addEventListener('click', () => openAdd(ui.cat === 'body' ? 'model' : 'auto'));
   $('#btnMenu').addEventListener('click', openMenu);
   document.addEventListener('keydown', e => {
     if (tourI >= 0) {
@@ -3257,7 +3783,7 @@ const Cutout = (() => {
     if (ui.ready && !S.settings.tour) setTimeout(startTour, 350);
   }
 
-  window.__dressup = { get state() { return S; }, get items() { return ITEMS; }, startQueue: files => { openAdd(ui.cat); return startQueue(files); }, openItem, startFit, defaultFit };
+  window.__dressup = { get state() { return S; }, get items() { return ITEMS; }, startQueue: (files, type = 'auto') => { openAdd(type); return startQueue(files); }, smartFit, openItem, startFit, defaultFit };
   boot();
 })();
 

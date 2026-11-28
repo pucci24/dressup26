@@ -949,9 +949,14 @@ const ART = (() => {
         continue;
       }
       layers.push({ z: zOf(it) + z, s: ph() });
+      // one shoe or sock photo worn on both feet: draw a mirrored copy on the right
+      if (it.fit && it.fit.pair && !hd) {
+        const f = it.fit, mf = { ...f, cx: W - f.cx, r: -(f.r || 0), flip: !f.flip };
+        layers.push({ z: zOf(it) + z, s: reArm(photo(it, w.url, it.cat, true, displayFit({ ...it, fit: mf }, warp))) });
+      }
     }
     if (sel && sel.fit && sel.cat !== 'model') layers.push({ z: 998, s: isHeadItem(sel) ? inHead(selBox(sel.fit)) : selBox(displayFit(sel, warp)) });
-    if (opts.guide) layers.push({ z: 999, s: guide(warp) });
+    if (opts.guide) layers.push({ z: 999, s: opts.guide === 'faint' ? `<g opacity=".45">${guide(warp)}</g>` : guide(warp) });
     layers.sort((a, b) => a.z - b.z);
     return (opts.withRoom ? room(av) : '') + layers.map(l => l.s).join('');
   }
