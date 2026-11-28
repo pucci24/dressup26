@@ -77,6 +77,13 @@
   const ui = { cat: 'tops', mk: 'lips', btab: 'model', htab: 'style', zoom: null, fitting: null, ready: false };
 
   const stageEl = $('#stage'), screenEl = $('#screen'), drawerIn = $('#drawerInner'), catsEl = $('#cats');
+  // Clipped frames must never scroll; the browser can still move them programmatically, which
+  // leaves the drawer's tiles shifted and cut off. Snap them back if that ever happens.
+  for (const el of [$('.drawer'), drawerIn, screenEl]) el.addEventListener('scroll', () => {
+    const cs = getComputedStyle(el);
+    if (cs.overflowX === 'hidden' && el.scrollLeft) el.scrollLeft = 0;
+    if (cs.overflowY === 'hidden' && el.scrollTop) el.scrollTop = 0;
+  });
 
   /* ---------- lookups ---------- */
   const itemById = id => ITEMS.find(i => i.id === id) || BUILTIN.get(id) || null;
@@ -260,8 +267,21 @@
       else if (c.id === 'makeup') has = MK.some(([t]) => S.makeup[t]);
       return `<button type="button" role="tab" class="cat${c.id === ui.cat ? ' on' : ''}" aria-selected="${c.id === ui.cat}" data-cat="${c.id}">${c.label}${has ? '<i class="dot" aria-hidden="true">✦</i>' : ''}</button>`;
     }).join('');
-    const on = catsEl.querySelector('.on');
-    if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    revealIn(catsEl, catsEl.querySelector('.on'));
+  }
+  // Scroll one box so `el` shows, and nothing else. scrollIntoView also scrolls clipped
+  // (overflow:hidden) ancestors such as the drawer frame, which leaves the tiles shifted and cut off.
+  function revealIn(box, el, center) {
+    if (!box || !el) return;
+    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(), behavior = reduceMotion ? 'auto' : 'smooth', cs = getComputedStyle(box);
+    if (box.scrollWidth > box.clientWidth + 1 && cs.overflowX !== 'hidden') {
+      const dx = center ? (r.left + r.width / 2) - (b.left + b.width / 2) : r.left < b.left ? r.left - b.left - 6 : r.right > b.right ? r.right - b.right + 6 : 0;
+      if (Math.abs(dx) > 1) box.scrollBy({ left: dx, behavior });
+    }
+    if (box.scrollHeight > box.clientHeight + 1 && cs.overflowY !== 'hidden') {
+      const dy = r.top < b.top ? r.top - b.top - 6 : r.bottom > b.bottom ? r.bottom - b.bottom + 6 : 0;
+      if (Math.abs(dy) > 1) box.scrollBy({ top: dy, behavior });
+    }
   }
   function setCat(cat) {
     if (ui.fitting) endFit(true);
@@ -436,8 +456,8 @@
     if (cat === 'jewelry') S.outfit.jewelry = next ? [next] : [];
     else if (next) wearDirect(itemById(next)); else S.outfit[cat] = null;
     changed();
-    const t = next && $(`[data-wear="${next}"]`, drawerIn);
-    if (t) t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    const t = next ? $(`[data-wear="${next}"]`, drawerIn) : $('[data-none]', drawerIn);
+    if (t) { revealIn(t.closest('.grid'), t, true); revealIn(drawerIn, t); }
   }
   function shuffle() {
     const before = clone({ outfit: S.outfit, makeup: S.makeup });
