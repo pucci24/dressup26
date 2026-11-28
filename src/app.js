@@ -334,8 +334,8 @@
       txt = MK.find(m => m[0] === ui.mk)[1] + ' · ' + (sh ? sh.name : 'none');
     } else if (ui.cat === 'bras' || ui.cat === 'panties') {
       const key = ui.cat === 'bras' ? 'bra' : 'panty', st = ui.cat === 'bras' ? ART.BRA_STYLES : ART.PANTY_STYLES;
-      const pick = ART.underChoice(S.avatar, wornList())[key], n = (st.find(x => x[0] === pick) || ['', pick])[1];
-      txt = modelItem() ? 'Photo model' : ((S.avatar[key] || 'auto') === 'auto' ? 'Auto · ' + n : n);
+      const pick = ART.underChoice(S.avatar, wornList())[key];
+      txt = modelItem() ? 'Photo model' : (st.find(x => x[0] === pick) || ['', pick])[1];
     } else { const m = modelItem(); txt = m ? m.name : 'Drawn doll'; }
     $('#stageCat').textContent = ui.fitting ? 'FITTING' : c.label;
     $('#stageItem').textContent = txt;
@@ -497,27 +497,29 @@
     if (m) h += note('To line your photo up again, tap its pencil and choose <b>Adjust fit on doll</b>.');
     drawerIn.innerHTML = h + '</div>';
   }
-  // Bras and panties: pick a style (or Auto, which follows the outfit) and a colour. Each style is
-  // marked by whether it suits what's on: straps above a strapless top, a waistband over low-rise jeans.
+  // Bras and panties: a style and a colour. The style is picked for the outfit whenever the outfit
+  // changes (see autoUnder), and any other style can still be chosen by hand.
   const UNDER_VB = { bras: '108 196 184 150', panties: '104 345 192 220' };
   function renderUnder(kind) {
     const av = S.avatar, m = modelItem(), bra = kind === 'bras';
     let h = '<div class="grid">';
     if (m) { drawerIn.innerHTML = h + note('Your photo model wears what’s in the photo. Switch to the drawn doll in <b>Body</b> to choose underwear.') + '</div>'; return; }
-    const worn = wornList(), fit = ART.underFit(worn), ok = bra ? fit.braOk : fit.pantyOk, why = bra ? fit.braWhy : fit.pantyWhy;
-    const key = bra ? 'bra' : 'panty', cur = av[key] || 'auto', pick = ART.underChoice({ ...av, [key]: 'auto' }, worn)[key];
-    const styles = bra ? ART.BRA_STYLES : ART.PANTY_STYLES, nameOf = id => (styles.find(x => x[0] === id) || [id, id])[1];
-    const okNames = ok.map(id => id === 'none' ? 'no bra' : nameOf(id).toLowerCase() + (bra ? '' : 's'));
-    if (why) h += note(`<b>${esc(why)}</b>: ${okNames.length > 1 ? okNames.slice(0, -1).join(', ') + ' or ' + okNames.at(-1) : okNames[0]} ${okNames.length > 1 ? 'work' : 'works'} best.` +
-      (cur !== 'auto' && !ok.includes(cur) ? ` Your ${esc(nameOf(cur).toLowerCase())} ${bra ? 'bra' : 'panties'} will show.` : ''));
-    h += groupLabel('STYLE');
-    h += svgTile(`data-av="${key}" data-v="auto"`, UNDER_VB[kind], ART.underIcon(av, kind, pick), 'Auto · ' + nameOf(pick), cur === 'auto');
-    h += styles.map(([id, n]) => {
-      const good = ok.includes(id);
-      return cell(`<button type="button" class="tile${cur === id ? ' on' : ''}${good ? '' : ' clash'}" data-av="${key}" data-v="${id}" aria-label="${esc(n)}${good ? '' : ' (doesn’t suit this outfit)'}" aria-pressed="${cur === id}"><svg viewBox="${UNDER_VB[kind]}" aria-hidden="true">${ART.underIcon(av, kind, id)}</svg>${good ? '' : '<span class="clash-mark" aria-hidden="true">!</span>'}</button>`, n);
-    }).join('');
+    const key = bra ? 'bra' : 'panty', cur = ART.underChoice(av, wornList())[key];
+    const styles = bra ? ART.BRA_STYLES : ART.PANTY_STYLES;
+    h += groupLabel('STYLE') + styles.map(([id, n]) => svgTile(`data-av="${key}" data-v="${id}"`, UNDER_VB[kind], ART.underIcon(av, kind, id), n, cur === id)).join('');
     h += groupLabel('COLOR') + ART.UNDER_COLORS.map(([n, c]) => swatchTile(bra ? 'braColor' : 'pantyColor', n, c, c)).join('');
     drawerIn.innerHTML = h + '</div>';
+  }
+  // When the clothes change in a way that changes which underwear suits them, re-pick both styles.
+  let underSig = null;
+  function autoUnder() {
+    if (modelItem()) return;
+    const worn = wornList(), f = ART.underFit(worn), sig = f.braOk + '|' + f.pantyOk;
+    const re = underSig !== null && sig !== underSig;
+    underSig = sig;
+    const pick = ART.underChoice({ ...S.avatar, bra: 'auto', panty: 'auto' }, worn);
+    if (re || (S.avatar.bra || 'auto') === 'auto') S.avatar.bra = pick.bra;
+    if (re || (S.avatar.panty || 'auto') === 'auto') S.avatar.panty = pick.panty;
   }
   function renderHair() {
     const av = S.avatar, m = modelItem(), mine = ITEMS.filter(i => i.cat === 'hair'), cur = S.outfit.hair;
@@ -555,7 +557,7 @@
     changed();
   }
   function changed(full) {
-    renderStage(); renderCats();
+    autoUnder(); renderStage(); renderCats();
     if (full) renderDrawer(); else updateSelection();
     scheduleSave();
   }
@@ -1389,8 +1391,9 @@
             S.makeup = merge(DEFAULT_STATE().makeup, clone(look.makeup));
             if (look.avatar) S.avatar = underColors(merge(DEFAULT_STATE().avatar, clone(look.avatar)), look.avatar);
             if (!modelItem()) S.avatar.model = 'doll';
+            if (look.avatar) underSig = null;
             closeSheet(); flash(); changed(true);
-            toast(`Wearing “${look.name}”`, { action: 'Undo', onAction: () => { Object.assign(S, before); changed(true); } });
+            toast(`Wearing “${look.name}”`, { action: 'Undo', onAction: () => { Object.assign(S, before); underSig = null; changed(true); } });
           } else if (a === 'rename') {
             const meta = card.querySelector('.look-meta');
             meta.innerHTML = `<input class="look-input" maxlength="40" value="${esc(look.name)}" aria-label="Look name">`;
@@ -1683,7 +1686,7 @@
       toast((e && e.message) || 'Could not load your closet. Reload to try again.', { ms: 7000 });
     }
     try { const c = localStorage.getItem('dressup26.cat'); if (c && CATS.some(x => x.id === c)) ui.cat = c; } catch (e) { }
-    renderAll();
+    underSig = null; autoUnder(); renderAll();
     registerSW();
     if (ui.ready && !S.settings.tour) setTimeout(startTour, 350);
   }
