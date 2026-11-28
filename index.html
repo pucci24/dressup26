@@ -938,7 +938,8 @@ const ART = (() => {
       }
       return s;
     },
-    // centre part with box parting on the crown, braids framing the face and over the shoulders
+    // Centre part; a top layer of braids starts at the part, sweeps over the crown and
+    // down past the temples (outside the face), then hangs over the shoulders.
     front: c => {
       let cap = `<path d="${CAP_D}" fill="${c.d}"/>`, k = '';
       for (let i = 0; i < 8; i++) {
@@ -946,13 +947,18 @@ const ART = (() => {
         const b = [[198, y0], [180, y0 + 9 + i * 2], [160, y0 + 28 + i * 4], [142, y0 + 58 + i * 5], [128, y0 + 100 + i * 5], [122, y0 + 150]];
         k += plait(b, c, 7.5) + plait(mir(b), c, 7.5);
       }
-      cap += `<g clip-path="url(#capclip)">${k}</g>` + line('M200 46 L200 86', c.s, 2, .85);
-      const front = [
-        [[116, 150], [110, 200], [111, 266], [117, 340], [121, 420], [123, 500]],
-        [[121, 168], [115, 216], [118, 278], [126, 346], [131, 422], [134, 494]],
-        [[125, 186], [121, 228], [128, 290], [138, 358], [144, 432], [148, 506]],
-      ];
-      return cap + both(front.map(b => plait(b, c, 7.5)).join(''));
+      cap += `<g clip-path="url(#capclip)">${k}</g>`;
+      // outermost and innermost routes; the braids in between are blended from these
+      const OUTER = [[194, 46], [172, 50], [150, 62], [134, 84], [124, 116], [118, 156], [114, 200], [113, 250], [116, 326], [120, 410], [122, 490]];
+      const INNER = [[194, 80], [182, 83], [166, 93], [151, 107], [140, 126], [133, 152], [128, 190], [128, 240], [133, 320], [140, 410], [146, 496]];
+      const n = 5;
+      let top = '';
+      for (let j = 0; j < n; j++) {
+        const t = j / (n - 1);
+        const pts = OUTER.map((p, i) => [p[0] + (INNER[i][0] - p[0]) * t, p[1] + (INNER[i][1] - p[1]) * t - (i === OUTER.length - 1 ? (j % 2) * 14 : 0)]);
+        top += plait(pts, c, 7.5);
+      }
+      return cap + both(top) + line('M200 44 L200 88', c.s, 2.2, .9);
     },
   };
 
