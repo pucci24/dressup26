@@ -430,7 +430,7 @@ const CHEETAH = {"vb":"38.18 37.17 708.66 708.66","body":"<g><rect fill=\"#ffd4a
 /* ==========================================================================
    art.js — the doll, the starter wardrobe and every SVG pattern.
    All shapes share one coordinate space: a 400-wide body, head at the top
-   (y≈58) and feet at the bottom (y≈955). Garments are generated from the
+   (y≈58) and feet flat on the floor (y≈947). Garments are generated from the
    same outline tables as the body, so they always fit.
    ========================================================================== */
 const ART = (() => {
@@ -675,12 +675,14 @@ const ART = (() => {
   const crOpen = pts => { const p = HP(pts); return M(p[0]) + cr(p); };
   const HAND_DETAIL = crOpen([[11, 40.6], [11.3, 35.5], [12.2, 31.5]]) + ' ' +      // where the thumb parts from the hand
     crOpen([[-5.6, 57.2], [-6.3, 50], [-6.5, 46]]) + ' ' + crOpen([[-.6, 64], [-1.3, 56], [-1.5, 51]]) + ' ' + crOpen([[4.7, 69], [4.6, 60], [4.3, 54]]);
-  // a front-view foot: ankle bones, a slightly wider forefoot and five toes, big toe on the inside
-  // starts at the body's ankle corners (157,880) and (187,880) so the outline runs on without a step
-  const FOOT_SIDE_O = [[157, 880], [157, 886], [156, 895], [155.1, 908], [155.6, 921], [157.2, 932], [159.4, 940]];
-  const FOOT_SIDE_I = [[190.6, 941], [191.5, 931], [191.3, 918], [190.2, 904], [188.9, 893], [187.4, 885.5], [187, 880]];
-  const TOES = [[159.4, 164.2, 945.4], [164.2, 169.2, 948.8], [169.2, 174.6, 951.2], [174.6, 180.2, 952.9], [180.2, 190.6, 955]];
-  const TOE_NOTCH = [940, 942.8, 945.2, 947, 947.8, 941];
+  // A front-view foot standing flat on the floor: short below the ankle, the forefoot spreading and
+  // turning out a little, toes resting on the ground (big toe on the inside). Starts at the body's
+  // ankle corners (157,880) and (187,880) so the outline runs on without a step.
+  const FOOT_SIDE_O = [[157, 880], [156.8, 886], [156, 893], [154.6, 903], [152.8, 914], [151.2, 924], [150.4, 932.4]];
+  const FOOT_SIDE_I = [[191.6, 939.6], [192.4, 931], [191.8, 920], [190.4, 909], [189, 898], [187.9, 888], [187, 880]];
+  const TOES = [[150.4, 156.8, 938.4], [156.8, 163.2, 941.6], [163.2, 170, 943.8], [170, 177.4, 945.4], [177.4, 191.6, 947]];
+  const TOE_NOTCH = [932.4, 936, 938.6, 940.4, 941.2, 939.6];
+  const FLOOR_Y = 947;
   const toesD = () => TOES.map(([a, b, tip], i) => {
     const n0 = TOE_NOTCH[i], n1 = TOE_NOTCH[i + 1], c = (8 * tip - n0 - n1) / 6;   // cubic peaks at tip
     return ` C${f1(a + (b - a) * .02)} ${f1(c)} ${f1(b - (b - a) * (i === 4 ? .02 : .02))} ${f1(c)} ${f1(b)} ${f1(n1)}`;
@@ -689,12 +691,15 @@ const ART = (() => {
   const FOOT_EDGE = M(FOOT_SIDE_O[0]) + cr(FOOT_SIDE_O, LEG_PREV_O) + toesD() + cr(FOOT_SIDE_I, null, LEG_PREV_I);
   const FOOT_D = M([157.6, 878.3]) + L(FOOT_SIDE_O[0]) + cr(FOOT_SIDE_O, LEG_PREV_O) + toesD() + cr(FOOT_SIDE_I, null, LEG_PREV_I) + L([186.4, 878.3]) + ' Z';
   const FOOT_DETAIL = TOES.slice(0, 4).map(([, b], i) => `M${f1(b)} ${f1(TOE_NOTCH[i + 1])} L${f1(b - .3)} ${f1(TOE_NOTCH[i + 1] - 3.2)}`).join(' ') +
-    ' M185.4 886 C186.6 889 186.6 892 185.2 894.5 M158.4 891 C157.6 893 157.8 895.5 158.8 897';   // ankle bones
+    ' M185.6 887 C186.8 890 186.8 893 185.4 895.5 M158.2 892 C157.4 894 157.6 896.5 158.6 898';   // ankle bones
 
   // garments are clipped around the arms down from the bust; the hand part follows the drawn hand
   const ARM_EX_PC = (() => {
     const up = ARM_EX_PTS.slice(0, 4).map(p => D2C(p[0], p[1])), down = ARM_EX_PTS.slice(-4).map(p => D2C(p[0], p[1]));
-    const hand = HP(HAND_SIL.slice(1, -1).map(([u, v]) => [u + Math.sign(u || 1) * 1.8, v + (v > 50 ? 7 : v > 44 ? 3 : 0)]));
+    const hand = HAND_PTS.map((p, i) => {
+      const a = HAND_PTS[Math.max(0, i - 1)], b = HAND_PTS[Math.min(HAND_PTS.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+      return [p[0] - ty / l * 1.2, p[1] + tx / l * 1.2];
+    });
     return [...up, ...hand, ...down];
   })();
   function armExPath(fn) {
@@ -922,19 +927,6 @@ const ART = (() => {
   function bandD(y, h, pad) {
     return M([LX(y) - pad, y]) + ` Q200 ${y + 6} ${pt([W - LX(y) + pad, y])}` + L([W - LX(y + h) + pad, y + h]) + ` Q200 ${y + h + 6} ${pt([LX(y + h) - pad, y + h])} Z`;
   }
-  function sockD(top, pad = 2) {
-    const oys = [630, 705, 772, 840].filter(y => y > top + 8);
-    const outer = [[LX(top) - pad, top], ...oys.map(y => [LX(y) - pad, y]), [LX(870) - pad, 870]];
-    // covers the drawn foot down to the tip of the big toe (inner side, lowest point)
-    const foot = [[160 - pad * .6, 898], [157.4 - pad * .6, 922], [159.6 - pad * .4, 940 + pad * .3], [168, 950 + pad * .4], [180, 955.4 + pad * .5], [189 + pad * .3, 954 + pad * .5], [194 + pad * .5, 940], [195.4 + pad * .6, 920], [195 + pad * .6, 902]];
-    const iys = [840, 772, 705, 630, 600].filter(y => y > top + 8);
-    const inner = [[IX(870) + pad, 870], ...iys.map(y => [Math.min(199, IX(y) + pad), y]), [Math.min(199, IX(top) + pad), top]];
-    return M(outer[0]) + cr([...outer, ...foot, ...inner]) + ' Z';
-  }
-  function cuffD(top, h, pad) {
-    return M([LX(top) - pad - 1, top]) + L([Math.min(200, IX(top) + pad + 1), top]) + L([Math.min(200, IX(top + h) + pad + 1), top + h]) + L([LX(top + h) - pad - 1, top + h]) + ' Z';
-  }
-
   /* ---------- garment builders ---------- */
   function top({ fill, stroke, hem = 470, neck = 'crew', sleeve = 0, puff = 0, bell = 0, pad = 3, gloss = false, extra = '' }) {
     const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .45));
@@ -965,12 +957,6 @@ const ART = (() => {
     if (lapel === 'notch') body += both(g('M186 257 L158 300 L171 311 L177 372 Z', String(fill).startsWith('url') ? fill : dk(fill, .1), { stroke: st, flat: true }) + line('M171 311 L177 372', st, 1.2, .5));
     if (lapel === 'collar') body += both(g('M186 254 L158 288 L181 296 Z', String(fill).startsWith('url') ? fill : dk(fill, .08), { stroke: st, flat: true }));
     return s + armclip(body) + extra;
-  }
-  function socks({ fill, stroke, top = 690, pad = 2, cuff = true, op, extra = '' }) {
-    const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .4));
-    let s = g(sockD(top, pad), fill, { stroke: st, sw: 1.8, op });
-    if (cuff) s += g(cuffD(top, 13, pad), fill, { stroke: st, flat: true, op }) + line(`M${f1(LX(top + 4) - pad + 3)} ${top + 4} L${f1(IX(top + 4) + pad - 3)} ${top + 4} M${f1(LX(top + 9) - pad + 3)} ${top + 9} L${f1(IX(top + 9) + pad - 3)} ${top + 9}`, st, 1, .35);
-    return both(s + extra);
   }
 
   /* ---------- the starter wardrobe ---------- */
@@ -1032,51 +1018,89 @@ const ART = (() => {
   add('dresses', 'babydoll', 'Babydoll Dress', skirt({ fill: 'url(#pat-gingham)', stroke: '#c0508e', waist: 392, hem: 612, flare: 52, band: false, pleat: 7 }) + top({ fill: 'url(#pat-gingham)', stroke: '#c0508e', neck: 'scoop', hem: 400, sleeve: 352, puff: 12 }) + g(bandD(392, 8, 4), '#ff8cc6', { stroke: '#c0508e', flat: true }));
   add('dresses', 'pinafore', 'Plaid Pinafore', top({ fill: '#ffffff', stroke: '#9a8aa6', neck: 'crew', hem: 440, sleeve: 352, puff: 6 }) + skirt({ fill: 'url(#pat-plaid-r)', stroke: '#3a0d14', waist: 420, hem: 600, flare: 22, band: false, pleat: 8 }) + g(M([166, 340]) + L([234, 340]) + L([238, 430]) + L([162, 430]) + ' Z', 'url(#pat-plaid-r)', { stroke: '#3a0d14' }) + both(line('M170 342 L176 268', '#3a0d14', 7, 1) + line('M170 342 L176 268', '#b3202e', 4.5, 1)));
 
-  // SOCKS
-  add('socks', 'knee-white', 'Knee Socks · White', socks({ fill: '#ffffff', stroke: '#a99bb5', top: 690 }));
-  add('socks', 'knee-black', 'Knee Socks · Black', socks({ fill: '#231a27', top: 690 }));
-  add('socks', 'knee-pink', 'Knee Socks · Pink', socks({ fill: '#ffa8d4', top: 690 }));
-  add('socks', 'ankle-ruffle', 'Ruffle Ankle Socks', both(g(sockD(846, 2), '#ffffff', { stroke: '#a99bb5', sw: 1.6 }) + [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${f1(LX(846) - 2 + i * ((IX(846) + 2) - (LX(846) - 2)) / 5)}" cy="846" r="5" fill="#fff" stroke="#a99bb5" stroke-width="1.2"/>`).join('')));
-  add('socks', 'thigh-stripe', 'Striped Thigh-Highs', socks({ fill: 'url(#pat-stripe)', stroke: '#9b2a6b', top: 592 }));
-  add('socks', 'warmers', 'Fluffy Leg Warmers', both(g(M([LX(700) - 6, 700]) + cr([[LX(700) - 6, 700], [LX(772) - 7, 772], [LX(860) - 8, 878]]) + L([IX(878) + 3, 878]) + cr([[IX(878) + 3, 878], [IX(772) + 3, 772], [IX(700) + 3, 700]]) + ' Z', 'url(#pat-fur)', { stroke: '#c05a96' }) + line(`M${f1(LX(712) - 6)} 712 L${f1(IX(712) + 2)} 712 M${f1(LX(866) - 8)} 866 L${f1(IX(866) + 2)} 866`, '#c05a96', 1.4, .5)));
-  add('socks', 'tights', 'Sheer Tights', both(g(sockD(556, 1.5), '#1b1220', { stroke: '#0b070c', sw: 1.2, op: .5, flat: true })) + g('M150 556 Q200 548 250 556 L252 566 L148 566 Z', '#1b1220', { flat: true, op: .5, stroke: '#0b070c', sw: .8 }));
+  /* ---------- footwear, drawn straight on the canonical feet (left foot; both() mirrors) ---------- */
+  const yC = y => lerpTable(YMAP, y);   // design y → canonical y
+  const legO = y => y < 880 ? interp(OUT_C, y) : interp(FOOT_SIDE_O, y);
+  const legI = y => Math.min(199.6, y < 880 ? interp(INN_C, y) : interp(rev(FOOT_SIDE_I), y));
+  // the foot (and leg from canonical y top) grown by pad; the open top edge bows down by dip
+  function bootD(top, pad, dip = 0, fp = pad) {
+    const ys = []; for (let y = top; y < 926; y += 14) ys.push(y);
+    const o = ys.map(y => [legO(y) - pad, y]), i = rev(ys).map(y => [legI(y) + pad, y]);
+    const front = [[150.4 - fp, 931 + fp * .2], [153.6 - fp * .7, 938.6 + fp * .5], [162.6, 944 + fp * .85], [173, 946.4 + fp], [183.6, 947.8 + fp], [190.2 + fp * .6, 944.8 + fp * .6], [192.6 + fp, 936 + fp * .2]];
+    const q = [...o, ...front, ...i];
+    return M(q[0]) + cr(q) + ` Q${f1((q[0][0] + q.at(-1)[0]) / 2)} ${f1(top + dip)} ${pt(q[0])} Z`;
+  }
+  // a sole seen from the front: follows the toe box, flat on the floor
+  function soleD(pad, h) {
+    const t = [[149.6 - pad, 932 + pad * .3], [157.6, 940.4 + pad * .7], [171, 944.6 + pad], [183.6, 945.8 + pad], [193.4 + pad, 937 + pad * .3]];
+    const G = FLOOR_Y + .8 + pad + h;
+    const bt = [[194.4 + pad, G - 3.2], [184, G], [166, G], [148.6 - pad, G - 3.2]];
+    return M(t[0]) + cr(t) + L(bt[0]) + cr(bt) + ' Z';
+  }
+  // a band across the leg or foot at canonical y, curving down by bow in the middle
+  function strapC(y, h, pad, bow = 3) {
+    const a = legO(y) - pad, b = legI(y) + pad, a2 = legO(y + h) - pad, b2 = legI(y + h) + pad;
+    return `M${f1(a)} ${f1(y)} Q${f1((a + b) / 2)} ${f1(y + bow)} ${f1(b)} ${f1(y)} L${f1(b2)} ${f1(y + h)} Q${f1((a2 + b2) / 2)} ${f1(y + h + bow)} ${f1(a2)} ${f1(y + h)} Z`;
+  }
+  const strapLine = (y, pad, bow = 2) => { const a = legO(y) - pad, b = legI(y) + pad; return `M${f1(a)} ${f1(y)} Q${f1((a + b) / 2)} ${f1(y + bow)} ${f1(b)} ${f1(y)}`; };
+  const DC = svg => toCanon(mapSVG(svg, NARROW));   // a design-space fragment → canonical
+  const addC = (cat, id, name, svg) => { add(cat, id, name, flattenMirror(svg)); C.at(-1).canon = true; };
+  function socks({ fill, stroke, top = 690, pad = 2, cuff = true, op, extra = '' }) {
+    const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .4)), T = yC(top);
+    let s = g(bootD(T, pad, 2, pad + .6), fill, { stroke: st, sw: 1.8, op });
+    if (cuff) s += g(strapC(T, 13, pad + .4, 2), fill, { stroke: st, flat: true, op }) + line(strapLine(T + 4.5, pad - 2.4) + ' ' + strapLine(T + 9, pad - 2.4), st, 1, .35);
+    return both(s + extra);
+  }
 
-  // SHOES (left foot, mirrored)
+  // SOCKS
+  addC('socks', 'knee-white', 'Knee Socks · White', socks({ fill: '#ffffff', stroke: '#a99bb5', top: 690 }));
+  addC('socks', 'knee-black', 'Knee Socks · Black', socks({ fill: '#231a27', top: 690 }));
+  addC('socks', 'knee-pink', 'Knee Socks · Pink', socks({ fill: '#ffa8d4', top: 690 }));
+  addC('socks', 'ankle-ruffle', 'Ruffle Ankle Socks', (() => {
+    const T = yC(846), a = legO(T) - 2, b = legI(T) + 2;
+    return socks({ fill: '#ffffff', stroke: '#a99bb5', top: 846, cuff: false, extra: [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${f1(a + i * (b - a) / 5)}" cy="${f1(T + Math.sin(i / 5 * Math.PI) * 1.6)}" r="5" fill="#fff" stroke="#a99bb5" stroke-width="1.2"/>`).join('') });
+  })());
+  addC('socks', 'thigh-stripe', 'Striped Thigh-Highs', socks({ fill: 'url(#pat-stripe)', stroke: '#9b2a6b', top: 592 }));
+  add('socks', 'warmers', 'Fluffy Leg Warmers', both(g(M([LX(700) - 6, 700]) + cr([[LX(700) - 6, 700], [LX(772) - 7, 772], [LX(860) - 8, 878]]) + L([IX(878) + 3, 878]) + cr([[IX(878) + 3, 878], [IX(772) + 3, 772], [IX(700) + 3, 700]]) + ' Z', 'url(#pat-fur)', { stroke: '#c05a96' }) + line(`M${f1(LX(712) - 6)} 712 L${f1(IX(712) + 2)} 712 M${f1(LX(866) - 8)} 866 L${f1(IX(866) + 2)} 866`, '#c05a96', 1.4, .5)));
+  addC('socks', 'tights', 'Sheer Tights', both(g(bootD(yC(556), 1.5, 0, 1.5), '#1b1220', { stroke: '#0b070c', sw: 1.2, op: .5, flat: true })) + DC(g('M150 556 Q200 548 250 556 L252 566 L148 566 Z', '#1b1220', { flat: true, op: .5, stroke: '#0b070c', sw: .8 })));
+
+  // SHOES (left foot, mirrored), shaped round the flat feet
+  const FX = 171.5;   // middle of the left foot
   const sneaker = (c, sole) => both(
-    `<rect x="147" y="926" width="52" height="30" rx="9" fill="${sole}" stroke="${dk(sole, .45)}" stroke-width="2"/>` + line('M150 941 L196 941', dk(sole, .3), 1.6, .6) +
-    g('M162 858 C157 872 153 896 152 914 C151 922 152 928 154 931 L200 931 C201 916 200 896 197 878 C196 870 194 862 192 858 Z', c) +
-    g('M153 914 C162 903 192 903 200 914 L200 931 L154 931 Z', lt(c, .35), { flat: true }) +
-    `<ellipse cx="177" cy="859" rx="15" ry="4.5" fill="${dk(c, .35)}"/>` + line('M165 876 L190 876 M164 888 L191 888 M163 900 L192 900', dk(c, .5), 2.2, .8) +
-    `<path d="${starPath(160, 910, 5, 2.2)}" fill="#ffd84a"/>`);
-  const maryjane = (c) => both(
-    `<rect x="151" y="941" width="52" height="19" rx="6" fill="${dk(c, .35)}"/>` +
-    g('M156 901 C154 918 156 936 163 944 C170 952 186 953 193 946 C199 940 200 920 198 901 C188 913 166 913 156 901 Z', c, { gloss: true }) +
-    g('M157 891 C170 896 186 896 197 891 L197 898 C186 903 170 903 157 898 Z', c, { flat: true }) + `<circle cx="189" cy="895" r="2.6" fill="#e9d48a"/>` +
-    `<ellipse cx="169" cy="930" rx="6" ry="3" fill="#fff" opacity=".45"/>`);
-  const boots = (c, top, stroke) => both(
-    `<rect x="149" y="939" width="56" height="23" rx="7" fill="${dk(c, .5)}"/>` + g(sockD(top, 5), c, { stroke: stroke || dk(c, .5) }) +
-    g(cuffD(top, 9, 5), dk(c, .12), { stroke: stroke || dk(c, .5), flat: true }) + line(`M${f1(LX(top + 30) - 1)} ${top + 30} L${f1(LX(860) - 1)} 860`, '#fff', 3, .35));
-  add('shoes', 'sneaker-white', 'Platform Sneakers', sneaker('#ffffff', '#f4eef8'));
-  add('shoes', 'sneaker-pink', 'Platform Sneakers · Pink', sneaker('#ff9ccf', '#ffffff'));
-  add('shoes', 'mj-black', 'Mary Janes · Black', maryjane('#1d1520'));
-  add('shoes', 'mj-red', 'Mary Janes · Cherry', maryjane('#d1213a'));
-  add('shoes', 'boots-white', 'Knee Boots · White', boots('#f7f3fb', 690, '#a49bb0'));
-  add('shoes', 'boots-black', 'Knee Boots · Black', boots('#1d1520', 690));
-  add('shoes', 'sandals', 'Platform Sandals', both(
-    g('M150 929 L198 929 L199 962 L146 962 Z', '#9d5cf0', { stroke: '#5a2aa0' }) + line('M150 935 L197 935', '#d6b8ff', 2, .7) +
-    g(cuffD(858, 9, 3), '#9d5cf0', { stroke: '#5a2aa0', flat: true }) + line('M177 866 L177 906', '#9d5cf0', 4, 1) +
-    g('M157 906 C168 900 188 900 197 906 L197 917 C188 911 168 911 157 917 Z', '#9d5cf0', { stroke: '#5a2aa0', flat: true })));
-  add('shoes', 'fluffy', 'Fluffy Boots', both(
-    `<rect x="146" y="942" width="53" height="18" rx="8" fill="#8c6a48"/>` + g(sockD(780, 9), 'url(#pat-fur-tan)', { stroke: '#8c6a48' }) +
-    Array.from({ length: 7 }, (_, i) => `<circle cx="${f1(LX(780) - 10 + i * ((IX(780) + 10) - (LX(780) - 10)) / 6)}" cy="780" r="8" fill="#f3e0c6" stroke="#c9a782" stroke-width="1.2"/>`).join('')));
-  add('shoes', 'flats', 'Ballet Flats', both(
-    `<rect x="154" y="950" width="45" height="8" rx="3" fill="#c0508e"/>` +
-    g('M156 906 C154 924 156 941 163 949 C170 956 187 957 194 950 C200 943 200 922 198 906 C188 916 166 916 156 906 Z', '#ffb3d6', { stroke: '#c0508e' }) +
-    `<path d="M171 912 L177 916 L171 920 Z M183 912 L177 916 L183 920 Z" fill="#ff4fae"/>`));
-  add('shoes', 'loafers', 'Chunky Loafers', both(
-    `<path d="M149 936 L199 936 L199 961 L149 961 Z" fill="#141015"/>` + line('M154 958 L158 958 M163 958 L167 958 M172 958 L176 958 M181 958 L185 958 M190 958 L194 958', '#4a3f4d', 2, 1) +
-    g('M155 895 C153 914 155 932 162 940 C170 948 186 948 194 942 C200 934 201 914 199 895 C190 905 164 905 155 895 Z', '#2a1d24', { gloss: true }) +
-    g('M158 911 L196 911 L196 920 L158 920 Z', '#3a2a33', { flat: true }) + `<rect x="172" y="913" width="10" height="3.5" rx="1.5" fill="#141015"/>`));
+    g(soleD(3.4, 10), sole, { stroke: dk(sole, .45), flat: true }) + line(`M147.4 ${FLOOR_Y - 3} Q${FX} ${FLOOR_Y + 15} 196 ${FLOOR_Y - 2}`, dk(sole, .3), 1.6, .6) +
+    g(bootD(884, 3.2, 3), c) + g(bootD(925, 3.2, 3), lt(c, .35), { flat: true }) +
+    `<ellipse cx="${FX}" cy="885" rx="10" ry="3.6" fill="${dk(c, .35)}"/>` + line([893, 900, 907, 914].map(y => `M${FX - 8} ${y} L${FX + 8} ${y + 1}`).join(' '), dk(c, .5), 2.2, .8) +
+    `<path d="${starPath(156.6, 916, 4.6, 2)}" fill="#ffd84a"/>`);
+  const maryjane = c => both(
+    g(soleD(2.6, 6), dk(c, .35), { flat: true, stroke: dk(c, .55) }) +
+    g(bootD(912, 2.6, 6), c, { gloss: true }) +
+    g(strapC(895, 5, 1.4, 2.5), c, { flat: true }) + `<circle cx="${f1(legO(897.5) + .4)}" cy="897.5" r="2.4" fill="#e9d48a"/>` +
+    `<ellipse cx="165" cy="933" rx="5" ry="2.6" fill="#fff" opacity=".4"/>`);
+  const boots = (c, top, stroke) => { const T = yC(top), st = stroke || dk(c, .5); return both(
+    g(soleD(5.6, 7), dk(c, .5), { flat: true, stroke: st }) + g(bootD(T, 5, 2, 5.4), c, { stroke: st }) +
+    g(strapC(T, 9, 5.8, 2), dk(c, .12), { stroke: st, flat: true }) + line(`M${f1(legO(T + 30) + 1)} ${f1(T + 30)} L${f1(legO(866) + 1)} 866`, '#fff', 3, .35)); };
+  addC('shoes', 'sneaker-white', 'Platform Sneakers', sneaker('#ffffff', '#f4eef8'));
+  addC('shoes', 'sneaker-pink', 'Platform Sneakers · Pink', sneaker('#ff9ccf', '#ffffff'));
+  addC('shoes', 'mj-black', 'Mary Janes · Black', maryjane('#1d1520'));
+  addC('shoes', 'mj-red', 'Mary Janes · Cherry', maryjane('#d1213a'));
+  addC('shoes', 'boots-white', 'Knee Boots · White', boots('#f7f3fb', 690, '#a49bb0'));
+  addC('shoes', 'boots-black', 'Knee Boots · Black', boots('#1d1520', 690));
+  // platform sandals: the toes and polish stay on show
+  addC('shoes', 'sandals', 'Platform Sandals', both(
+    g(soleD(1.6, 13), '#9d5cf0', { stroke: '#5a2aa0' }) + line(`M149 ${FLOOR_Y - 4} Q${FX} ${FLOOR_Y + 9} 194.4 ${FLOOR_Y - 5}`, '#d6b8ff', 2, .7) +
+    g(strapC(881, 6, 1.6, 2), '#9d5cf0', { stroke: '#5a2aa0', flat: true }) + line(`M${FX} 888 L${FX} 921`, '#9d5cf0', 4, 1) +
+    g(strapC(919, 7, 1.8, 3.5), '#9d5cf0', { stroke: '#5a2aa0', flat: true })));
+  addC('shoes', 'fluffy', 'Fluffy Boots', (() => { const T = yC(780), a = legO(T) - 10, b = legI(T) + 10; return both(
+    g(soleD(9.5, 6), '#8c6a48', { flat: true, stroke: '#6b4f34' }) + g(bootD(T, 9, 2, 9.5), 'url(#pat-fur-tan)', { stroke: '#8c6a48' }) +
+    Array.from({ length: 7 }, (_, i) => `<circle cx="${f1(a + i * (b - a) / 6)}" cy="${f1(T + Math.sin(i / 6 * Math.PI) * 2)}" r="8" fill="#f3e0c6" stroke="#c9a782" stroke-width="1.2"/>`).join('')); })());
+  addC('shoes', 'flats', 'Ballet Flats', both(
+    g(soleD(2.2, 3), '#c0508e', { flat: true }) +
+    g(bootD(916, 2.2, 7), '#ffb3d6', { stroke: '#c0508e' }) +
+    `<path d="M${FX - 6} 919 L${FX} 923 L${FX - 6} 927 Z M${FX + 6} 919 L${FX} 923 L${FX + 6} 927 Z" fill="#ff4fae"/>`));
+  addC('shoes', 'loafers', 'Chunky Loafers', both(
+    g(soleD(3, 9), '#141015', { flat: true, stroke: '#0b070c' }) + line([152, 159, 166, 173, 180, 187, 193].map(x => `M${x} ${FLOOR_Y + 9} L${x} ${FLOOR_Y + 12}`).join(' '), '#4a3f4d', 2, 1) +
+    g(bootD(898, 2.8, 4), '#2a1d24', { gloss: true }) +
+    g(strapC(911, 7, 2.6, 3), '#3a2a33', { flat: true }) + `<rect x="${FX - 5}" y="914" width="10" height="3.4" rx="1.5" fill="#141015"/>`));
 
   // HATS
   add('hats', 'bucket-denim', 'Bucket Hat · Denim', g('M126 98 C124 58 156 26 200 26 C244 26 276 58 274 98 Z', 'url(#pat-denim)', { stroke: '#2c4a78' }) + g('M124 92 L276 92 C296 98 312 112 316 126 C280 136 120 136 84 126 C88 112 104 98 124 92 Z', 'url(#pat-denim)', { stroke: '#2c4a78' }) + line('M98 122 C150 130 250 130 302 122', '#e7f0ff', 1.6, .8, ' stroke-dasharray="4 4"'));
@@ -1280,7 +1304,8 @@ const ART = (() => {
     const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5), sh = dk(skin, .16), rimC = mix(skin, '#5a1838', .55);
     const lw = (d, c, w, op) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
     // Shading follows the edges: a soft blurred band inside each outline, so it never ends in a straight line.
-    const torso = `<path d="${BODY_C}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/>` +
+    const torso = both(`<ellipse cx="172" cy="${FLOOR_Y - 1}" rx="25" ry="4.6" fill="#2a0f30" opacity=".16" filter="url(#rimS)"/>`) +
+      `<path d="${BODY_C}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/>` +
       both(`<path d="${FOOT_D}" fill="${skin}"/>`) +
       `<clipPath id="bodyRimClip"><path d="${BODY_C}"/><path d="${FOOT_D}"/><path d="${FOOT_D}" transform="${MIRROR}"/></clipPath>` +
       `<g clip-path="url(#bodyRimClip)" mask="url(#volfade)"><g filter="url(#rim)" opacity=".34">${lw(BODY_EDGE_C, rimC, 13, 1)}${both(lw(FOOT_EDGE, rimC, 11, 1))}</g></g>` +
@@ -1337,10 +1362,10 @@ const ART = (() => {
     }
     let feet = '';
     TOES.forEach(([a, b, tip], i) => {
-      const big = i === 4, hw = big ? 2.5 : 1.05, cx = (a + b) / 2 + (big ? .6 : .1), bed = big ? 4.6 : 3;
-      feet += `<g transform="translate(${f1(cx)} ${f1(tip - bed - .5)})">${nailSVG(hw, bed, 'round', mk.toes, natural, 0)}</g>`;
+      const big = i === 4, hw = big ? 2.9 : 1.15, cx = (a + b) / 2 + (big ? .5 : 0), bed = big ? 4 : 2.6;
+      feet += `<g transform="translate(${f1(cx)} ${f1(tip - bed - .4)})">${nailSVG(hw, bed, 'round', mk.toes, natural, 0)}</g>`;
     });
-    return both(hand + feet);
+    return { hand: both(hand), feet: both(feet) };
   }
   function base(av) {
     const c = av.base || BASE_COLORS[0][1], st = dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
@@ -1387,7 +1412,7 @@ const ART = (() => {
       [880, 157, A.anL[0], A.anR[0], my('anL', 'anR')],
     ];
     const yp = [[46, A.crown[1]], ...lv.map(l => [l[0], l[4]])];
-    yp.push([955, lv[5][4] + 75 * (lv[5][4] - lv[4][4]) / (880 - 683)]);
+    yp.push([FLOOR_Y, lv[5][4] + (FLOOR_Y - 880) * (lv[5][4] - lv[4][4]) / (880 - 683)]);
     function Wf(x, y) {
       const Y = lerpTable(yp, y);
       let i = 0;
@@ -1468,7 +1493,8 @@ const ART = (() => {
       layers.push({ z: 10, s: `<g data-cat="body">${cached('body' + av.skin, () => body(av))}</g>` });
       layers.push({ z: 78, s: `<g data-cat="body" transform="${HEAD_T}">${head(av, mk)}</g>` });
       layers.push({ z: 11, s: `<g data-cat="body">${cached('base' + av.base, () => toCanon(base(av)))}</g>` });
-      layers.push({ z: 12, s: `<g data-cat="body">${nails(av, mk)}</g>` });
+      const nl = nails(av, mk), covered = worn.some(w => !w.item.builtin && ARMS_FRONT[w.item.cat] && !armsFront(w.item));
+      layers.push({ z: 12, s: `<g data-cat="body">${nl.feet}</g>` }, { z: covered ? 12 : 61, s: `<g data-cat="body">${nl.hand}</g>` });
       if (!photoHair) layers.push({ z: 80, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hf' + hk, () => mapSVG(hair.front(hc), HAIR_STRETCH))}</g>` });
     }
     let sel = model && opts.fitId === model.item.id ? model.item : null;
@@ -2528,8 +2554,8 @@ const Cutout = (() => {
       case 'jackets': r = byH(265, 200, 198); if (r.w > 340) r = byW(340, 200, 198); if (r.w < 205) r = byW(205, 200, 198); break;
       case 'dresses': r = byW(196, 200, 205); if (r.h > 700) r = byH(700, 200, 205); if (r.h < 300) r = byH(330, 200, 205); break;
       case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 617, w: 185, h: 535 } : byW(185, 200, 350); break;
-      case 'socks': r = byW(92, 200, 0); if (r.h > 400) r = byH(400, 200, 0); r.cy = 952 - r.h / 2; break;
-      case 'shoes': r = byW(106, 200, 0); if (r.h > 200) r = byH(200, 200, 0); r.cy = 964 - r.h / 2; break;
+      case 'socks': r = byW(92, 200, 0); if (r.h > 400) r = byH(400, 200, 0); r.cy = 950 - r.h / 2; break;
+      case 'shoes': r = byW(106, 200, 0); if (r.h > 200) r = byH(200, 200, 0); r.cy = 958 - r.h / 2; break;
       case 'hats': r = byW(124, 200, 0); if (r.h > 104) r = byH(104, 200, 0); r.cy = 84 - r.h / 2 + r.h * .15; break;
       case 'glasses': r = byW(93, 200, 0); r.cy = 107; break;
       case 'hair': r = byW(118, 200, 32); if (r.h > 400) r = byH(400, 200, 32); break;
@@ -2582,7 +2608,7 @@ const Cutout = (() => {
         return { cx: 200, cy: f1(350 + h / 2), w: f1(W * s), h: f1(h), r: 0, z: 0 };
       }
       case 'shoes': case 'socks': {
-        const shoe = cat === 'shoes', bottom = shoe ? 962 : 952;
+        const shoe = cat === 'shoes', bottom = shoe ? 958 : 950;
         const single = !f.pair && f.parts === 1 && f.runsAt(.3).length < 2 && f.runsAt(.7).length < 2;
         if (single) { s = (shoe ? 46 : 40) / W; return { ...put(s, 172, bottom - H * s), pair: true }; }
         s = (shoe ? 106 : 92) / W; return put(s, 200, bottom - H * s);

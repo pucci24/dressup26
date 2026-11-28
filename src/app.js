@@ -131,8 +131,8 @@
       case 'jackets': r = byH(265, 200, 198); if (r.w > 340) r = byW(340, 200, 198); if (r.w < 205) r = byW(205, 200, 198); break;
       case 'dresses': r = byW(196, 200, 205); if (r.h > 700) r = byH(700, 200, 205); if (r.h < 300) r = byH(330, 200, 205); break;
       case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 617, w: 185, h: 535 } : byW(185, 200, 350); break;
-      case 'socks': r = byW(92, 200, 0); if (r.h > 400) r = byH(400, 200, 0); r.cy = 952 - r.h / 2; break;
-      case 'shoes': r = byW(106, 200, 0); if (r.h > 200) r = byH(200, 200, 0); r.cy = 964 - r.h / 2; break;
+      case 'socks': r = byW(92, 200, 0); if (r.h > 400) r = byH(400, 200, 0); r.cy = 950 - r.h / 2; break;
+      case 'shoes': r = byW(106, 200, 0); if (r.h > 200) r = byH(200, 200, 0); r.cy = 958 - r.h / 2; break;
       case 'hats': r = byW(124, 200, 0); if (r.h > 104) r = byH(104, 200, 0); r.cy = 84 - r.h / 2 + r.h * .15; break;
       case 'glasses': r = byW(93, 200, 0); r.cy = 107; break;
       case 'hair': r = byW(118, 200, 32); if (r.h > 400) r = byH(400, 200, 32); break;
@@ -185,7 +185,7 @@
         return { cx: 200, cy: f1(350 + h / 2), w: f1(W * s), h: f1(h), r: 0, z: 0 };
       }
       case 'shoes': case 'socks': {
-        const shoe = cat === 'shoes', bottom = shoe ? 962 : 952;
+        const shoe = cat === 'shoes', bottom = shoe ? 958 : 950;
         const single = !f.pair && f.parts === 1 && f.runsAt(.3).length < 2 && f.runsAt(.7).length < 2;
         if (single) { s = (shoe ? 46 : 40) / W; return { ...put(s, 172, bottom - H * s), pair: true }; }
         s = (shoe ? 106 : 92) / W; return put(s, 200, bottom - H * s);
