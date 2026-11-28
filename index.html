@@ -1385,11 +1385,6 @@ const ART = (() => {
     });
     return { hand: both(hand), feet: both(feet) };
   }
-  // bare feet (with painted toenails) for closet icons, so open shoes and sheer socks read as worn
-  function feet(av, mk) {
-    const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5);
-    return both(`<path d="${FOOT_D}" fill="${skin}" stroke="${ol}" stroke-width="2" stroke-linejoin="round"/><path d="${FOOT_DETAIL}" fill="none" stroke="${ol}" stroke-width="1.1" stroke-linecap="round" opacity=".35"/>`) + nails(av, mk || {}).feet;
-  }
   function base(av) {
     const c = av.base || BASE_COLORS[0][1], st = dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
     // bra: sweetheart top, band down to just above the ribs
@@ -1607,7 +1602,7 @@ const ART = (() => {
 
   return {
     W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
-    doll, headOnly, room, feet, nailD, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
+    doll, headOnly, room, nailD, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
     ANCHORS0, makeWarp, displayFit, itemScale, isHeadItem, armsFront,
     leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
   };
@@ -2853,7 +2848,7 @@ const Cutout = (() => {
     h += iconTile(`data-add="${cat}"`, ICON.plus, 'Add photos');
     h += iconTile(`data-none="${cat}"`, ICON.none, 'None', !worn.size, 'none');
     h += mine.map(i => photoTile(i, worn.has(i.id))).join('');
-    if (starter.length) h += groupLabel('STARTER') + starter.map(i => svgTile(`data-wear="${i.id}"`, vbFor(i), (cat === 'shoes' || cat === 'socks' ? ART.feet(S.avatar, makeupObj()) : '') + i.svg.replace(/ clip-path="url\(#noarms\)"/g, ''), i.name, worn.has(i.id))).join('');
+    if (starter.length) h += groupLabel('STARTER') + starter.map(i => svgTile(`data-wear="${i.id}"`, vbFor(i), i.svg.replace(/ clip-path="url\(#noarms\)"/g, ''), i.name, worn.has(i.id))).join('');
     drawerIn.innerHTML = h + '</div>';
   }
   // a fingertip (or big toe) pointing down, as on the doll, with its nail growing toward the tip
