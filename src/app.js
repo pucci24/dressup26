@@ -118,21 +118,21 @@
     const byH = (h, cx, top) => ({ cx, cy: top + h / 2, w: h / a, h });
     let r;
     switch (cat) {
-      case 'tops': r = byH(205, 200, 200); if (r.w > 340) r = byW(340, 200, 200); if (r.w < 190) r = byW(190, 200, 200); break;
-      case 'jackets': r = byH(265, 200, 194); if (r.w > 370) r = byW(370, 200, 194); if (r.w < 230) r = byW(230, 200, 194); break;
-      case 'dresses': r = byW(225, 200, 200); if (r.h > 700) r = byH(700, 200, 200); if (r.h < 300) r = byH(330, 200, 200); break;
-      case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 655, w: 205, h: 510 } : byW(205, 200, 398); break;
+      case 'tops': r = byH(210, 200, 215); if (r.w > 330) r = byW(330, 200, 215); if (r.w < 180) r = byW(180, 200, 215); break;
+      case 'jackets': r = byH(270, 200, 208); if (r.w > 360) r = byW(360, 200, 208); if (r.w < 220) r = byW(220, 200, 208); break;
+      case 'dresses': r = byW(210, 200, 215); if (r.h > 700) r = byH(700, 200, 215); if (r.h < 300) r = byH(330, 200, 215); break;
+      case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 657, w: 190, h: 495 } : byW(190, 200, 408); break;
       case 'socks': r = byW(112, 200, 0); if (r.h > 400) r = byH(400, 200, 0); r.cy = 952 - r.h / 2; break;
       case 'shoes': r = byW(132, 200, 0); if (r.h > 220) r = byH(220, 200, 0); r.cy = 964 - r.h / 2; break;
-      case 'hats': r = byW(140, 200, 0); if (r.h > 110) r = byH(110, 200, 0); r.cy = 82 - r.h / 2 + r.h * .15; break;
-      case 'glasses': r = byW(108, 200, 0); r.cy = 108; break;
-      case 'hair': r = byW(134, 200, 26); if (r.h > 380) r = byH(380, 200, 26); break;
-      case 'model': r = byH(913, 200, 42); break;
+      case 'hats': r = byW(150, 200, 0); if (r.h > 118) r = byH(118, 200, 0); r.cy = 89 - r.h / 2 + r.h * .15; break;
+      case 'glasses': r = byW(112, 200, 0); r.cy = 116; break;
+      case 'hair': r = byW(142, 200, 30); if (r.h > 400) r = byH(400, 200, 30); break;
+      case 'model': r = byH(921, 200, 34); break;
       case 'jewelry':
-        if (sub === 'ears') { r = byH(26, 154, 120); if (r.w > 22) r = byW(22, 154, 120); }
-        else if (sub === 'wrist') { r = byW(34, 62, 498); }
-        else if (sub === 'hair') { r = byW(32, 172, 50); }
-        else { r = byW(62, 200, 178); if (r.h > 100) r = byH(100, 200, 178); }
+        if (sub === 'ears') { r = byH(28, 150, 127); if (r.w > 24) r = byW(24, 150, 127); }
+        else if (sub === 'wrist') { r = byW(30, 44, 520); }
+        else if (sub === 'hair') { r = byW(34, 171, 54); }
+        else { r = byW(56, 200, 190); if (r.h > 100) r = byH(100, 200, 190); }
         break;
       default: r = byW(150, 200, 300);
     }
@@ -188,8 +188,8 @@
   const curWarp = () => { const m = modelItem(); return m && m.anchors ? ART.makeWarp(m.anchors) : null; };
   function faceBox() {
     const w = curWarp();
-    if (!w) return [124, 22, 152, 158];
-    const c = w.headPt(200, 101), z = 158 * w.hs;
+    if (!w) return [115, 27, 170, 170];
+    const c = w.headPt(200, 111.5), z = 170 * w.hs;
     return [c[0] - z / 2, c[1] - z / 2, z, z];
   }
   function wantVB() {
@@ -528,15 +528,15 @@
       const H = bot - top; if (H < 20) return null;
       const f = it.fit, flip = !!f.flip, rr = (f.r || 0) * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr);
       const toStage = (u, v) => { const lx = ((flip ? cw - u : u) / cw - .5) * f.w, ly = (v / ch - .5) * f.h; return [f.cx + lx * cs - ly * sn, f.cy + lx * sn + ly * cs]; };
-      const rowAt = y => Math.max(0, Math.min(ch - 1, Math.round(top + (y - 42) / 913 * H)));
-      const vw = rowAt(395); let sum = 0, n = 0;
+      const rowAt = y => Math.max(0, Math.min(ch - 1, Math.round(top + (y - 34) / 921 * H)));
+      const vw = rowAt(416); let sum = 0, n = 0;
       for (let u = 0; u < cw; u++) if (A(u, vw) > 40) { sum += u; n++; }
-      const mid = n ? Math.round(sum / n) : Math.round(cw / 2), ppu = H / 913;
+      const mid = n ? Math.round(sum / n) : Math.round(cw / 2), ppu = H / 921;
       const out = (v, dir) => { let u = mid; while (u > 0 && u < cw - 1 && A(u, v) <= 40) u += dir; while (u > 0 && u < cw - 1 && A(u + dir, v) > 40) u += dir; return u; };
       const inward = (v, dir) => { let u = dir > 0 ? 0 : cw - 1; while (u > 0 && u < cw - 1 && A(u, v) <= 40) u += dir; return u; };
       const res = {};
       // level, canonical y, scan, canonical half width, sane range
-      for (const [k, y, scan, half, lo, hi] of [['sh', 226, 'out', 106, .6, 1.5], ['wa', 395, 'out', 72, .55, 1.45], ['hi', 490, 'out', 96, .6, 1.3], ['kn', 711, 'in', 59, .5, 1.6], ['an', 906, 'in', 48, .5, 1.8]]) {
+      for (const [k, y, scan, half, lo, hi] of [['sh', 240, 'out', 108, .6, 1.5], ['wa', 416, 'out', 64, .55, 1.5], ['hi', 500, 'out', 84, .6, 1.35], ['kn', 716, 'in', 54, .5, 1.7], ['an', 900, 'in', 64, .45, 1.8]]) {
         const v = rowAt(y);
         let L = scan === 'out' ? out(v, -1) : inward(v, 1), R = scan === 'out' ? out(v, 1) : inward(v, -1);
         const got = (R - L) / 2, exp = half * ppu;
@@ -544,8 +544,8 @@
         const pL = toStage(L, v), pR = toStage(R, v), [l, r] = pL[0] <= pR[0] ? [pL, pR] : [pR, pL];
         res[k + 'L'] = l.map(f1); res[k + 'R'] = r.map(f1);
       }
-      res.crown = toStage(mid, top).map(f1);
-      res.chin = toStage(mid, rowAt(164)).map(f1);
+      res.crown = toStage(mid, rowAt(46)).map(f1);
+      res.chin = toStage(mid, rowAt(177)).map(f1);
       return res;
     } catch (e) { return null; }
   }
@@ -596,7 +596,7 @@
       <div class="field-label">LAYER</div>
       <div class="seg sm" id="fLayer">${[-15, 0, 15].map((z, i) => `<button type="button" data-z="${z}" class="${(it.fit.z || 0) === z ? 'on' : ''}">${zl[i]}</button>`).join('')}</div>
       ${['tops', 'jackets', 'dresses', 'bottoms'].includes(it.cat) ? `<div class="field-label">DOLL'S ARMS</div>
-      <div class="seg sm" id="fArms"><button type="button" data-arms="1" class="${it.fit.arms !== false ? 'on' : ''}">In front of it</button><button type="button" data-arms="0" class="${it.fit.arms === false ? 'on' : ''}">Behind it</button></div>` : ''}
+      <div class="seg sm" id="fArms"><button type="button" data-arms="1" class="${ART.armsFront(it) ? 'on' : ''}">In front of it</button><button type="button" data-arms="0" class="${ART.armsFront(it) ? '' : 'on'}">Behind it</button></div>` : ''}
       <div class="fit-row"><button type="button" class="chip" data-flip="1">Flip sideways</button></div>
     </div>`;
     $('#fSize').addEventListener('input', e => { const ratio = it.fit.h / it.fit.w; it.fit.w = +e.target.value; it.fit.h = it.fit.w * ratio; redraw(); });
