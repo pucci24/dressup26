@@ -44,6 +44,10 @@
     star: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${ART.starPath(20, 21, 18, 8)}" fill="currentColor"/></svg>`,
     zoom: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
     zoomOut: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m15 15 5 5M7 10h6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    shrink: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    tuck: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 6l2 3 2-1v6h8V8l2 1 2-3-4-3c-1 1.5-5 1.5-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 13h12v8h-4l-2-4-2 4H6z" fill="currentColor" opacity=".9"/></svg>',
+    boot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h6v10l5 3c1.5 1 1.5 3 0 3H7z" fill="currentColor" opacity=".9"/><path d="M3 3h4M3 7h4M3 11h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>',
     palette: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="7.5" cy="11" r="1.6" fill="currentColor"/><circle cx="10" cy="7" r="1.6" fill="currentColor"/><circle cx="15" cy="7" r="1.6" fill="currentColor"/></svg>',
   };
 
@@ -114,21 +118,21 @@
     const byH = (h, cx, top) => ({ cx, cy: top + h / 2, w: h / a, h });
     let r;
     switch (cat) {
-      case 'tops': r = byH(215, 200, 262); if (r.w > 300) r = byW(300, 200, 262); if (r.w < 130) r = byW(130, 200, 262); break;
-      case 'jackets': r = byH(275, 200, 254); if (r.w > 330) r = byW(330, 200, 254); if (r.w < 170) r = byW(170, 200, 254); break;
-      case 'dresses': r = byW(190, 200, 262); if (r.h > 660) r = byH(660, 200, 262); if (r.h < 260) r = byH(300, 200, 262); break;
-      case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 438 + 226, w: 152, h: 452 } : byW(152, 200, 434); break;
-      case 'socks': r = byW(104, 200, 0); if (r.h > 380) r = byH(380, 200, 0); r.cy = 952 - r.h / 2; break;
-      case 'shoes': r = byW(128, 200, 0); if (r.h > 220) r = byH(220, 200, 0); r.cy = 962 - r.h / 2; break;
-      case 'hats': r = byW(210, 200, 0); if (r.h > 160) r = byH(160, 200, 0); r.cy = 120 - r.h / 2 + r.h * .15; break;
-      case 'glasses': r = byW(164, 200, 0); r.cy = 160; break;
-      case 'hair': r = byW(204, 200, 34); if (r.h > 560) r = byH(560, 200, 34); break;
-      case 'model': r = byH(912, 200, 40); break;
+      case 'tops': r = byH(205, 200, 200); if (r.w > 340) r = byW(340, 200, 200); if (r.w < 190) r = byW(190, 200, 200); break;
+      case 'jackets': r = byH(265, 200, 194); if (r.w > 370) r = byW(370, 200, 194); if (r.w < 230) r = byW(230, 200, 194); break;
+      case 'dresses': r = byW(225, 200, 200); if (r.h > 700) r = byH(700, 200, 200); if (r.h < 300) r = byH(330, 200, 200); break;
+      case 'bottoms': r = a > 1.5 ? { cx: 200, cy: 655, w: 205, h: 510 } : byW(205, 200, 398); break;
+      case 'socks': r = byW(112, 200, 0); if (r.h > 400) r = byH(400, 200, 0); r.cy = 952 - r.h / 2; break;
+      case 'shoes': r = byW(132, 200, 0); if (r.h > 220) r = byH(220, 200, 0); r.cy = 964 - r.h / 2; break;
+      case 'hats': r = byW(140, 200, 0); if (r.h > 110) r = byH(110, 200, 0); r.cy = 82 - r.h / 2 + r.h * .15; break;
+      case 'glasses': r = byW(108, 200, 0); r.cy = 108; break;
+      case 'hair': r = byW(134, 200, 26); if (r.h > 380) r = byH(380, 200, 26); break;
+      case 'model': r = byH(913, 200, 42); break;
       case 'jewelry':
-        if (sub === 'ears') { r = byH(40, 128, 176); if (r.w > 34) r = byW(34, 128, 176); }
-        else if (sub === 'wrist') { r = byW(34, 109, 524); }
-        else if (sub === 'hair') { r = byW(48, 158, 70); }
-        else { r = byW(84, 200, 250); if (r.h > 130) r = byH(130, 200, 250); }
+        if (sub === 'ears') { r = byH(26, 154, 120); if (r.w > 22) r = byW(22, 154, 120); }
+        else if (sub === 'wrist') { r = byW(34, 62, 498); }
+        else if (sub === 'hair') { r = byW(32, 172, 50); }
+        else { r = byW(62, 200, 178); if (r.h > 100) r = byH(100, 200, 178); }
         break;
       default: r = byW(150, 200, 300);
     }
@@ -180,19 +184,25 @@
 
   /* ---------- stage ---------- */
   const FULL = [ART.VB.x, ART.VB.y, ART.VB.w, ART.VB.h];
-  const FACE = [90, 30, 220, 252];
   let vbCur = FULL.slice(), vbRaf = 0;
+  const curWarp = () => { const m = modelItem(); return m && m.anchors ? ART.makeWarp(m.anchors) : null; };
+  function faceBox() {
+    const w = curWarp();
+    if (!w) return [124, 22, 152, 158];
+    const c = w.headPt(200, 101), z = 158 * w.hs;
+    return [c[0] - z / 2, c[1] - z / 2, z, z];
+  }
   function wantVB() {
     if (ui.fitting) {
       const it = fitItem();
-      if (it) {
-        const s = Math.max(it.fit.w, it.fit.h) * 2.3;
-        if (s < ART.VB.h * .75) { const z = Math.max(230, s); return [it.fit.cx - z / 2, it.fit.cy - z / 2, z, z]; }
+      if (it && it.cat !== 'model') {
+        const f = ART.displayFit(it, curWarp()), s = Math.max(f.w, f.h) * 2.3;
+        if (s < ART.VB.h * .75) { const z = Math.max(200, s); return [f.cx - z / 2, f.cy - z / 2, z, z]; }
       }
       return FULL;
     }
     const zoomed = ui.zoom == null ? ui.cat === 'makeup' : ui.zoom;
-    return zoomed ? FACE : FULL;
+    return zoomed ? faceBox() : FULL;
   }
   function applyVB(animate) {
     const to = wantVB();
@@ -218,7 +228,7 @@
       model: m ? { item: m, url: Store.imageURL(m.id) } : null,
       guide: !!(fi && fi.cat === 'model'),
       layers: { tuck: !!S.outfit.tuck, shoesOver: !!S.outfit.shoesOver },
-    });
+    }) + (fi && fi.cat === 'model' && ui.fitting.mode === 'points' ? handlesSVG(fi) : '');
     updateLabel();
   }
   function updateLabel() {
@@ -264,7 +274,7 @@
   /* ---------- drawer ---------- */
   // Re-render the drawer, keeping the strip's scroll position when the same view is redrawn.
   function renderDrawer() {
-    const key = [ui.cat, ui.mk, ui.btab, ui.htab, !!ui.fitting].join('|');
+    const key = [ui.cat, ui.fitting ? ui.fitting.mode || 'fit' : ''].join('|');
     const g0 = $('.grid', drawerIn);
     const keep = g0 && drawerIn.dataset.key === key ? [g0.scrollLeft, g0.scrollTop, drawerIn.scrollTop] : null;
     if (ui.fitting) renderFitPanel();
@@ -292,13 +302,12 @@
     const mine = ITEMS.filter(i => i.cat === cat);
     const starter = S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [];
     const worn = new Set(idsWorn(cat));
-    let right = '';
+    let h = '<div class="grid">';
     if (cat === 'tops' || cat === 'shoes') {
-      const key = cat === 'tops' ? 'tuck' : 'shoesOver', on = S.outfit[key] ? 1 : 0;
-      const labels = cat === 'tops' ? ['Untucked', 'Tucked in'] : ['Under pants', 'Over pants'];
-      right = `<div class="seg sm" role="group" aria-label="${cat === 'tops' ? 'Tuck tops into bottoms' : 'Shoes over or under pants'}">${labels.map((l, i) => `<button type="button" data-layer="${key}" data-v="${i}" class="${on === i ? 'on' : ''}" aria-pressed="${on === i}">${l}</button>`).join('')}</div>`;
+      const key = cat === 'tops' ? 'tuck' : 'shoesOver', on = !!S.outfit[key];
+      const name = cat === 'tops' ? (on ? 'Tucked in' : 'Tuck in') : (on ? 'Over pants' : 'Under pants');
+      h += cell(`<button type="button" class="tile toggle${on ? ' on' : ''}" data-layer="${key}" data-v="${on ? 0 : 1}" aria-pressed="${on}" aria-label="${cat === 'tops' ? 'Tuck tops into bottoms' : 'Wear shoes over pants'}"><span class="ic">${cat === 'tops' ? ICON.tuck : ICON.boot}</span></button>`, name);
     }
-    let h = dhead(`${catInfo(cat).label}<span class="dcount">${mine.length ? ' · ' + mine.length + ' MINE' : ''}</span>`, right) + '<div class="grid">';
     h += groupLabel('MY CLOSET');
     h += iconTile(`data-add="${cat}"`, ICON.plus, 'Add photos');
     h += iconTile(`data-none="${cat}"`, ICON.none, 'None', !worn.size, 'none');
@@ -313,53 +322,52 @@
     if (t === 'cheeks') return `<svg viewBox="0 0 60 44" aria-hidden="true"><circle cx="30" cy="22" r="19" fill="#f6cfb5"/><circle cx="30" cy="22" r="12" fill="${c}" opacity=".75"/><circle cx="25" cy="17" r="4" fill="#fff" opacity=".35"/></svg>`;
     return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 22 C16 10 26 8 30 14 C34 8 44 10 52 22 C42 25 18 25 8 22Z" fill="${ART.dk(c, .12)}"/><path d="M8 22 C18 40 42 40 52 22 C42 27 18 27 8 22Z" fill="${c}"${s.color ? '' : ' opacity=".55"'}/>${s.gloss ? '<ellipse cx="36" cy="30" rx="6" ry="2" fill="#fff" opacity=".7"/>' : ''}</svg>`;
   }
+  // all four makeup types in one swipeable row, each with its own group
   function renderMakeup() {
-    const t = ui.mk, cur = S.makeup[t];
-    let h = dhead('MAKEUP', subTabs('mk', MK, t, 'Makeup type')) + '<div class="grid">';
+    let h = '<div class="grid">';
     if (modelItem()) h += note('Makeup is drawn on the doll\'s face, so it doesn\'t show on a photo model. Switch to the drawn doll in BODY to see it.');
-    h += iconTile('data-shade=""', ICON.none, 'None', !cur, 'none');
-    h += allShades(t).map(s => cell(`<button type="button" class="tile swatch${cur === s.id ? ' on' : ''}" data-shade="${s.id}" aria-label="${esc(s.name)}" aria-pressed="${cur === s.id}">${mkIcon(t, s)}</button>`, s.name,
-      s.builtin ? '' : `<button type="button" class="tile-edit x" data-delshade="${s.id}" aria-label="Delete ${esc(s.name)}">✕</button>`)).join('');
-    h += cell(`<label class="tile add" aria-label="Mix a color"><input type="color" id="mixColor" value="#ff6fb5" class="vh"><span class="ic">${ICON.palette}</span></label>`, 'Mix a color');
     h += iconTile('data-add="makeup"', ICON.camera, 'From a photo');
+    for (const [t, label] of MK) {
+      const cur = S.makeup[t];
+      h += groupLabel(label.toUpperCase());
+      h += iconTile(`data-shade="" data-mtype="${t}"`, ICON.none, 'None', !cur, 'none');
+      h += allShades(t).map(sh => cell(`<button type="button" class="tile swatch${cur === sh.id ? ' on' : ''}" data-shade="${sh.id}" data-mtype="${t}" aria-label="${esc(sh.name)}" aria-pressed="${cur === sh.id}">${mkIcon(t, sh)}</button>`, sh.name,
+        sh.builtin ? '' : `<button type="button" class="tile-edit x" data-delshade="${sh.id}" aria-label="Delete ${esc(sh.name)}">✕</button>`)).join('');
+      h += cell(`<label class="tile add" aria-label="Mix a ${label.toLowerCase()} color"><input type="color" class="vh mix" data-mtype="${t}" value="#ff6fb5"><span class="ic">${ICON.palette}</span></label>`, 'Mix a color');
+    }
     drawerIn.innerHTML = h + '</div>';
-    $('#mixColor').addEventListener('change', e => {
-      const color = e.target.value;
+    $$('input.mix', drawerIn).forEach(inp => inp.addEventListener('change', e => {
+      const t = inp.dataset.mtype, color = e.target.value;
       const sh = { id: rid('s'), type: t, name: `My ${MK.find(m => m[0] === t)[1].toLowerCase()} ${color.toUpperCase()}`, color, gloss: t === 'lips', shimmer: false };
-      S.shades.push(sh); S.makeup[t] = sh.id;
+      S.shades.push(sh); S.makeup[t] = sh.id; ui.mk = t;
       changed(true);
-    });
+    }));
   }
   function renderBody() {
     const av = S.avatar, m = modelItem(), models = ITEMS.filter(i => i.cat === 'model');
-    const tabs = m ? [['model', 'Model'], ['room', 'Room']] : [['model', 'Model'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['base', 'Base'], ['room', 'Room']];
-    if (!tabs.some(x => x[0] === ui.btab)) ui.btab = 'model';
-    let h = dhead('BODY', subTabs('btab', tabs, ui.btab, 'Body settings')) + '<div class="grid">';
-    if (ui.btab === 'model') {
-      h += svgTile('data-model="doll"', '56 14 288 300', ART.headOnly(av, makeupObj()), 'Drawn doll', !m);
-      h += iconTile('data-add="model"', ICON.camera, 'Add photo');
-      h += models.map(i => photoTile(i, !!m && m.id === i.id, 'data-model')).join('');
-      if (!models.length) h += note('Add a full-length photo to dress up instead of the drawn doll. A plain wall behind you works best.');
-      else if (m) h += note('To line your photo up again, tap its pencil and choose <b>Adjust fit on doll</b>.');
-    } else if (ui.btab === 'room') {
-      h += ART.ROOMS.map(r => svgTile(`data-av="room" data-v="${r.id}"`, '0 0 100 100', `<rect width="100" height="100" fill="${r.thumb || r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/>`, r.name, av.room === r.id, 'room')).join('');
-    } else if (ui.btab === 'skin') h += ART.SKIN.map((c, i) => swatchTile('skin', 'Tone ' + (i + 1), c, i)).join('');
-    else if (ui.btab === 'eyes') h += ART.EYE_COLORS.map(([n, c]) => swatchTile('eyes', n, c, c)).join('');
-    else h += ART.BASE_COLORS.map(([n, c]) => swatchTile('base', n, c, c)).join('');
+    let h = '<div class="grid">' + groupLabel('MODEL');
+    h += svgTile('data-model="doll"', '56 14 288 300', ART.headOnly(av, makeupObj()), 'Drawn doll', !m);
+    h += iconTile('data-add="model"', ICON.camera, 'Add photo');
+    h += models.map(i => photoTile(i, !!m && m.id === i.id, 'data-model')).join('');
+    if (!m) {
+      h += groupLabel('SKIN') + ART.SKIN.map((c, i) => swatchTile('skin', 'Tone ' + (i + 1), c, i)).join('');
+      h += groupLabel('EYES') + ART.EYE_COLORS.map(([n, c]) => swatchTile('eyes', n, c, c)).join('');
+      h += groupLabel('BASE') + ART.BASE_COLORS.map(([n, c]) => swatchTile('base', n, c, c)).join('');
+    }
+    h += groupLabel('ROOM') + ART.ROOMS.map(r => svgTile(`data-av="room" data-v="${r.id}"`, '0 0 100 100', `<rect width="100" height="100" fill="${r.thumb || r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/>`, r.name, av.room === r.id, 'room')).join('');
+    if (m) h += note('To line your photo up again, tap its pencil and choose <b>Adjust fit on doll</b>.');
     drawerIn.innerHTML = h + '</div>';
   }
   function renderHair() {
     const av = S.avatar, m = modelItem(), mine = ITEMS.filter(i => i.cat === 'hair'), cur = S.outfit.hair;
-    if (m) ui.htab = 'style';
-    let h = dhead('HAIR', m ? '' : subTabs('htab', [['style', 'Styles'], ['color', 'Color']], ui.htab, 'Hair settings')) + '<div class="grid">';
-    if (ui.htab === 'color') h += ART.HAIR_COLORS.map(([n, c]) => swatchTile('hairColor', n, c, c)).join('');
+    let h = '<div class="grid">' + groupLabel('MY PHOTOS');
+    h += iconTile('data-add="hair"', ICON.plus, 'Add photos');
+    if (m) h += iconTile('data-none="hair"', ICON.none, 'Own hair', !cur, 'none');
+    h += mine.map(i => photoTile(i, cur === i.id)).join('');
+    if (m) h += note('Your photo model keeps its own hair until you put a hair photo on.');
     else {
-      h += groupLabel('MY PHOTOS');
-      h += iconTile('data-add="hair"', ICON.plus, 'Add photos');
-      if (m) h += iconTile('data-none="hair"', ICON.none, 'Own hair', !cur, 'none');
-      h += mine.map(i => photoTile(i, cur === i.id)).join('');
-      if (m) h += note('Your photo model keeps its own hair until you put a hair photo on.');
-      else h += groupLabel('DRAWN') + Object.entries(ART.HAIR).map(([k, hh]) => svgTile(`data-av="hair" data-v="${k}"`, '56 14 288 300', ART.headOnly({ ...av, hair: k }, makeupObj()), hh.name, !cur && av.hair === k)).join('');
+      h += groupLabel('DRAWN') + Object.entries(ART.HAIR).map(([k, hh]) => svgTile(`data-av="hair" data-v="${k}"`, '56 14 288 300', ART.headOnly({ ...av, hair: k }, makeupObj()), hh.name, !cur && av.hair === k)).join('');
+      h += groupLabel('COLOR') + ART.HAIR_COLORS.map(([n, c]) => swatchTile('hairColor', n, c, c)).join('');
     }
     drawerIn.innerHTML = h + '</div>';
   }
@@ -463,51 +471,134 @@
     toast('Undressed', { action: 'Undo', onAction: () => { S.outfit = before; changed(true); } });
   }
 
-  /* ---------- fitting a photo piece ---------- */
+  /* ---------- fitting a photo piece / aligning a photo model ---------- */
   function fitItem() { return ui.fitting ? ITEMS.find(i => i.id === ui.fitting.id) : null; }
+  const keepAspect = it => { if (it.cat === 'model' && it.fit) it.fit.h = it.fit.w * it.ih / it.iw; };   // models never stretch
   function startFit(it) {
     if (!isWorn(it.id)) wearDirect(it);
     if (!it.fit) it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih);
-    ui.fitting = { id: it.id, orig: clone(it.fit) };
-    ui.cat = it.cat === 'model' ? 'body' : it.cat;
+    keepAspect(it);
+    const isModel = it.cat === 'model';
+    ui.fitting = { id: it.id, orig: clone(it.fit), origA: it.anchors ? clone(it.anchors) : null, mode: isModel && it.anchors ? 'points' : 'photo', sym: true, drag: null };
+    ui.cat = isModel ? 'body' : it.cat;
     screenEl.classList.add('fitting'); document.body.classList.add('is-fitting');
+    setFull(false);
     renderCats(); renderStage(); renderDrawer(); applyVB(true);
     scheduleSave();
+    if (isModel && !it.anchors) runAutoMatch(it, true);
   }
   function endFit(save) {
-    const it = fitItem(), orig = ui.fitting && ui.fitting.orig;
+    const it = fitItem(), f = ui.fitting;
     ui.fitting = null;
     fptr.clear();
     screenEl.classList.remove('fitting'); document.body.classList.remove('is-fitting');
-    if (it) {
-      if (!save && orig) it.fit = clone(orig);
+    if (it && f) {
+      if (!save) { it.fit = clone(f.orig); if (f.origA) it.anchors = clone(f.origA); else delete it.anchors; }
       if (save) Store.updateItem(it).catch(e => toast(errMsg(e)));
     }
     renderCats(); renderStage(); renderDrawer(); applyVB(true);
   }
   const cancelFit = () => endFit(false);
+  async function runAutoMatch(it, quiet) {
+    const a = await autoMatch(it);
+    if (!ui.fitting || fitItem() !== it) return;
+    if (a) { it.anchors = a; ui.fitting.mode = 'points'; }
+    renderStage(); renderDrawer();
+    if (!quiet || !a) toast(a ? 'Body points placed from your photo. Drag any dot that\'s off.' : 'Couldn\'t read the outline. Drag the dots into place.', { ms: 4500 });
+    else toast('Check the pink dots sit on your body, then tap SAVE FIT.', { ms: 5000 });
+  }
+  // keep body points attached to the photo while it moves, scales or turns
+  function moveAnchors(it, f0, a0) {
+    if (!a0) return;
+    const sc = it.fit.h / f0.h, dr = ((it.fit.r || 0) - (f0.r || 0)) * Math.PI / 180, c = Math.cos(dr), sn = Math.sin(dr), out = {};
+    for (const k of Object.keys(a0)) { const dx = (a0[k][0] - f0.cx) * sc, dy = (a0[k][1] - f0.cy) * sc; out[k] = [f1(it.fit.cx + dx * c - dy * sn), f1(it.fit.cy + dx * sn + dy * c)]; }
+    it.anchors = out;
+  }
+  // Read the cut-out photo's outline to place the body points.
+  async function autoMatch(it) {
+    try {
+      const img = await loadImg(Store.imageURL(it.id));
+      const cw = img.naturalWidth, ch = img.naturalHeight;
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      const cx2 = cv.getContext('2d', { willReadFrequently: true }); cx2.drawImage(img, 0, 0);
+      const d = cx2.getImageData(0, 0, cw, ch).data, A = (u, v) => d[(v * cw + u) * 4 + 3];
+      const rowHas = v => { for (let u = 0; u < cw; u += 2) if (A(u, v) > 40) return true; return false; };
+      let top = 0; while (top < ch - 1 && !rowHas(top)) top++;
+      let bot = ch - 1; while (bot > top && !rowHas(bot)) bot--;
+      const H = bot - top; if (H < 20) return null;
+      const f = it.fit, flip = !!f.flip, rr = (f.r || 0) * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr);
+      const toStage = (u, v) => { const lx = ((flip ? cw - u : u) / cw - .5) * f.w, ly = (v / ch - .5) * f.h; return [f.cx + lx * cs - ly * sn, f.cy + lx * sn + ly * cs]; };
+      const rowAt = y => Math.max(0, Math.min(ch - 1, Math.round(top + (y - 42) / 913 * H)));
+      const vw = rowAt(395); let sum = 0, n = 0;
+      for (let u = 0; u < cw; u++) if (A(u, vw) > 40) { sum += u; n++; }
+      const mid = n ? Math.round(sum / n) : Math.round(cw / 2), ppu = H / 913;
+      const out = (v, dir) => { let u = mid; while (u > 0 && u < cw - 1 && A(u, v) <= 40) u += dir; while (u > 0 && u < cw - 1 && A(u + dir, v) > 40) u += dir; return u; };
+      const inward = (v, dir) => { let u = dir > 0 ? 0 : cw - 1; while (u > 0 && u < cw - 1 && A(u, v) <= 40) u += dir; return u; };
+      const res = {};
+      // level, canonical y, scan, canonical half width, sane range
+      for (const [k, y, scan, half, lo, hi] of [['sh', 226, 'out', 106, .6, 1.5], ['wa', 395, 'out', 72, .55, 1.45], ['hi', 490, 'out', 96, .6, 1.3], ['kn', 711, 'in', 59, .5, 1.6], ['an', 906, 'in', 48, .5, 1.8]]) {
+        const v = rowAt(y);
+        let L = scan === 'out' ? out(v, -1) : inward(v, 1), R = scan === 'out' ? out(v, 1) : inward(v, -1);
+        const got = (R - L) / 2, exp = half * ppu;
+        if (!(got > exp * lo && got < exp * hi)) { L = mid - exp; R = mid + exp; }
+        const pL = toStage(L, v), pR = toStage(R, v), [l, r] = pL[0] <= pR[0] ? [pL, pR] : [pR, pL];
+        res[k + 'L'] = l.map(f1); res[k + 'R'] = r.map(f1);
+      }
+      res.crown = toStage(mid, top).map(f1);
+      res.chin = toStage(mid, rowAt(164)).map(f1);
+      return res;
+    } catch (e) { return null; }
+  }
+  const PAIRS = [['shL', 'shR', 'Shoulders'], ['waL', 'waR', 'Waist'], ['hiL', 'hiR', 'Hips'], ['knL', 'knR', 'Knees'], ['anL', 'anR', 'Ankles']];
+  function handlesSVG(it) {
+    const A = { ...ART.ANCHORS0, ...(it.anchors || {}) }, k = stageScale() || 1, r = 9 / k, fs = 11 / k;
+    const dot = key => `<circle cx="${f1(A[key][0])}" cy="${f1(A[key][1])}" r="${f1(r)}" fill="#ff2f9a" fill-opacity=".9" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+    const ln = (a, b) => `<line x1="${f1(A[a][0])}" y1="${f1(A[a][1])}" x2="${f1(A[b][0])}" y2="${f1(A[b][1])}" stroke="#ff2f9a" stroke-width="2" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`;
+    const label = (x, y, t, anchor) => `<text x="${f1(x)}" y="${f1(y + fs * .35)}" text-anchor="${anchor}" font-size="${f1(fs)}" font-family="Rubik, system-ui, sans-serif" font-weight="700" fill="#fff" stroke="#2b0e47" stroke-width="${f1(3 / k)}" paint-order="stroke">${t}</text>`;
+    let out = '<g pointer-events="none">' + ln('crown', 'chin');
+    for (const [a, b, name] of PAIRS) out += ln(a, b) + dot(a) + dot(b) + label(A[a][0] - r * 1.8, A[a][1], name, 'end');
+    out += dot('crown') + dot('chin') + label(A.crown[0] + r * 1.8, A.crown[1], 'Top of head', 'start') + label(A.chin[0] + r * 1.8, A.chin[1], 'Chin', 'start');
+    return out + '</g>';
+  }
   function renderFitPanel() {
     const it = fitItem();
     if (!it) { ui.fitting = null; return renderDrawer(); }
+    let raf = 0;
+    const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderStage(); }); };
+    if (it.cat === 'model') {
+      const mode = ui.fitting.mode;
+      drawerIn.innerHTML = `<div class="fit">
+        <div class="fit-title"><span class="px">ALIGN</span><div class="seg sm" id="fMode" role="tablist"><button type="button" role="tab" data-fmode="photo" class="${mode === 'photo' ? 'on' : ''}">Photo</button><button type="button" role="tab" data-fmode="points" class="${mode === 'points' ? 'on' : ''}">Body points</button></div></div>
+        ${mode === 'photo' ? `
+        <p class="fit-hint">Drag and pinch the photo so your head and feet meet the dashed outline. It keeps its shape.</p>
+        <label class="slider"><span>Size</span><input type="range" id="fSize" min="300" max="1800" value="${Math.round(it.fit.h)}"></label>
+        <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-20" max="20" step=".5" value="${Math.round((it.fit.r || 0) * 2) / 2}"></label>
+        <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match body points</button><button type="button" class="chip" data-flip="1">Flip sideways</button></div>`
+        : `
+        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Clothes follow the dots.</p>
+        <div class="fit-row"><label class="toggle sm"><input type="checkbox" id="fSym"${ui.fitting.sym ? ' checked' : ''}><span>Move left and right together</span></label></div>
+        <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match</button><button type="button" class="chip" data-resetpts="1">Reset dots</button></div>`}
+      </div>`;
+      const size = $('#fSize'), turn = $('#fTurn'), sym = $('#fSym');
+      if (size) size.addEventListener('input', e => { const f0 = clone(it.fit), a0 = it.anchors && clone(it.anchors); it.fit.h = +e.target.value; it.fit.w = it.fit.h * it.iw / it.ih; moveAnchors(it, f0, a0); redraw(); });
+      if (turn) turn.addEventListener('input', e => { const f0 = clone(it.fit), a0 = it.anchors && clone(it.anchors); it.fit.r = +e.target.value; moveAnchors(it, f0, a0); redraw(); });
+      if (sym) sym.addEventListener('change', e => { ui.fitting.sym = e.target.checked; });
+      return;
+    }
     const asp0 = it.ih / it.iw, stretch = Math.round((it.fit.h / it.fit.w) / asp0 * 100);
     const zl = it.cat === 'tops' ? ['Tucked in', 'Normal', 'Over all'] : it.cat === 'hair' ? ['Behind', 'Wrap head', 'Over face'] : ['Behind', 'Normal', 'In front'];
-    const isModel = it.cat === 'model';
     drawerIn.innerHTML = `<div class="fit">
-      <div class="fit-title"><span class="px">${isModel ? 'ALIGN MODEL' : 'ADJUST FIT'}</span><b>${esc(it.name)}</b></div>
-      <p class="fit-hint">${isModel
-        ? 'Line your photo up with the dashed doll outline: top of the head, eyes, shoulders, hips and feet. Clothes are placed by that outline. Drag to move, pinch to resize, or use the sliders, then tap <b>SAVE FIT</b>.'
-        : 'Drag the piece on the doll to move it. Pinch to resize and turn it, or use the sliders. Tap <b>SAVE FIT</b> under the screen when it looks right.'}</p>
+      <div class="fit-title"><span class="px">FIT</span><b>${esc(it.name)}</b></div>
+      <p class="fit-hint">Drag to move, pinch to resize and turn, or use the sliders.</p>
       <label class="slider"><span>Size</span><input type="range" id="fSize" min="12" max="480" value="${Math.round(it.fit.w)}"></label>
       <label class="slider"><span>Stretch</span><input type="range" id="fStretch" min="40" max="260" value="${Math.max(40, Math.min(260, stretch))}"></label>
       <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-90" max="90" value="${Math.round(it.fit.r || 0)}"></label>
-      ${isModel ? '' : `<div class="field-label">LAYER</div>
-      <div class="seg" id="fLayer">${[-15, 0, 15].map((z, i) => `<button type="button" data-z="${z}" class="${(it.fit.z || 0) === z ? 'on' : ''}">${zl[i]}</button>`).join('')}</div>`}
+      <div class="field-label">LAYER</div>
+      <div class="seg sm" id="fLayer">${[-15, 0, 15].map((z, i) => `<button type="button" data-z="${z}" class="${(it.fit.z || 0) === z ? 'on' : ''}">${zl[i]}</button>`).join('')}</div>
       ${['tops', 'jackets', 'dresses', 'bottoms'].includes(it.cat) ? `<div class="field-label">DOLL'S ARMS</div>
-      <div class="seg" id="fArms"><button type="button" data-arms="1" class="${it.fit.arms !== false ? 'on' : ''}">In front of it</button><button type="button" data-arms="0" class="${it.fit.arms === false ? 'on' : ''}">Behind it</button></div>` : ''}
+      <div class="seg sm" id="fArms"><button type="button" data-arms="1" class="${it.fit.arms !== false ? 'on' : ''}">In front of it</button><button type="button" data-arms="0" class="${it.fit.arms === false ? 'on' : ''}">Behind it</button></div>` : ''}
       <div class="fit-row"><button type="button" class="chip" data-flip="1">Flip sideways</button></div>
     </div>`;
-    let raf = 0;
-    const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderStage(); }); };
     $('#fSize').addEventListener('input', e => { const ratio = it.fit.h / it.fit.w; it.fit.w = +e.target.value; it.fit.h = it.fit.w * ratio; redraw(); });
     $('#fStretch').addEventListener('input', e => { it.fit.h = it.fit.w * asp0 * (+e.target.value) / 100; redraw(); });
     $('#fTurn').addEventListener('input', e => { it.fit.r = +e.target.value; redraw(); });
@@ -515,7 +606,7 @@
   function syncFitSliders() {
     const it = fitItem(); if (!it) return;
     const s = $('#fSize'), st = $('#fStretch'), tu = $('#fTurn');
-    if (s) s.value = Math.round(it.fit.w);
+    if (s) s.value = Math.round(it.cat === 'model' ? it.fit.h : it.fit.w);
     if (st) st.value = Math.round((it.fit.h / it.fit.w) / (it.ih / it.iw) * 100);
     if (tu) tu.value = Math.round(it.fit.r || 0);
   }
@@ -523,48 +614,103 @@
   const fptr = new Map();
   let fbase = null, fraf = 0;
   const stageScale = () => { const m = stageEl.getScreenCTM(); return m ? m.a : 1; };
-  function fitBase() { const it = fitItem(); if (!it) return; fbase = { fit: clone(it.fit), p: [...fptr.values()].map(q => ({ ...q })) }; }
+  const toStage = (x, y) => { const p = stageEl.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(stageEl.getScreenCTM().inverse()); return [q.x, q.y]; };
+  const redrawStage = () => { if (!fraf) fraf = requestAnimationFrame(() => { fraf = 0; renderStage(); }); };
+  function fitBase() { const it = fitItem(); if (!it) return; fbase = { fit: clone(it.fit), anchors: it.anchors ? clone(it.anchors) : null, p: [...fptr.values()].map(q => ({ ...q })) }; }
   function fitApply() {
     const it = fitItem(); if (!it || !fbase) return;
-    const k = stageScale(), p = [...fptr.values()];
+    const k = stageScale(), p = [...fptr.values()], sc = ART.itemScale(it, curWarp()), kx = k * sc[0], ky = k * sc[1];
     if (p.length === 1 && fbase.p.length === 1) {
-      it.fit.cx = fbase.fit.cx + (p[0].x - fbase.p[0].x) / k;
-      it.fit.cy = fbase.fit.cy + (p[0].y - fbase.p[0].y) / k;
+      it.fit.cx = fbase.fit.cx + (p[0].x - fbase.p[0].x) / kx;
+      it.fit.cy = fbase.fit.cy + (p[0].y - fbase.p[0].y) / ky;
     } else if (p.length >= 2 && fbase.p.length >= 2) {
       const [a0, b0] = fbase.p, [a, b] = p;
       const d0 = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1, d = Math.hypot(b.x - a.x, b.y - a.y);
-      const s = Math.max(.15, Math.min(6, d / d0));
+      const sz = Math.max(.15, Math.min(6, d / d0));
       const ang = (Math.atan2(b.y - a.y, b.x - a.x) - Math.atan2(b0.y - a0.y, b0.x - a0.x)) * 180 / Math.PI;
-      it.fit.w = Math.max(8, fbase.fit.w * s); it.fit.h = Math.max(8, fbase.fit.h * s);
+      it.fit.w = Math.max(8, fbase.fit.w * sz); it.fit.h = Math.max(8, fbase.fit.h * sz);
       let r = (fbase.fit.r || 0) + ang; while (r > 180) r -= 360; while (r < -180) r += 360;
-      it.fit.r = r;
-      it.fit.cx = fbase.fit.cx + ((a.x + b.x) / 2 - (a0.x + b0.x) / 2) / k;
-      it.fit.cy = fbase.fit.cy + ((a.y + b.y) / 2 - (a0.y + b0.y) / 2) / k;
+      it.fit.r = it.cat === 'model' ? Math.max(-20, Math.min(20, r)) : r;
+      it.fit.cx = fbase.fit.cx + ((a.x + b.x) / 2 - (a0.x + b0.x) / 2) / kx;
+      it.fit.cy = fbase.fit.cy + ((a.y + b.y) / 2 - (a0.y + b0.y) / 2) / ky;
     }
-    if (!fraf) fraf = requestAnimationFrame(() => { fraf = 0; renderStage(); });
+    if (it.cat === 'model') { keepAspect(it); moveAnchors(it, fbase.fit, fbase.anchors); }
+    redrawStage();
+  }
+  function nearestPoint(it, x, y) {
+    const A = { ...ART.ANCHORS0, ...(it.anchors || {}) }, ctm = stageEl.getScreenCTM();
+    let best = null, bd = 40;
+    for (const key of Object.keys(A)) {
+      const p = stageEl.createSVGPoint(); p.x = A[key][0]; p.y = A[key][1];
+      const q = p.matrixTransform(ctm), dd = Math.hypot(q.x - x, q.y - y);
+      if (dd < bd) { bd = dd; best = key; }
+    }
+    return best;
   }
   screenEl.addEventListener('pointerdown', e => {
     if (!ui.fitting || e.target.closest('button')) return;
+    const it = fitItem();
+    if (it && it.cat === 'model' && ui.fitting.mode === 'points') {
+      const key = nearestPoint(it, e.clientX, e.clientY);
+      if (!key) return;
+      e.preventDefault();
+      try { screenEl.setPointerCapture(e.pointerId); } catch (_) { }
+      if (!it.anchors) it.anchors = clone(ART.ANCHORS0);
+      ui.fitting.drag = { key, pid: e.pointerId, a0: clone(it.anchors) };
+      return;
+    }
     e.preventDefault();
     try { screenEl.setPointerCapture(e.pointerId); } catch (_) { }
     fptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
     fitBase();
   });
   screenEl.addEventListener('pointermove', e => {
-    if (!ui.fitting || !fptr.has(e.pointerId)) return;
+    if (!ui.fitting) return;
+    const dr = ui.fitting.drag;
+    if (dr && dr.pid === e.pointerId) {
+      const it = fitItem(), p = toStage(e.clientX, e.clientY).map(f1);
+      it.anchors[dr.key] = p;
+      const side = dr.key.slice(-1), other = dr.key.slice(0, -1) + (side === 'L' ? 'R' : 'L');
+      if (ui.fitting.sym && (side === 'L' || side === 'R') && dr.a0[other]) {
+        const c = (dr.a0[dr.key][0] + dr.a0[other][0]) / 2;
+        it.anchors[other] = [f1(2 * c - p[0]), p[1]];
+      }
+      return redrawStage();
+    }
+    if (!fptr.has(e.pointerId)) return;
     const p = fptr.get(e.pointerId); p.x = e.clientX; p.y = e.clientY;
     fitApply();
   });
-  const fitUp = e => { if (!fptr.has(e.pointerId)) return; fptr.delete(e.pointerId); fitBase(); syncFitSliders(); };
+  const fitUp = e => {
+    if (ui.fitting && ui.fitting.drag && ui.fitting.drag.pid === e.pointerId) { ui.fitting.drag = null; return; }
+    if (!fptr.has(e.pointerId)) return;
+    fptr.delete(e.pointerId); fitBase(); syncFitSliders();
+  };
   screenEl.addEventListener('pointerup', fitUp);
   screenEl.addEventListener('pointercancel', fitUp);
   screenEl.addEventListener('wheel', e => {
-    const it = fitItem(); if (!it) return;
+    const it = fitItem(); if (!it || (it.cat === 'model' && ui.fitting.mode === 'points')) return;
     e.preventDefault();
-    const s = Math.exp(-e.deltaY * .0015);
-    it.fit.w = Math.max(8, it.fit.w * s); it.fit.h = Math.max(8, it.fit.h * s);
+    const sz = Math.exp(-e.deltaY * .0015), f0 = clone(it.fit), a0 = it.anchors && clone(it.anchors);
+    it.fit.w = Math.max(8, it.fit.w * sz); it.fit.h = Math.max(8, it.fit.h * sz);
+    if (it.cat === 'model') { keepAspect(it); moveAnchors(it, f0, a0); }
     renderStage(); syncFitSliders();
   }, { passive: false });
+
+  /* ---------- full-screen preview ---------- */
+  function setFull(on) {
+    const was = document.body.classList.contains('full-preview');
+    if (on === was) return;
+    document.body.classList.toggle('full-preview', on);
+    const b = $('#fsBtn');
+    b.innerHTML = on ? ICON.shrink : ICON.expand;
+    b.setAttribute('aria-label', on ? 'Exit full-screen preview' : 'Full-screen preview');
+    try {
+      if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { });
+      if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { });
+    } catch (e) { }
+  }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('full-preview')) setFull(false); });
 
   /* ---------- sheets ---------- */
   function openSheet(title, build) {
@@ -710,7 +856,7 @@
         if (!out) throw new Error('Nothing is left after the cutout. Tap Touch up and restore the piece.');
         const blob = await Cutout.toBlob(out);
         const sub = cat === 'jewelry' ? imp.sub : null;
-        const item = await Store.addItem({ cat, sub, name: name || defaultName(cat), iw: out.width, ih: out.height, fit: defaultFit(cat, sub, out.width, out.height) }, blob);
+        const item = await Store.addItem({ cat, sub, name: name || defaultName(cat), iw: out.width, ih: out.height, fit: defaultFit(cat, sub, out.width, out.height), fitV: 2 }, blob);
         ITEMS.unshift(item); imp.added.push(item);
       }
       imp.nameDraft = '';
@@ -742,7 +888,7 @@
       else if (shades) { ui.cat = 'makeup'; }
       renderCats(); renderDrawer(); renderStage(); applyVB(true); scheduleSave();
       const newModel = added.filter(i => i.cat === 'model').pop();
-      if (newModel) { startFit(newModel); toast('Line your photo up with the dashed outline, then tap SAVE FIT.', { ms: 6000 }); }
+      if (newModel) startFit(newModel);
     };
   }
 
@@ -1055,7 +1201,10 @@
     if (b.dataset.mk) { ui.mk = b.dataset.mk; renderDrawer(); return updateLabel(); }
     if (b.dataset.btab) { ui.btab = b.dataset.btab; return renderDrawer(); }
     if (b.dataset.htab) { ui.htab = b.dataset.htab; return renderDrawer(); }
-    if (b.dataset.shade !== undefined) { const v = b.dataset.shade || null; S.makeup[ui.mk] = S.makeup[ui.mk] === v ? null : v; return changed(true); }
+    if (b.dataset.shade !== undefined) { const t = b.dataset.mtype || ui.mk, v = b.dataset.shade || null; ui.mk = t; S.makeup[t] = S.makeup[t] === v ? null : v; return changed(true); }
+    if (b.dataset.fmode) { ui.fitting.mode = b.dataset.fmode; renderDrawer(); return renderStage(); }
+    if (b.dataset.auto) { const it = fitItem(); if (it) { b.disabled = true; b.textContent = 'Reading photo…'; runAutoMatch(it); } return; }
+    if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; renderStage(); } return; }
     if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
     if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
     if (b.dataset.av) { const k = b.dataset.av; S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; return changed(true); }
@@ -1067,7 +1216,7 @@
   $('#fitBar').addEventListener('click', e => {
     const b = e.target.closest('[data-f]'), it = fitItem();
     if (!b || !it) return;
-    if (b.dataset.f === 'reset') { it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih); renderStage(); renderFitPanel(); applyVB(true); }
+    if (b.dataset.f === 'reset') { it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih); if (it.cat === 'model') { it.anchors = null; runAutoMatch(it, true); } renderStage(); renderFitPanel(); applyVB(true); }
     if (b.dataset.f === 'cancel') cancelFit();
     if (b.dataset.f === 'save') { endFit(true); toast('Fit saved'); }
   });
@@ -1079,6 +1228,8 @@
   $('#prevBtn').addEventListener('click', () => cycle(-1));
   $('#nextBtn').addEventListener('click', () => cycle(1));
   $('#zoomBtn').addEventListener('click', () => { const zoomed = wantVB() !== FULL; if (ui.fitting) return; ui.zoom = !zoomed; applyVB(true); });
+  $('#fsBtn').innerHTML = ICON.expand;
+  $('#fsBtn').addEventListener('click', () => setFull(!document.body.classList.contains('full-preview')));
   $('#shuffleBtn').addEventListener('click', shuffle);
   $('#clearBtn').addEventListener('click', undress);
   $('#saveLookBtn').addEventListener('click', saveLook);
@@ -1092,6 +1243,7 @@
       else if (e.key === 'ArrowLeft') tourStep(-1);
       return;
     }
+    if (e.key === 'Escape' && document.body.classList.contains('full-preview')) return setFull(false);
     if (e.key === 'Escape') { if (e.target.closest && e.target.closest('input')) return; if (!$('#editor').hidden) return; if (!$('#sheet').hidden) return closeSheet(); if (ui.fitting) return cancelFit(); }
     if (e.target.closest && e.target.closest('input, textarea, select')) return;
     if (!$('#sheet').hidden || !$('#editor').hidden) return;
@@ -1102,9 +1254,9 @@
   /* ---------- first-time tour ---------- */
   const TOUR = [
     { title: 'Welcome to Dressup 26', text: 'This is your closet computer. Dress the doll from the starter rack, then fill the closet with photos of your own clothes.', next: 'Show me around' },
-    { target: '#screen', title: 'Your doll', text: 'Tap anything the doll is wearing to jump to it. The arrows flip through pieces one at a time, and the magnifier zooms in on the face.' },
+    { target: '#screen', title: 'Your doll', text: 'Tap anything the doll is wearing to jump to it. The arrows flip through pieces, the magnifier zooms in on the face, and the corner button fills the screen.' },
     { target: '#cats', title: 'Closet sections', text: 'Tops, shoes, hair, makeup and more. Slide the strip sideways to see them all. <b>BODY</b> changes the doll, or swaps it for a full-length photo of you.' },
-    { target: '.drawer', title: 'Try things on', text: 'Swipe the row sideways to see more. Tap a piece to put it on and tap it again to take it off; the yellow star marks what\'s on. Tops and shoes have a switch up top for tucking in and boots over pants.' },
+    { target: '.drawer', title: 'Try things on', text: 'Swipe the row sideways to see more. Tap a piece to put it on and tap it again to take it off; the yellow star marks what\'s on. The first tile on Tops and Shoes tucks tops in or puts boots over pants.' },
     { target: '#btnAdd', title: 'Add your own clothes', text: 'Choose photos from your library. Each piece is cut out from its background and hung in your closet. Tap the pencil on a piece to fit it to the doll.' },
     { target: '.chin-set.dress', title: 'Make looks', text: '<b>AUTO DRESS</b> picks a surprise outfit. <b>SAVE LOOK</b> keeps the one you made, and <b>LOOKS</b> holds them all.' },
     { title: 'You\'re all set', text: 'Everything you change saves by itself. You can replay this tour from the <b>⋯</b> menu.', next: 'Start dressing' },

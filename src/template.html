@@ -85,7 +85,11 @@ svg{display:block}
 .arrow:active{transform:translateY(calc(-50% + 2px))}
 .zoom{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);display:grid;place-items:center;padding:0;box-shadow:0 2px 0 var(--ink)}
 .zoom svg{width:20px;height:20px}
+.zoom.fs{left:8px;right:auto;border-radius:12px}
 .screen.fitting .arrow,.screen.fitting .zoom{display:none}
+/* full-screen preview: the monitor fills the window */
+.full-preview .stage-area{position:fixed;inset:0;z-index:45;padding:calc(env(safe-area-inset-top,0px) + 8px) max(10px, env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(10px, env(safe-area-inset-left,0px))}
+.full-preview .topbar,.full-preview .cats,.full-preview .drawer{visibility:hidden}
 .chin-set{display:flex;gap:inherit;justify-content:center}
 .fitset,.is-fitting .chin-set.dress{display:none}
 .is-fitting .fitset{display:flex}
@@ -139,6 +143,17 @@ svg{display:block}
 .layer-row .seg{flex:1}
 .seg.sm button{padding:6px 4px 5px;font-size:13px}
 .fit-row{display:flex;gap:8px;flex-wrap:wrap}
+.tile.toggle{display:grid;place-items:center;background:rgba(43,14,71,.55);border:3px solid var(--butter);cursor:pointer}
+.tile.toggle.on{background:var(--pink);border-color:var(--butter)}
+.tile.toggle.on::after{display:none}
+.fit{gap:7px}
+.fit .fit-title{justify-content:space-between}
+.fit .fit-title .seg{flex:0 1 auto}
+.fit .slider{grid-template-columns:52px 1fr;font-size:16px}
+.fit input[type=range]{height:26px}
+.fit-hint{line-height:1.3}
+.toggle.sm{font-size:13px;gap:8px;color:var(--paper)}
+.toggle.sm input{width:18px;height:18px}
 .mk-note{margin:0 0 10px}
 .swatches{display:flex;flex-wrap:wrap;gap:9px;margin:2px 0 6px}
 .sw{width:40px;height:40px;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 2px 0 rgba(0,0,0,.35);padding:0}
@@ -307,7 +322,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   .sheet-panel{border-radius:22px;border-bottom:3px solid var(--ink);max-height:min(860px,100%)}
 }
 @media (max-width: 819px){
-  :root{--drawer-h:174px;--tile:74px}
+  :root{--drawer-h:136px;--tile:74px}
   .drawer{height:var(--drawer-h)}
   .drawer-inner{display:flex;flex-direction:column;overflow:hidden;padding:9px 10px 6px}
   .drawer-inner .dhead{margin-bottom:7px}
@@ -318,7 +333,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   .drawer-inner .grid-label{flex:0 0 auto;align-self:stretch;writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;letter-spacing:.14em;text-align:center;margin:0;padding:2px 0;border-left:2px dashed rgba(255,228,92,.5);padding-left:3px}
   .drawer-inner .grid-label:first-child{border-left:0}
   .drawer-inner .grid-note{flex:0 0 172px;align-self:center;font-size:12px;line-height:1.3;white-space:normal}
-  .is-fitting .drawer{height:min(46vh,330px)}
+  .is-fitting .drawer{height:178px}
   .is-fitting .drawer-inner{display:block;overflow-y:auto}
   .monitor{padding:6px 8px 0}
   .monitor-top{font-size:17px;padding:0 4px 5px}
@@ -328,7 +343,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 }
 @media (max-height: 700px) and (max-width: 819px){
   #app{gap:6px;padding-block:6px 8px}
-  :root{--drawer-h:158px;--tile:66px}
+  :root{--drawer-h:126px;--tile:66px}
   .logo{font-size:25px}
   .pill{font-size:19px;padding:5px 10px 3px}
   .monitor-top{font-size:17px;padding-bottom:4px}
@@ -365,6 +380,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
         <button type="button" class="arrow left" id="prevBtn" aria-label="Previous piece"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 3 4 10l10 7z"/></svg></button>
         <button type="button" class="arrow right" id="nextBtn" aria-label="Next piece"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3l10 7-10 7z"/></svg></button>
         <button type="button" class="zoom" id="zoomBtn" aria-label="Zoom in on face"></button>
+        <button type="button" class="zoom fs" id="fsBtn" aria-label="Full-screen preview"></button>
       </div>
       <div class="monitor-chin">
         <div class="chin-set dress">
