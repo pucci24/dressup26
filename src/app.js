@@ -26,6 +26,8 @@
     { id: 'hair', label: 'HAIR', one: 'Hair' },
     { id: 'makeup', label: 'MAKEUP', one: 'Makeup' },
     { id: 'body', label: 'BODY', one: 'Body' },
+    { id: 'bras', label: 'BRAS', one: 'Bra' },
+    { id: 'panties', label: 'PANTIES', one: 'Panties' },
   ];
   // outfit slots; "hair" is a photo hairstyle worn instead of the drawn one
   const CLOTHING = ['tops', 'jackets', 'bottoms', 'dresses', 'socks', 'shoes', 'hats', 'glasses', 'jewelry', 'hair'];
@@ -54,12 +56,17 @@
 
   const DEFAULT_STATE = () => ({
     v: 1,
-    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round', pmk: { on: false, dy: 0, sx: 1, op: .8 } },
+    avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', bra: 'auto', braColor: '#f1e4ff', panty: 'auto', pantyColor: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round', pmk: { on: false, dy: 0, sx: 1, op: .8 } },
     outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', hats: null, glasses: null, jewelry: ['b-hoops-gold'], hair: null, tuck: false, shoesOver: false },
     makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1', nails: null, toes: null },
     shades: [],
     settings: { starter: true, tour: false },
   });
+  // saves from before bras/panties had one "base" colour for both: carry it over
+  function underColors(av, saved) {
+    if (saved && saved.base && !saved.braColor) av.braColor = av.pantyColor = saved.base;
+    return av;
+  }
   function merge(base, over) {
     if (!over || typeof over !== 'object') return base;
     for (const k of Object.keys(base)) {
@@ -325,6 +332,10 @@
     } else if (ui.cat === 'makeup') {
       const sh = S.makeup[ui.mk] && shadeById(S.makeup[ui.mk]);
       txt = MK.find(m => m[0] === ui.mk)[1] + ' · ' + (sh ? sh.name : 'none');
+    } else if (ui.cat === 'bras' || ui.cat === 'panties') {
+      const key = ui.cat === 'bras' ? 'bra' : 'panty', st = ui.cat === 'bras' ? ART.BRA_STYLES : ART.PANTY_STYLES;
+      const pick = ART.underChoice(S.avatar, wornList())[key], n = (st.find(x => x[0] === pick) || ['', pick])[1];
+      txt = modelItem() ? 'Photo model' : ((S.avatar[key] || 'auto') === 'auto' ? 'Auto · ' + n : n);
     } else { const m = modelItem(); txt = m ? m.name : 'Drawn doll'; }
     $('#stageCat').textContent = ui.fitting ? 'FITTING' : c.label;
     $('#stageItem').textContent = txt;
@@ -376,6 +387,7 @@
     else if (ui.cat === 'makeup') renderMakeup();
     else if (ui.cat === 'body') renderBody();
     else if (ui.cat === 'hair') renderHair();
+    else if (ui.cat === 'bras' || ui.cat === 'panties') renderUnder(ui.cat);
     else renderCloset(ui.cat);
     drawerIn.dataset.key = key;
     if (keep) { const g = $('.grid', drawerIn); if (g) { g.scrollLeft = keep[0]; g.scrollTop = keep[1]; } drawerIn.scrollTop = keep[2]; }
@@ -480,10 +492,31 @@
     if (!m) {
       h += groupLabel('SKIN') + ART.SKIN.map((c, i) => swatchTile('skin', 'Tone ' + (i + 1), c, i)).join('');
       h += groupLabel('EYES') + ART.EYE_COLORS.map(([n, c]) => swatchTile('eyes', n, c, c)).join('');
-      h += groupLabel('BASE') + ART.BASE_COLORS.map(([n, c]) => swatchTile('base', n, c, c)).join('');
     }
     h += groupLabel('ROOM') + ART.ROOMS.map(r => svgTile(`data-av="room" data-v="${r.id}"`, '0 0 100 100', `<rect width="100" height="100" fill="${r.thumb || r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/>`, r.name, av.room === r.id, 'room')).join('');
     if (m) h += note('To line your photo up again, tap its pencil and choose <b>Adjust fit on doll</b>.');
+    drawerIn.innerHTML = h + '</div>';
+  }
+  // Bras and panties: pick a style (or Auto, which follows the outfit) and a colour. Each style is
+  // marked by whether it suits what's on: straps above a strapless top, a waistband over low-rise jeans.
+  const UNDER_VB = { bras: '108 196 184 150', panties: '104 345 192 220' };
+  function renderUnder(kind) {
+    const av = S.avatar, m = modelItem(), bra = kind === 'bras';
+    let h = '<div class="grid">';
+    if (m) { drawerIn.innerHTML = h + note('Your photo model wears what’s in the photo. Switch to the drawn doll in <b>Body</b> to choose underwear.') + '</div>'; return; }
+    const worn = wornList(), fit = ART.underFit(worn), ok = bra ? fit.braOk : fit.pantyOk, why = bra ? fit.braWhy : fit.pantyWhy;
+    const key = bra ? 'bra' : 'panty', cur = av[key] || 'auto', pick = ART.underChoice({ ...av, [key]: 'auto' }, worn)[key];
+    const styles = bra ? ART.BRA_STYLES : ART.PANTY_STYLES, nameOf = id => (styles.find(x => x[0] === id) || [id, id])[1];
+    const okNames = ok.map(id => id === 'none' ? 'no bra' : nameOf(id).toLowerCase() + (bra ? '' : 's'));
+    if (why) h += note(`<b>${esc(why)}</b>: ${okNames.length > 1 ? okNames.slice(0, -1).join(', ') + ' or ' + okNames.at(-1) : okNames[0]} ${okNames.length > 1 ? 'work' : 'works'} best.` +
+      (cur !== 'auto' && !ok.includes(cur) ? ` Your ${esc(nameOf(cur).toLowerCase())} ${bra ? 'bra' : 'panties'} will show.` : ''));
+    h += groupLabel('STYLE');
+    h += svgTile(`data-av="${key}" data-v="auto"`, UNDER_VB[kind], ART.underIcon(av, kind, pick), 'Auto · ' + nameOf(pick), cur === 'auto');
+    h += styles.map(([id, n]) => {
+      const good = ok.includes(id);
+      return cell(`<button type="button" class="tile${cur === id ? ' on' : ''}${good ? '' : ' clash'}" data-av="${key}" data-v="${id}" aria-label="${esc(n)}${good ? '' : ' (doesn’t suit this outfit)'}" aria-pressed="${cur === id}"><svg viewBox="${UNDER_VB[kind]}" aria-hidden="true">${ART.underIcon(av, kind, id)}</svg>${good ? '' : '<span class="clash-mark" aria-hidden="true">!</span>'}</button>`, n);
+    }).join('');
+    h += groupLabel('COLOR') + ART.UNDER_COLORS.map(([n, c]) => swatchTile(bra ? 'braColor' : 'pantyColor', n, c, c)).join('');
     drawerIn.innerHTML = h + '</div>';
   }
   function renderHair() {
@@ -1354,7 +1387,7 @@
             const before = currentLook();
             S.outfit = merge(DEFAULT_STATE().outfit, clone(look.outfit));
             S.makeup = merge(DEFAULT_STATE().makeup, clone(look.makeup));
-            if (look.avatar) S.avatar = merge(DEFAULT_STATE().avatar, clone(look.avatar));
+            if (look.avatar) S.avatar = underColors(merge(DEFAULT_STATE().avatar, clone(look.avatar)), look.avatar);
             if (!modelItem()) S.avatar.model = 'doll';
             closeSheet(); flash(); changed(true);
             toast(`Wearing “${look.name}”`, { action: 'Undo', onAction: () => { Object.assign(S, before); changed(true); } });
@@ -1639,7 +1672,7 @@
     const mode = await Store.init();
     try {
       const data = await Store.loadAll();
-      if (data.state) S = merge(DEFAULT_STATE(), data.state);
+      if (data.state) { S = merge(DEFAULT_STATE(), data.state); underColors(S.avatar, data.state.avatar); }
       ITEMS = data.items || [];
       LOOKS = data.looks || [];
       ui.ready = true;

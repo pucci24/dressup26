@@ -125,6 +125,8 @@ svg{display:block}
 .tile{position:relative;width:100%;aspect-ratio:1;border-radius:14px;border:3px solid #a670e6;background:radial-gradient(circle at 50% 38%,#b07cf0,#7a42c2);padding:6px;display:grid;place-items:center;overflow:hidden;color:#fff;min-width:0}
 .tile>img,.tile:not(.swatch)>svg{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);object-fit:contain;pointer-events:none;-webkit-user-drag:none}
 .tile.on{border-color:var(--pink);box-shadow:0 0 0 3px var(--butter),0 0 16px rgba(255,63,164,.8)}
+.tile.clash svg{opacity:.55}
+.clash-mark{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#ffb020;color:#3a1d3f;font:700 12px/18px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #3a1d3f}
 .tile.on::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:var(--butter);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 .tile.add,.tile.none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(43,14,71,.55);border:3px dashed var(--butter);cursor:pointer}
 .tile.none{border-style:solid;border-color:#a670e6}

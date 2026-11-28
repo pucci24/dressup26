@@ -956,15 +956,110 @@ const ART = (() => {
     });
     return { hand: both(hand), feet: both(feet) };
   }
-  function base(av) {
-    const c = av.base || BASE_COLORS[0][1], st = dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
-    // bra: sweetheart top, band down to just above the ribs
-    const side = [328, 344, 360, 374, 388].map(y => [LX(y) - 1, y]), sideR = mir(side);
-    const b = `<path d="${M(side[0])} Q200 352 ${pt(sideR[0])}${cr(sideR)} Q200 398 ${pt(side.at(-1))}${cr(rev(side))} Z" fill="${c}" stroke="${st}" stroke-width="1.6"/>` +
-      `<path d="M200 344 L200 392" stroke="${st}" stroke-width="1.2" opacity=".45"/>`;
-    const a = [LX(470) - 1, 470], bb = [LX(500) - 1, 500];
-    const p = `<path d="${M(a)} L${pt(bb)} Q178 522 199 562 L201 562 Q222 522 ${pt([W - bb[0], 500])} L${pt([W - a[0], 470])} Q200 477 ${pt(a)} Z" fill="${c}" stroke="${st}" stroke-width="1.6"/>`;
-    return b + p;
+  /* ---------- underwear: bras and panties ----------
+     Drawn in design space under every piece of clothing, so a style that doesn't suit the outfit
+     shows (straps above a tube top, a waistband over low-rise jeans). */
+  const BRA_STYLES = [['standard', 'Standard'], ['strapless', 'Strapless'], ['halter', 'Halter'], ['bralette', 'Bralette'], ['sports', 'Sports'], ['none', 'None']];
+  const PANTY_STYLES = [['bikini', 'Bikini'], ['brief', 'Brief'], ['highwaist', 'High-Waist'], ['boyshort', 'Boyshort'], ['thong', 'Thong']];
+  const UNDER_COLORS = [['Lilac', '#f1e4ff'], ['White', '#ffffff'], ['Blush', '#ffd3e8'], ['Nude', '#e7c3a6'], ['Hot Pink', '#ff4fae'], ['Cherry', '#d1213a'], ['Black', '#231628'], ['Sky', '#cfe7ff']];
+  const ux = y => f1(LX(y) - 1), uxR = y => f1(W - LX(y) + 1);
+  const underSt = c => dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
+  function braSVG(style, c) {
+    const st = underSt(c), fill = `fill="${c}" stroke="${st}" stroke-width="1.6" stroke-linejoin="round"`;
+    const sideUp = (y1, y0) => { const pts = []; for (let y = y1; y >= y0; y -= 12) pts.push([LX(y) - 1, y]); if (pts.at(-1)[1] !== y0) pts.push([LX(y0) - 1, y0]); return cr(pts); };
+    const strap = (x0, y0, x1, y1, w) => `<path d="M${x0} ${y0} L${x1} ${y1}" stroke="${st}" stroke-width="${w + 1.6}" stroke-linecap="round"/><path d="M${x0} ${y0} L${x1} ${y1}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+    if (style === 'none') return '';
+    if (style === 'strapless') {
+      const side = [328, 344, 360, 374, 388].map(y => [LX(y) - 1, y]), sideR = mir(side);
+      return `<path d="${M(side[0])} Q200 352 ${pt(sideR[0])}${cr(sideR)} Q200 398 ${pt(side.at(-1))}${cr(rev(side))} Z" ${fill}/>` +
+        `<path d="M200 344 L200 392" stroke="${st}" stroke-width="1.2" opacity=".45"/>`;
+    }
+    if (style === 'standard') {
+      const half = strap(173, 322, 169, 273, 2.6) +
+        `<path d="M${ux(336)} 336 C156 328 166 321 173 321 C183 334 193 350 199 362 L199 386 C188 393 168 393 ${ux(388)} 388${sideUp(388, 336)} Z" ${fill}/>` +
+        `<path d="M${ux(384)} 384 Q186 389 199 387 L199 397 Q186 399 ${ux(397)} 397 Z" ${fill}/>` +
+        `<path d="M173 323 C176 346 184 367 197 382" fill="none" stroke="${st}" stroke-width="1.1" opacity=".5"/>`;
+      return both(half) + `<circle cx="200" cy="381" r="2.6" fill="${lt(c, .4)}" stroke="${st}" stroke-width="1"/>`;
+    }
+    if (style === 'halter' || style === 'bralette') {
+      const lace = style === 'bralette';
+      const top = lace ? strap(176, 320, 169, 273, 1.6) : `<path d="M177 318 C182 296 186 272 190 247" fill="none" stroke="${st}" stroke-width="4.2" stroke-linecap="round"/><path d="M177 318 C182 296 186 272 190 247" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`;
+      const cup = `<path d="M${ux(352)} 352 C160 340 170 329 177 318 C186 336 194 354 199 368 L199 382 L${ux(382)} 382${sideUp(382, 352)} Z" ${fill}/>`;
+      const band = `<path d="M${ux(380)} 380 L200 380 L200 ${lace ? 392 : 388} L${ux(lace ? 392 : 388)} ${lace ? 392 : 388} Z" ${fill}/>`;
+      const trim = lace ? `<path d="M${ux(352)} 352 C160 340 170 329 177 318 C186 336 194 354 199 368" fill="none" stroke="${lt(c, .55)}" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/>` +
+        [0, 1, 2, 3, 4].map(i => { const x = 199 - i * 10.5; return `<path d="M${f1(x)} 392 Q${f1(x - 5.2)} 398 ${f1(x - 10.5)} 392" fill="${c}" stroke="${st}" stroke-width="1.2"/>`; }).join('') : '';
+      return both(top + cup + band + trim);
+    }
+    if (style === 'sports') {
+      const half = `<path d="M${ux(346)} 346 C154 326 159 298 165 275 L180 266 C182 300 189 338 200 351 L200 405 L${ux(405)} 405${sideUp(405, 346)} Z" ${fill}/>` +
+        `<path d="M${ux(392)} 392 Q186 397 200 397" fill="none" stroke="${st}" stroke-width="1.2" opacity=".6"/>` +
+        `<path d="M167 277 L179 270" fill="none" stroke="${lt(c, .45)}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
+      return both(half);
+    }
+    return '';
+  }
+  function pantySVG(style, c) {
+    const st = underSt(c), fill = `fill="${c}" stroke="${st}" stroke-width="1.6" stroke-linejoin="round"`;
+    const band = (y, dip) => `<path d="M${ux(y)} ${y} Q200 ${y + dip} ${uxR(y)} ${y}" fill="none" stroke="${st}" stroke-width="1.1" opacity=".5"/>`;
+    if (style === 'brief') return `<path d="M${ux(452)} 452 L${ux(492)} 492 Q181 520 199 562 L201 562 Q219 520 ${uxR(492)} 492 L${uxR(452)} 452 Q200 459 ${ux(452)} 452 Z" ${fill}/>` + band(458, 7);
+    if (style === 'highwaist') return `<path d="M${ux(420)} 420 L${ux(442)} 442 L${ux(492)} 492 Q181 520 199 562 L201 562 Q219 520 ${uxR(492)} 492 L${uxR(442)} 442 L${uxR(420)} 420 Q200 425 ${ux(420)} 420 Z" ${fill}/>` + band(427, 5);
+    if (style === 'boyshort') return `<path d="M${ux(466)} 466 L${ux(526)} 526 L${ux(584)} 584 Q172 590 197.5 587 L200 562 L202.5 587 Q228 590 ${uxR(584)} 584 L${uxR(526)} 526 L${uxR(466)} 466 Q200 472 ${ux(466)} 466 Z" ${fill}/>` +
+      band(472, 6) + `<path d="M${ux(578)} 578 Q172 584 197 581 M${uxR(578)} 578 Q228 584 203 581" fill="none" stroke="${st}" stroke-width="1.1" opacity=".5"/>`;
+    if (style === 'thong') {
+      const str = `<path d="M${ux(474)} 474 Q160 478 177 479" fill="none" stroke="${st}" stroke-width="4.4" stroke-linecap="round"/><path d="M${ux(474)} 474 Q160 478 177 479" fill="none" stroke="${c}" stroke-width="2.8" stroke-linecap="round"/>`;
+      return both(str) + `<path d="M176 477 Q200 482 224 477 Q213 520 201 561 L199 561 Q187 520 176 477 Z" ${fill}/>`;
+    }
+    return `<path d="M${ux(470)} 470 L${ux(500)} 500 Q178 522 199 562 L201 562 Q222 522 ${uxR(500)} 500 L${uxR(470)} 470 Q200 477 ${ux(470)} 470 Z" ${fill}/>`;
+  }
+  // What each starter piece allows underneath. neck: covered (default) | strapless | halter | thin | vneck;
+  // rise: low (sits under the hip bones); fit: fitted (clingy fabric, lines would show).
+  const UNDER_TAGS = {
+    'b-tube-leo': { neck: 'strapless' }, 'b-tube-pink': { neck: 'strapless' }, 'b-tube-silver': { neck: 'strapless' },
+    'b-cami-lilac': { neck: 'thin' }, 'b-cami-black': { neck: 'thin' },
+    'b-halter-red': { neck: 'halter' }, 'b-halter-zebra': { neck: 'halter' },
+    'b-vest-argyle': { neck: 'vneck' },
+    'b-slip-champ': { neck: 'thin', fit: 'fitted' }, 'b-slip-black': { neck: 'thin', fit: 'fitted' },
+    'b-leo-mini': { neck: 'halter', fit: 'fitted' },
+    'b-flare-light': { rise: 'low' }, 'b-flare-dark': { rise: 'low' },
+    'b-maxi-satin': { fit: 'fitted' },
+  };
+  const BRA_OK = {
+    strapless: ['strapless', 'none'], halter: ['halter', 'strapless', 'none'],
+    thin: ['strapless', 'none'], vneck: ['standard', 'strapless', 'bralette', 'sports', 'none'],
+  };
+  const NECK_WHY = { strapless: 'is strapless', halter: 'ties at the neck', thin: 'has thin straps', vneck: 'has a deep V-neck' };
+  const BRA_PREF = ['standard', 'strapless', 'halter', 'bralette', 'sports', 'none'];
+  const PANTY_PREF = ['bikini', 'thong', 'brief', 'highwaist', 'boyshort'];
+  // which bra and panty styles suit what's worn; photo pieces have no tags, so they allow anything
+  function underFit(worn) {
+    let braOk = BRA_PREF.slice(), pantyOk = PANTY_PREF.slice(), braWhy = '', pantyWhy = '';
+    for (const w of worn) {
+      const it = w.item || w, t = it.builtin ? UNDER_TAGS[it.id] || {} : null;
+      if (!t) continue;
+      if (t.neck && BRA_OK[t.neck] && (it.cat === 'tops' || it.cat === 'dresses')) {
+        braOk = braOk.filter(b => BRA_OK[t.neck].includes(b)); braWhy = `${it.name} ${NECK_WHY[t.neck]}`;
+      }
+      if (it.cat === 'bottoms' && pantyOk.includes('highwaist')) { pantyOk = pantyOk.filter(p => p !== 'highwaist'); pantyWhy = pantyWhy || `${it.name} sits below the waist`; }
+      if (t.rise === 'low') { pantyOk = pantyOk.filter(p => p === 'bikini' || p === 'thong'); pantyWhy = `${it.name} sits low on the hips`; }
+      if (t.fit === 'fitted') { pantyOk = pantyOk.filter(p => p === 'thong'); pantyWhy = `${it.name} is clingy, so lines would show`; }
+    }
+    return { braOk, pantyOk, braWhy, pantyWhy };
+  }
+  function underChoice(av, worn) {
+    const f = underFit(worn);
+    const bra = av.bra && av.bra !== 'auto' ? av.bra : f.braOk[0] || 'none';
+    const panty = av.panty && av.panty !== 'auto' ? av.panty : f.pantyOk[0] || 'thong';
+    return { bra, panty };
+  }
+  function base(av, worn = []) {
+    const u = underChoice(av, worn), b0 = av.base || BASE_COLORS[0][1];
+    return braSVG(u.bra, av.braColor || b0) + pantySVG(u.panty, av.pantyColor || b0);
+  }
+  // closet tile: the torso with just this piece on
+  function underIcon(av, kind, style) {
+    const b0 = av.base || BASE_COLORS[0][1];
+    const piece = kind === 'bras' ? braSVG(style, av.braColor || b0) : pantySVG(style, av.pantyColor || b0);
+    return cached('body' + av.skin, () => body(av)) + toCanon(piece);
   }
 
   const CAT_Z = { socks: 20, shoes: 30, bottoms: 40, dresses: 45, tops: 50, jewelry: 56, jackets: 60, glasses: 90, hats: 95 };
@@ -1117,7 +1212,8 @@ const ART = (() => {
       if (!photoHair) layers.push({ z: 0, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hb' + hk, () => mapSVG(hair.back(hc), HAIR_STRETCH))}</g>` });
       layers.push({ z: 10, s: `<g data-cat="body">${cached('body' + av.skin, () => body(av))}</g>` });
       layers.push({ z: 78, s: `<g data-cat="body" transform="${HEAD_T}">${head(av, mk)}</g>` });
-      layers.push({ z: 11, s: `<g data-cat="body">${cached('base' + av.base, () => toCanon(base(av)))}</g>` });
+      const uc = underChoice(av, worn), b0 = av.base || BASE_COLORS[0][1];
+      layers.push({ z: 11, s: `<g data-cat="body">${cached(['base', uc.bra, uc.panty, av.braColor || b0, av.pantyColor || b0].join('|'), () => toCanon(base(av, worn)))}</g>` });
       const nl = nails(av, mk), covered = worn.some(w => !w.item.builtin && ARMS_FRONT[w.item.cat] && !armsFront(w.item));
       layers.push({ z: 12, s: `<g data-cat="body">${nl.feet}</g>` }, { z: covered ? 12 : 61, s: `<g data-cat="body">${nl.hand}</g>` });
       if (!photoHair) layers.push({ z: 80, s: `<g data-cat="hair" transform="${HEAD_T}">${cached('hf' + hk, () => mapSVG(hair.front(hc), HAIR_STRETCH))}</g>` });
@@ -1210,7 +1306,7 @@ const ART = (() => {
 
   return {
     W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
-    doll, headOnly, room, nailD, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
+    doll, headOnly, room, nailD, BRA_STYLES, PANTY_STYLES, UNDER_COLORS, underFit, underChoice, underIcon, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
     ANCHORS0, makeWarp, displayFit, itemScale, isHeadItem, armsFront,
     leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
   };
