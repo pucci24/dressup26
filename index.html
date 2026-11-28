@@ -543,8 +543,15 @@ const ART = (() => {
   const OUT_C = [[178, 150], [176, 190], [150, 202], [117, 210], [105, 217], [100, 223], [98, 228], [131, 280], [132, 303], [142, 330], [149, 357], [133, 408], [116, 466], [114, 519], [124, 600], [137, 683], [134, 759], [157, 880]];
   const INN_C = [[200, 512], [193, 565], [192, 683], [187, 768], [187, 880]];
   const AO_D = [...ARM_O, [93, 585], [100, 620]], AI_D = [...ARM_I, [123, 590], [118, 620]];
-  const AO_C = [[98, 228], [96, 240], [96.5, 256], [97, 287], [91, 352], [72, 459], [64, 511], [62, 519], [56, 548], [62, 588]];
-  const AI_C = [[130, 281], [127, 303], [120, 363], [91, 459], [85, 519], [88, 554], [81, 588]];
+  // The arm, read top to bottom: a rounded shoulder cap, the upper arm tapering to a narrow elbow
+  // (about waist level), the forearm swelling just below the elbow, then slimming to a wrist
+  // narrower than the hand. The drawn arm and the clothing mapping both use these.
+  const ARM_OC = [[98, 228], [94, 242], [92, 258], [91.6, 280], [91.6, 305], [91, 330], [89.6, 356], [87.4, 380], [83.4, 400],
+    [79, 420], [74.8, 440], [70.6, 460], [67.2, 480], [64.4, 505], [64, 519]];
+  const ARM_IC = [[130, 281], [127.6, 303], [124, 330], [118.6, 356], [113.4, 380], [111.4, 400], [107.6, 420], [102.4, 440], [96.6, 460],
+    [91, 480], [85.6, 505], [84, 519]];
+  const AO_C = [...ARM_OC, [58, 548], [64, 588]];
+  const AI_C = [...ARM_IC, [87, 554], [80, 588]];
   const YMAP = [[150, 90], [222, 150], [256, 190], [271, 203], [290, 228], [330, 280], [362, 303], [396, 330], [425, 357], [466, 408], [505, 466], [553, 512], [560, 519], [630, 600], [705, 683], [772, 759], [878, 880], [955, 955], [1000, 985]];
   // piecewise-linear lookup in [[in, out], ...], extrapolating past the ends
   function lerpTable(t, v) {
@@ -691,7 +698,7 @@ const ART = (() => {
     [-.7, 82.6], [.6, 85.6], [2.2, 86.4], [3.8, 85.2], [4.6, 81.2], [5, 78.6], [5.8, 80.2], [7.4, 81], [9.1, 79.4], [10, 75],
     [10.6, 66], [10.8, 58], [11.1, 50], [11.3, 44.4], [12.4, 50], [13.8, 55.4], [15.6, 57.6], [17.5, 55.4], [18.3, 47],
     [17.6, 35], [15, 23], [12.8, 12], [11.3, 4], [11.3, -4]];
-  const ARM_END_O = [62, 519], ARM_END_I = [85, 519], ARM_PREV_O = [64.3, 509.1], ARM_PREV_I = [85.9, 509.1];
+  const ARM_END_O = ARM_OC.at(-1), ARM_END_I = ARM_IC.at(-1), ARM_PREV_O = ARM_OC.at(-2), ARM_PREV_I = ARM_IC.at(-2);
   const HAND_PTS = [ARM_END_O, ...HP(HAND_SIL.slice(2, -2)), ARM_END_I];
   const HAND_EDGE = M(ARM_END_O) + cr(HAND_PTS, ARM_PREV_O, ARM_PREV_I);
   const HAND_D = M(ARM_PREV_O) + L(ARM_END_O) + cr(HAND_PTS, ARM_PREV_O, ARM_PREV_I) + L(ARM_PREV_I) + ' Z';
@@ -719,7 +726,8 @@ const ART = (() => {
 
   // garments are clipped around the arms down from the bust; the hand part follows the drawn hand
   const ARM_EX_PC = (() => {
-    const up = ARM_EX_PTS.slice(0, 4).map(p => D2C(p[0], p[1])), down = ARM_EX_PTS.slice(-4).map(p => D2C(p[0], p[1]));
+    const band = p => p[1] >= 305 && p[1] < 519;
+    const up = ARM_OC.filter(band).map(p => [p[0] - 1.6, p[1]]), down = ARM_IC.filter(band).reverse().map(p => [p[0] + 1.6, p[1]]);
     const hand = HAND_PTS.map((p, i) => {
       const a = HAND_PTS[Math.max(0, i - 1)], b = HAND_PTS[Math.min(HAND_PTS.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
       return [p[0] - ty / l * 1.2, p[1] + tx / l * 1.2];
@@ -1321,15 +1329,22 @@ const ART = (() => {
   // the body's sides without the ankle and neck closures, for edge shading
   const BODY_EDGE_C = (() => {
     const innL = rev(INN), innR = mir(INN).slice(1), R = mir(rev(OUT));
-    return mapPathD(M(OUT[0]) + cr(OUT) + ' ' + M(innL[0]) + cr([...innL, ...innR]) + ' ' + M(R[0]) + cr(R), toC);
+    const top = OUT.slice(0, 4), side = OUT.slice(4), Rtop = mir(rev(top)), Rside = mir(rev(side));
+    const down = [AO(320), 320];
+    return mapPathD(M(top[0]) + cr(top, null, down) + ' ' + M(side[0]) + cr(side, OUT[3]) + ' ' + M(innL[0]) + cr([...innL, ...innR]) + ' ' +
+      M(Rside[0]) + cr(Rside, null, mir([OUT[3]])[0]) + ' ' + M(Rtop[0]) + cr(Rtop, mir([down])[0]), toC);
   })();
-  const ARM_C = mapPathD(ARM_D, D2C), ARM_LINE_C = mapPathD(ARM_LINE, D2C);
+  // drawn straight from the canonical tables, running on into the shoulder line and the hand without a step;
+  // the top closes over the shoulder inside the body, so no seam shows where the arm joins
+  const ARM_LINE_C = M(ARM_OC[0]) + cr(ARM_OC, [100, 223], HAND_PTS[1]) + ' ' + M(ARM_IC.at(-1)) + cr(rev(ARM_IC), HAND_PTS.at(-2));
+  const ARM_C = M(ARM_OC[0]) + cr(ARM_OC, [100, 223], HAND_PTS[1]) + L(ARM_IC.at(-1)) + cr(rev(ARM_IC), HAND_PTS.at(-2)) +
+    ' C134 264 116 238 98 228 Z';
   function body(av) {
     const skin = SKIN[av.skin] || SKIN[2], ol = dk(skin, .5), sh = dk(skin, .16), rimC = mix(skin, '#5a1838', .55);
     const lw = (d, c, w, op) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
     // Shading follows the edges: a soft blurred band inside each outline, so it never ends in a straight line.
     const torso = both(`<ellipse cx="172" cy="${FLOOR_Y - 1}" rx="25" ry="4.6" fill="#2a0f30" opacity=".16" filter="url(#rimS)"/>`) +
-      `<path d="${BODY_C}" fill="${skin}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/>` +
+      `<path d="${BODY_C}" fill="${skin}"/>` + lw(BODY_EDGE_C, ol, 2.2, 1) +
       both(`<path d="${FOOT_D}" fill="${skin}"/>`) +
       `<clipPath id="bodyRimClip"><path d="${BODY_C}"/><path d="${FOOT_D}"/><path d="${FOOT_D}" transform="${MIRROR}"/></clipPath>` +
       `<g clip-path="url(#bodyRimClip)" mask="url(#volfade)"><g filter="url(#rim)" opacity=".34">${lw(BODY_EDGE_C, rimC, 13, 1)}${both(lw(FOOT_EDGE, rimC, 11, 1))}</g></g>` +
@@ -1340,7 +1355,7 @@ const ART = (() => {
       lw(mapPathD('M198 448 Q200 452 202 448', toC), sh, 1.6, .8);
     // arms over the body, hands over the arms, then one shading pass over arm and hand together
     const arm = `<path d="${ARM_C}" fill="${skin}"/><path d="${HAND_D}" fill="${skin}"/>` +
-      `<clipPath id="armRimClip"><path d="${ARM_C}"/><path d="${HAND_D}"/></clipPath>` +
+      `<clipPath id="armRimClip"><path d="${ARM_C}"/><path d="${HAND_D}"/><path d="M98 228 C100 222 116 216 132 222 L140 270 L130 281 Z"/></clipPath>` +
       `<g clip-path="url(#armRimClip)"><g filter="url(#rim)" opacity=".34">${lw(ARM_LINE_C, rimC, 12, 1)}${lw(HAND_EDGE, rimC, 9, 1)}</g>` +
       `<g filter="url(#rimS)" opacity=".22">${lw(HAND_DETAIL, rimC, 3, 1)}</g></g>` +
       lw(ARM_LINE_C, ol, 2.2, 1) + lw(HAND_EDGE, ol, 2, 1) + lw(HAND_DETAIL, ol, 1.1, .45);
@@ -1480,7 +1495,7 @@ const ART = (() => {
   }
   /* Dashed outline of the doll, used to line up a photo model; follows the body points. */
   const GUIDE_ST = 'fill="none" stroke="#ff1f93" stroke-width="2.5" stroke-dasharray="7 6" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
-  const GUIDE_BODY = `<path d="${BODY_C}" ${GUIDE_ST}/>` + flattenMirror(both(`<path d="${ARM_C}" ${GUIDE_ST}/><path d="${HAND_EDGE}" ${GUIDE_ST}/><path d="${FOOT_EDGE}" ${GUIDE_ST}/>`));
+  const GUIDE_BODY = `<path d="${BODY_C}" ${GUIDE_ST}/>` + flattenMirror(both(`<path d="${ARM_LINE_C}" ${GUIDE_ST}/><path d="${HAND_EDGE}" ${GUIDE_ST}/><path d="${FOOT_EDGE}" ${GUIDE_ST}/>`));
   const GUIDE_HEAD = `<path d="${HEAD_D}" ${GUIDE_ST}/>` + both(`<path d="${EYE_D}" transform="${EYE_T}" ${GUIDE_ST}/>`);
   function guide(warp) {
     return `<g pointer-events="none">${warp ? mapSVG(GUIDE_BODY, warp.W) : GUIDE_BODY}<g transform="${warp ? warp.headT + ' ' : ''}${HEAD_T}">${GUIDE_HEAD}</g></g>`;
@@ -1488,6 +1503,42 @@ const ART = (() => {
   const HAIR_STRETCH = (x, y) => [x, y <= 236 ? y : 236 + (y - 236) * 1.25];
   const canonCache = new Map();
   const cached = (k, f) => { if (!canonCache.has(k)) canonCache.set(k, f()); return canonCache.get(k); };
+
+  /* ---------- hats follow the hair ----------
+     Each drawn hairstyle measured in head space: the top of the hair over the head, and the hair's
+     half-width (from the centre line, on the face side) at a few heights. */
+  const HAIR_FIT = {
+    long: { top: 39, w: [[90, 80], [100, 83], [110, 86], [130, 89]] },
+    bob: { top: 41, w: [[90, 78], [100, 81], [110, 84], [130, 87]] },
+    pony: { top: 36, w: [[90, 68], [100, 71], [110, 74], [130, 79]] },
+    curls: { top: 6, w: [[90, 134], [100, 138], [110, 138], [130, 149]] },
+    buns: { top: 41, w: [[90, 76], [100, 79], [110, 81], [130, 84]] },
+    pixie: { top: 43, w: [[90, 72], [100, 75], [110, 77], [130, 80]] },
+    braids: { top: 43, w: [[90, 68], [100, 71], [110, 73], [130, 78]] },
+    boxbraids: { top: 39, w: [[90, 89], [100, 92], [110, 94], [130, 97]] },
+  };
+  // per built-in hat: where its band sits (y), its lowest edge (bot, which stays put), the crown's half-width at the band, the crown top, how far the
+  // crown should rise above the hair (rise), and the height to measure the hair at (at, default band)
+  const HAT_FIT = {
+    'b-bucket-denim': { band: 95, bot: 134, half: 74, top: 26, rise: 6 }, 'b-bucket-leo': { band: 95, bot: 134, half: 74, top: 26, rise: 6 },
+    'b-bucket-fuzzy': { band: 94, bot: 136, half: 76, top: 22, rise: 7 },
+    'b-beret-red': { band: 96, bot: 106, half: 84, top: 30, rise: 3 }, 'b-beret-black': { band: 96, bot: 106, half: 84, top: 30, rise: 3 },
+    'b-cowboy': { band: 95, bot: 128, half: 82, top: 28, rise: 6 },
+    'b-cap': { band: 104, bot: 125, half: 70, top: 30, rise: 4 },
+    'b-headband': { band: 142, bot: 142, half: 76, top: 46, rise: -7, at: 122 },
+    'b-tiara': { lift: true },   // keeps its size, rides up on taller hair
+  };
+  function hatFit(it, hairId) {
+    const f = HAT_FIT[it.id], h = HAIR_FIT[hairId];
+    if (!f || !h) return '';
+    if (f.lift) return h.top < 39 ? `translate(0 ${((h.top - 39) * .8).toFixed(1)})` : '';
+    const at = f.at || f.band, w = lerpTable(h.w, at) + 4;
+    const sx = Math.min(2, Math.max(.9, w / f.half));
+    const need = (f.bot - (h.top - f.rise)) / (f.bot - f.top);
+    const sy = Math.min(sx * 1.15, Math.max(sx * .7, need));
+    if (Math.abs(sx - 1) < .01 && Math.abs(sy - 1) < .01) return '';
+    return `translate(200 ${f.bot}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-200 ${-f.bot})`;
+  }
 
   /* Build the full doll. worn: [{item, url}] (built-in or photo pieces).
      opts: {fitId, withRoom, model: {item, url} for a photo model, guide, layers}
@@ -1532,7 +1583,8 @@ const ART = (() => {
     for (const w of worn) {
       const it = w.item;
       if (it.builtin) {
-        const wrap = s => it.anchor === 'head' ? `<g data-cat="${it.cat}" transform="${headT}">${s}</g>` : `<g data-cat="${it.cat}">${bodyMap(s)}</g>`;
+        const hf = it.cat === 'hats' && !model && !photoHair ? hatFit(it, HAIR[av.hair] ? av.hair : 'long') : '';
+        const wrap = s => it.anchor === 'head' ? `<g data-cat="${it.cat}" transform="${headT}">${hf ? `<g transform="${hf}">${s}</g>` : s}</g>` : `<g data-cat="${it.cat}">${bodyMap(s)}</g>`;
         if (it.parts) for (const p of it.parts) layers.push({ z: p.z || zOf(it), s: wrap(p.svg) });
         else layers.push({ z: zOf(it), s: wrap(it.svg) });
         continue;
