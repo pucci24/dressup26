@@ -710,7 +710,14 @@ const ART = (() => {
 
   // JEWELRY (z set per piece)
   add('jewelry', 'choker', 'Velvet Choker', g('M183 242 Q200 249 217 242 L217 253 Q200 260 183 253 Z', '#1b1220', { flat: true, stroke: '#0b070c', sw: 1 }) + `<path d="${heartPath(200, 262, 5)}" fill="url(#silver)" stroke="#6d7686" stroke-width=".8"/>`, 56);
-  add('jewelry', 'pearls', 'Pearl Necklace', (() => { let s = ''; for (let i = 0; i <= 18; i++) { const t = i / 18, x = (1 - t) * (1 - t) * 177 + 2 * (1 - t) * t * 200 + t * t * 223, y = (1 - t) * (1 - t) * 184 + 2 * (1 - t) * t * 250 + t * t * 184; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="3.2" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".6"/>`; } return s; })(), 56);
+  add('jewelry', 'pearls', 'Pearl Necklace', (() => {
+    // Pearls evenly spaced along the strand (by arc length), just touching rather than stacked.
+    const P = t => [(1 - t) * (1 - t) * 177 + 2 * (1 - t) * t * 200 + t * t * 223, (1 - t) * (1 - t) * 184 + 2 * (1 - t) * t * 250 + t * t * 184];
+    const pts = [], len = [0]; for (let i = 0; i <= 200; i++) { pts.push(P(i / 200)); if (i) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
+    const N = 13, L = len[200]; let s = '', j = 0;
+    for (let k = 0; k < N; k++) { const d = L * k / (N - 1); while (j < 199 && len[j + 1] < d) j++; const u = (d - len[j]) / ((len[j + 1] - len[j]) || 1), x = pts[j][0] + (pts[j + 1][0] - pts[j][0]) * u, y = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * u;
+      s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="3.2" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".6"/>`; }
+    return s; })(), 56);
   C.at(-1).canon = true;   // already drawn on the realistic body
   add('jewelry', 'heart-chain', 'Heart Pendant', line('M185 258 Q200 326 215 258', '#c99a2e', 1.6, 1) + `<path d="${heartPath(200, 300, 7)}" fill="url(#gold)" stroke="#9a7420" stroke-width="1"/>`, 56);
   add('jewelry', 'hoops-gold', 'Gold Hoops', both('<circle cx="127" cy="192" r="13" fill="none" stroke="url(#gold)" stroke-width="3.2"/>'), 86);
