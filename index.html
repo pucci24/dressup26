@@ -107,11 +107,27 @@ svg{display:block}
 .cats::-webkit-scrollbar{display:none}
 .cat{flex:0 0 auto;font:21px/1 var(--f-pixel);letter-spacing:.06em;color:var(--crt-text);background:transparent;border:0;padding:6px 10px 4px;border-radius:8px;position:relative}
 .cat.on{background:var(--crt-text);color:var(--crt)}
+.grp{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;font:21px/1 var(--f-pixel);letter-spacing:.06em;color:var(--butter);background:transparent;border:0;padding:6px 8px 4px 10px;border-radius:8px}
+.grp .caret{font-style:normal;font-size:13px;opacity:.75}
+.grp.here:not(.open){background:rgba(255,63,164,.28)}
+.grp.open{color:var(--pink-2)}
+.kids{flex:0 0 auto;display:flex;gap:2px;padding-right:6px;margin-right:4px;border-right:2px solid rgba(241,230,207,.2);animation:unfold .18s ease-out}
+@keyframes unfold{from{opacity:0;transform:translateX(-10px)}}
 .cat .dot{font-style:normal;color:var(--butter);font-size:13px;position:relative;top:-6px;margin-left:2px}
 .cat.on .dot{color:var(--pink)}
 
 /* ---------- drawer ---------- */
-.drawer{position:relative;min-height:0;border-radius:22px;border:3px solid var(--butter);background:repeating-linear-gradient(-28deg,var(--violet) 0 18px,var(--violet-2) 18px 36px);box-shadow:0 0 0 3px var(--pink),0 8px 18px rgba(30,0,50,.4);overflow:hidden}
+/* closet window themes: --th is the window's background (body.th-* picks one; .th-prev shows each) */
+.th-grape{--th:repeating-linear-gradient(-28deg,var(--violet) 0 18px,var(--violet-2) 18px 36px)}
+.th-bubblegum{--th:repeating-linear-gradient(-28deg,#c2297a 0 18px,#d43d8e 18px 36px)}
+.th-cherry{--th:repeating-linear-gradient(-28deg,#93132f 0 18px,#a91c3a 18px 36px)}
+.th-ocean{--th:repeating-linear-gradient(-28deg,#1d47a0 0 18px,#2856b6 18px 36px)}
+.th-mint{--th:repeating-linear-gradient(-28deg,#0f7a65 0 18px,#178a73 18px 36px)}
+.th-midnight{--th:radial-gradient(circle at 25% 30%,rgba(255,255,255,.75) 0 1.4px,transparent 2px) 0 0/44px 44px,radial-gradient(circle at 70% 75%,rgba(255,228,92,.7) 0 1.6px,transparent 2.2px) 0 0/66px 66px,linear-gradient(#170c2e,#24124a)}
+.th-leopard{--th:linear-gradient(rgba(48,18,36,.58),rgba(48,18,36,.58)),var(--leo-img,#c98a4a) 0 0/240px 240px}
+.th-chrome{--th:linear-gradient(135deg,#59617a,#8a93ab 30%,#4d546b 55%,#7d86a0 80%,#545b72)}
+.th-prev{width:78%;aspect-ratio:1;border-radius:12px;border:3px solid var(--butter);background:var(--th);box-shadow:0 0 0 2px var(--pink),0 2px 0 rgba(0,0,0,.35)}
+.drawer{position:relative;min-height:0;border-radius:22px;border:3px solid var(--butter);background:var(--th,repeating-linear-gradient(-28deg,var(--violet) 0 18px,var(--violet-2) 18px 36px));box-shadow:0 0 0 3px var(--pink),0 8px 18px rgba(30,0,50,.4);overflow:hidden}
 .drawer::before{content:"";position:absolute;right:-20px;top:-22px;width:64px;height:64px;background:var(--butter);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);opacity:.9;pointer-events:none;z-index:1}
 .drawer-inner{position:absolute;inset:0;z-index:2;overflow-y:auto;padding:12px 12px 22px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;color:var(--paper)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:9px}
@@ -351,6 +367,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   .topbar{grid-column:1/-1}
   .stage-area{grid-column:1;grid-row:2/4}
   .cats{grid-column:2;grid-row:2;flex-wrap:wrap}
+  .cats .kids{order:1;flex:1 0 100%;flex-wrap:wrap;border-right:0;margin:2px 0 0;padding:4px 0 0;border-top:2px solid rgba(241,230,207,.2)}
   .drawer{grid-column:2;grid-row:3}
   .logo{font-size:36px}
   .status{display:inline}
@@ -434,7 +451,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
       </div>
     </div>
   </main>
-  <nav class="cats" id="cats" role="tablist" aria-label="Closet sections"></nav>
+  <nav class="cats" id="cats" aria-label="Closet sections"></nav>
   <section class="drawer" aria-label="Closet"><div class="drawer-inner" id="drawerInner"></div></section>
 </div>
 <div class="sheet" id="sheet" hidden></div>
@@ -992,7 +1009,7 @@ const ART = (() => {
 
   /* ---------- the starter wardrobe ---------- */
   const C = [];
-  const BACK_Z = { jackets: 5, glasses: 79 };
+  const BACK_Z = { jackets: 5, glasses: 79, bags: 5 };
   const BACK_RE = /<g data-part="back">([\s\S]*?)<\/g>/;
   const add = (cat, id, name, svg, z) => {
     const it = { id: 'b-' + id, cat, name, svg, builtin: true, z };
@@ -1165,6 +1182,40 @@ const ART = (() => {
   add('jewelry', 'star-drops', 'Star Drops', both(line('M129 180 L129 196', '#c9ced8', 1.4, 1) + `<path d="${starPath(129, 204, 9, 4)}" fill="#ffd84a" stroke="#c99a2e" stroke-width="1"/>`), 86);
   add('jewelry', 'bangles', 'Jelly Bangles', '<ellipse cx="109" cy="537" rx="11.5" ry="4.2" fill="none" stroke="#ff4fae" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="545" rx="11.5" ry="4.2" fill="none" stroke="#7fc4ff" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="553" rx="11.5" ry="4.2" fill="none" stroke="#ffd84a" stroke-width="3.4" opacity=".9"/>', 64);
   add('jewelry', 'butterflies', 'Butterfly Clips', [[150, 96, -30, '#ff8cc6'], [172, 76, -12, '#9ee7ff'], [228, 76, 12, '#c3a6ff'], [250, 96, 30, '#ffd84a']].map(([x, y, r, c]) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="-6" cy="-4" rx="6.5" ry="5" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="6" cy="-4" rx="6.5" ry="5" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="-4.5" cy="4" rx="4.5" ry="3.6" fill="${lt(c, .3)}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="4.5" cy="4" rx="4.5" ry="3.6" fill="${lt(c, .3)}" stroke="${dk(c, .4)}" stroke-width="1"/><rect x="-1.2" y="-8" width="2.4" height="15" rx="1.2" fill="${dk(c, .5)}"/></g>`).join(''), 88);
+
+  // BAGS, drawn on the body as it stands: hanging from the left hand, over the left shoulder, or
+  // across to the right hip. The arms pass in front of anything slung beside them (armclip).
+  const addBag = (id, name, svg, vb) => { add('bags', id, name, svg); Object.assign(C.at(-1), { canon: true, vb }); };   // vb: the closet tile frames the bag, not its long strap
+  const shade = d => `<path d="${d}" fill="#1a0a14" opacity=".14"/>`;
+  // a little top-handle purse; its handle runs up behind the fingers, so the hand holds it
+  const PURSE = 'M47 600 L96 600 Q104 601 105 611 L107 644 Q107 654 97 654 L46 654 Q36 654 36 644 L38 611 Q39 601 47 600 Z';
+  const PURSE_FLAP = 'M43 600 L100 600 Q104 601 104 606 L104 619 Q71.5 634 39 619 L39 606 Q39 601 43 600 Z';
+  const purse = (fill, st, handle, extra = '') => backPart(`<path d="M55 606 C50 572 62 548 71.5 548 C81 548 93 572 88 606" fill="none" stroke="${handle}" stroke-width="4.6" stroke-linecap="round"/>`) +
+    g(PURSE, fill, { stroke: st, gloss: true }) + extra + g(PURSE_FLAP, fill, { stroke: st, flat: true }) + shade(PURSE_FLAP) +
+    `<circle cx="71.5" cy="626" r="3.8" fill="url(#gold)" stroke="#9a7420" stroke-width=".8"/>`;
+  // crossbody: the strap runs from the left shoulder across the chest to a bag at the right hip
+  const CROSS = 'M252 426 L302 426 Q312 426 312 436 L312 472 Q312 482 302 482 L252 482 Q242 482 242 472 L242 436 Q242 426 252 426 Z';
+  const CROSS_FLAP = 'M242 436 Q242 426 252 426 L302 426 Q312 426 312 436 L312 450 Q277 466 242 450 Z';
+  const crossbody = (fill, st, strap) => armclip(`<path d="M122 212 C150 292 216 380 266 428" fill="none" stroke="${strap}" stroke-width="5" stroke-linecap="round"/>` +
+    g(CROSS, fill, { stroke: st }) + g(CROSS_FLAP, fill, { stroke: st, flat: true }) + shade(CROSS_FLAP) +
+    `<rect x="271" y="452" width="12" height="7" rx="2" fill="url(#gold)" stroke="#9a7420" stroke-width=".8"/>`);
+  // baguette: tucked under the left arm on a short strap
+  const BAG_B = 'M100 334 L166 334 Q174 334 174 344 L174 364 Q174 374 164 374 L102 374 Q92 374 92 364 L92 344 Q92 334 100 334 Z';
+  const baguette = (fill, st, strap) => armclip(`<path d="M154 336 C146 292 130 246 117 215" fill="none" stroke="${strap}" stroke-width="4.4" stroke-linecap="round"/>` +
+    g(BAG_B, fill, { stroke: st, gloss: true }) + shade('M92 344 Q92 334 100 334 L166 334 Q174 334 174 344 L174 352 L92 352 Z') +
+    `<rect x="146" y="349" width="14" height="8" rx="2.4" fill="url(#silver)" stroke="#6d7686" stroke-width=".8"/>`);
+  // tote: over the left shoulder, hanging at the hip behind the arm
+  const TOTE = 'M50 400 L150 400 L156 506 Q156 515 147 515 L53 515 Q44 515 44 506 Z';
+  const tote = (fill, st, strap, extra = '') => armclip(`<path d="M98 402 C101 330 104 262 106 217 M126 402 C124 330 121 262 118 217" fill="none" stroke="${strap}" stroke-width="5.2" stroke-linecap="round"/>` +
+    g(TOTE, fill, { stroke: st }) + line('M50 412 L150 412', st, 1.4, .5) + extra);
+  addBag('purse-pink', 'Mini Purse · Pink', purse('#ff8cc6', '#b0417f', '#ff4fae'), '18 538 108 122');
+  addBag('purse-black', 'Quilted Mini Purse', purse('#231a27', '#0b070c', '#c99a2e', line('M44 652 L72 622 L101 652 M38 636 L58 616 M106 636 L86 616 M58 652 L72 638 L86 652', '#4a3f4d', 1.2, .9)), '18 538 108 122');
+  addBag('cross-leo', 'Crossbody · Leopard', crossbody('url(#pat-cheetah)', '#5a3a1f', '#2d190f'), '222 380 110 110');
+  addBag('cross-cherry', 'Crossbody · Cherry', crossbody('#d1213a', '#8a1424', '#8a1424'), '222 380 110 110');
+  addBag('baguette-lilac', 'Baguette · Lilac', baguette('#c3a6ff', '#6f4fb0', '#c3a6ff'), '82 300 104 104');
+  addBag('baguette-denim', 'Baguette · Denim', baguette('url(#pat-denim)', '#2c4a78', '#2c4a78'), '82 300 104 104');
+  addBag('tote-canvas', 'Canvas Tote', tote('#f3ead8', '#a89a80', '#e2d5ba', `<path d="${starPath(132, 462, 11, 5)}" fill="#ff4fae" stroke="#b0417f" stroke-width="1.2"/>`), '30 330 140 192');
+  addBag('tote-fuzzy', 'Fuzzy Tote', tote('url(#pat-fur)', '#c05a96', '#ff8cc6'), '30 330 140 192');
 
   for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
   const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies']);
@@ -1509,7 +1560,7 @@ const ART = (() => {
     return cached('body' + av.skin, () => body(av)) + toCanon(piece);
   }
 
-  const CAT_Z = { socks: 20, shoes: 30, bottoms: 40, dresses: 45, tops: 50, jewelry: 56, jackets: 60, glasses: 90, hats: 95 };
+  const CAT_Z = { socks: 20, shoes: 30, bottoms: 40, dresses: 45, tops: 50, jewelry: 56, jackets: 60, bags: 66, glasses: 90, hats: 95 };
   const SUB_Z = { neck: 56, ears: 86, wrist: 64, hair: 88 };
 
   function room(av) {
@@ -2344,6 +2395,7 @@ const Cutout = (() => {
     [/jacket|coat|blazer|cardigan|hoodie|puffer|parka|bomber/i, 'jackets'],
     [/\bhat\b|\bcap\b|beanie|beret|bucket|headband|tiara/i, 'hats'],
     [/glasses|shades|sunnies|sunglass/i, 'glasses'],
+    [/\bbag\b|handbag|purse|\btote\b|clutch|crossbody|baguette|backpack/i, 'bags'],
     [/necklace|earring|bracelet|bangle|jewel|chain|pendant|choker|anklet|\bring\b/i, 'jewelry'],
     [/\bwig\b|hairstyle|\bhair\b/i, 'hair'],
     [/lipstick|lip ?gloss|eyeshadow|blush|eyeliner|makeup|palette/i, 'makeup'],
@@ -2605,27 +2657,39 @@ const Cutout = (() => {
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rid = p => p + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
+  // Sections, in four groups. Only one group is unfolded in the strip at a time.
+  const GROUPS = [['base', 'BASE'], ['clothes', 'CLOTHES'], ['accents', 'ACCENTS'], ['glam', 'GLAM']];
   const CATS = [
-    { id: 'tops', label: 'TOPS', one: 'Top' },
-    { id: 'jackets', label: 'JACKETS', one: 'Jacket' },
-    { id: 'bottoms', label: 'BOTTOMS', one: 'Bottoms' },
-    { id: 'dresses', label: 'DRESSES', one: 'Dress' },
-    { id: 'socks', label: 'SOCKS', one: 'Socks' },
-    { id: 'shoes', label: 'SHOES', one: 'Shoes' },
-    { id: 'hats', label: 'HATS', one: 'Hat' },
-    { id: 'glasses', label: 'GLASSES', one: 'Glasses' },
-    { id: 'jewelry', label: 'JEWELRY', one: 'Jewelry' },
-    { id: 'hair', label: 'HAIR', one: 'Hair' },
-    { id: 'makeup', label: 'MAKEUP', one: 'Makeup' },
-    { id: 'body', label: 'BODY', one: 'Body' },
-    { id: 'bras', label: 'BRAS', one: 'Bra' },
-    { id: 'panties', label: 'PANTIES', one: 'Panties' },
+    { id: 'body', label: 'BODY', one: 'Body', g: 'base' },
+    { id: 'hair', label: 'HAIR', one: 'Hair', g: 'base' },
+    { id: 'bras', label: 'BRAS', one: 'Bra', g: 'base' },
+    { id: 'panties', label: 'PANTIES', one: 'Panties', g: 'base' },
+    { id: 'socks', label: 'SOCKS', one: 'Socks', g: 'base' },
+    { id: 'room', label: 'ROOM', one: 'Room', g: 'base' },
+    { id: 'closet', label: 'CLOSET', one: 'Closet', g: 'base' },
+    { id: 'tops', label: 'TOPS', one: 'Top', g: 'clothes' },
+    { id: 'bottoms', label: 'BOTTOMS', one: 'Bottoms', g: 'clothes' },
+    { id: 'jackets', label: 'JACKETS', one: 'Jacket', g: 'clothes' },
+    { id: 'dresses', label: 'DRESSES', one: 'Dress', g: 'clothes' },
+    { id: 'shoes', label: 'SHOES', one: 'Shoes', g: 'accents' },
+    { id: 'bags', label: 'BAGS', one: 'Bag', g: 'accents' },
+    { id: 'glasses', label: 'GLASSES', one: 'Glasses', g: 'accents' },
+    { id: 'hats', label: 'HATS', one: 'Hat', g: 'accents' },
+    { id: 'jewelry', label: 'JEWELRY', one: 'Jewelry', g: 'accents' },
+    { id: 'eyes', label: 'EYES', one: 'Eyes', g: 'glam', mk: ['eyes', 'liner'] },
+    { id: 'face', label: 'FACE', one: 'Face', g: 'glam', mk: ['cheeks'] },
+    { id: 'lips', label: 'LIPS', one: 'Lips', g: 'glam', mk: ['lips'] },
+    { id: 'nails', label: 'NAILS', one: 'Nails', g: 'glam', mk: ['nails', 'toes'] },
   ];
+  const isGlam = c => !!(CATS.find(x => x.id === c) || {}).mk;
+  const glamOf = t => (CATS.find(c => c.mk && c.mk.includes(t)) || { id: 'lips' }).id;
+  // the window behind the closet tiles
+  const CLOSETS = [['grape', 'Grape'], ['bubblegum', 'Bubblegum'], ['cherry', 'Cherry'], ['ocean', 'Ocean'], ['mint', 'Mint'], ['midnight', 'Midnight'], ['leopard', 'Leopard'], ['chrome', 'Chrome']];
   // outfit slots; "hair" is a photo hairstyle worn instead of the drawn one
-  const CLOTHING = ['tops', 'jackets', 'bottoms', 'dresses', 'socks', 'shoes', 'hats', 'glasses', 'jewelry', 'hair'];
+  const CLOTHING = ['tops', 'jackets', 'bottoms', 'dresses', 'socks', 'shoes', 'bags', 'hats', 'glasses', 'jewelry', 'hair'];
   // kinds of photo someone can add ("model" = a full-length photo used instead of the drawn doll)
   const PHOTO_TYPES = [...CLOTHING, 'model'];
-  const catInfo = id => CATS.find(c => c.id === id) || (id === 'model' ? { id: 'model', label: 'MODEL', one: 'Model' } : CATS[0]);
+  const catInfo = id => CATS.find(c => c.id === id) || (id === 'model' ? { id: 'model', label: 'MODEL', one: 'Model' } : id === 'makeup' ? { id: 'makeup', label: 'MAKEUP', one: 'Makeup' } : CATS.find(c => c.id === 'tops'));
   const MK = [['eyes', 'Eyes'], ['liner', 'Liner'], ['cheeks', 'Cheeks'], ['lips', 'Lips'], ['nails', 'Nails'], ['toes', 'Toes']];
   const NAIL_LENS = [['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']];
   const SUBS = [['neck', 'Neck'], ['ears', 'Ears'], ['wrist', 'Wrist'], ['hair', 'Hair']];
@@ -2649,10 +2713,10 @@ const Cutout = (() => {
   const DEFAULT_STATE = () => ({
     v: 1,
     avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', bra: 'auto', braColor: '#f1e4ff', panty: 'auto', pantyColor: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round', pmk: { on: false, dy: 0, sx: 1, op: .8 } },
-    outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', hats: null, glasses: null, jewelry: ['b-hoops-gold'], hair: null, tuck: false, shoesOver: false },
+    outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', bags: null, hats: null, glasses: null, jewelry: ['b-hoops-gold'], hair: null, tuck: false, shoesOver: false },
     makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1', nails: null, toes: null },
     shades: [],
-    settings: { starter: true, tour: false },
+    settings: { starter: true, tour: false, closet: 'grape' },
   });
   // saves from before bras/panties had one "base" colour for both: carry it over
   function underColors(av, saved) {
@@ -2674,7 +2738,7 @@ const Cutout = (() => {
   let ITEMS = [];
   let LOOKS = [];
   const BUILTIN = new Map(ART.CATALOG.map(i => [i.id, i]));
-  const ui = { cat: 'tops', mk: 'lips', btab: 'model', htab: 'style', zoom: null, fitting: null, ready: false };
+  const ui = { group: undefined, lastIn: {}, cat: 'tops', mk: 'lips', btab: 'model', htab: 'style', zoom: null, fitting: null, ready: false };
 
   const stageEl = $('#stage'), screenEl = $('#screen'), drawerIn = $('#drawerInner'), catsEl = $('#cats');
   // Clipped frames must never scroll; the browser can still move them programmatically, which
@@ -2734,6 +2798,7 @@ const Cutout = (() => {
       case 'shoes': r = byW(106, 200, 0); if (r.h > 200) r = byH(200, 200, 0); r.cy = 958 - r.h / 2; break;
       case 'hats': r = byW(124, 200, 0); if (r.h > 104) r = byH(104, 200, 0); r.cy = 84 - r.h / 2 + r.h * .15; break;
       case 'glasses': r = byW(93, 200, 0); r.cy = 107; break;
+      case 'bags': r = byW(80, 72, 0); if (r.h > 110) r = byH(110, 72, 0); r.cy = 600 + r.h / 2; break;
       case 'hair': r = byW(118, 200, 32); if (r.h > 400) r = byH(400, 200, 32); break;
       case 'model': r = byH(921, 200, 34); break;
       case 'jewelry':
@@ -2875,10 +2940,10 @@ const Cutout = (() => {
       }
       return FULL;
     }
-    const zoomed = ui.zoom == null ? ui.cat === 'makeup' : ui.zoom;
+    const zoomed = ui.zoom == null ? isGlam(ui.cat) : ui.zoom;
     const mi = modelItem();
-    if (zoomed && ui.cat === 'makeup' && mi && (ui.mk === 'nails' || ui.mk === 'toes') && (mi.nailPts || []).length) return nailBox(mi, ui.mk === 'toes' ? 'toes' : 'hands');
-    if (zoomed && ui.cat === 'makeup' && !mi) {
+    if (zoomed && isGlam(ui.cat) && mi && (ui.mk === 'nails' || ui.mk === 'toes') && (mi.nailPts || []).length) return nailBox(mi, ui.mk === 'toes' ? 'toes' : 'hands');
+    if (zoomed && isGlam(ui.cat) && !mi) {
       if (ui.mk === 'nails') return [12, 482, 130, 130];
       if (ui.mk === 'toes') return [120, 840, 160, 130];
     }
@@ -2921,7 +2986,11 @@ const Cutout = (() => {
     } else if (CLOTHING.includes(ui.cat)) {
       const ids = idsWorn(ui.cat);
       txt = ids.length ? ids.map(id => (itemById(id) || {}).name).filter(Boolean).join(' + ') : 'Nothing on';
-    } else if (ui.cat === 'makeup') {
+    } else if (ui.cat === 'room') {
+      txt = (ART.ROOMS.find(r => r.id === S.avatar.room) || ART.ROOMS[0]).name;
+    } else if (ui.cat === 'closet') {
+      txt = (CLOSETS.find(c => c[0] === S.settings.closet) || CLOSETS[0])[1];
+    } else if (isGlam(ui.cat)) {
       const sh = S.makeup[ui.mk] && shadeById(S.makeup[ui.mk]);
       txt = MK.find(m => m[0] === ui.mk)[1] + ' · ' + (sh ? sh.name : 'none');
     } else if (ui.cat === 'bras' || ui.cat === 'panties') {
@@ -2939,13 +3008,30 @@ const Cutout = (() => {
 
   /* ---------- category bar ---------- */
   function renderCats() {
-    catsEl.innerHTML = CATS.map(c => {
-      let has = false;
-      if (CLOTHING.includes(c.id)) has = idsWorn(c.id).length > 0;
-      else if (c.id === 'makeup') has = MK.some(([t]) => S.makeup[t]);
-      return `<button type="button" role="tab" class="cat${c.id === ui.cat ? ' on' : ''}" aria-selected="${c.id === ui.cat}" data-cat="${c.id}">${c.label}${has ? '<i class="dot" aria-hidden="true">✦</i>' : ''}</button>`;
+    if (ui.group === undefined) ui.group = catInfo(ui.cat).g;
+    const here = catInfo(ui.cat).g;
+    catsEl.innerHTML = GROUPS.map(([g, label]) => {
+      const open = ui.group === g;
+      let h = `<button type="button" class="grp${open ? ' open' : ''}${g === here ? ' here' : ''}" data-grp="${g}" aria-expanded="${open}">${label}<i class="caret" aria-hidden="true">${open ? '◂' : '▸'}</i></button>`;
+      if (open) h += `<span class="kids" role="tablist" aria-label="${label}">` + CATS.filter(c => c.g === g).map(c => {
+        let has = false;
+        if (CLOTHING.includes(c.id)) has = idsWorn(c.id).length > 0;
+        else if (c.mk) has = c.mk.some(t => S.makeup[t]);
+        return `<button type="button" role="tab" class="cat${c.id === ui.cat ? ' on' : ''}" aria-selected="${c.id === ui.cat}" data-cat="${c.id}">${c.label}${has ? '<i class="dot" aria-hidden="true">✦</i>' : ''}</button>`;
+      }).join('') + '</span>';
+      return h;
     }).join('');
-    revealIn(catsEl, catsEl.querySelector('.on'));
+    revealIn(catsEl, catsEl.querySelector('.cat.on') || catsEl.querySelector('.grp.open'));
+  }
+  // tap a group: unfold it (folding the open one) and go to the section last used in it; tap it again to fold it
+  function openGroup(g) {
+    if (ui.group === g) { ui.group = null; return renderCats(); }
+    ui.group = g;
+    setCat(ui.lastIn[g] || CATS.find(c => c.g === g).id);
+  }
+  function applyCloset() {
+    const v = CLOSETS.some(c => c[0] === S.settings.closet) ? S.settings.closet : 'grape';
+    for (const [id] of CLOSETS) document.body.classList.toggle('th-' + id, id === v);
   }
   // Scroll one box so `el` shows, and nothing else. scrollIntoView also scrolls clipped
   // (overflow:hidden) ancestors such as the drawer frame, which leaves the tiles shifted and cut off.
@@ -2964,6 +3050,9 @@ const Cutout = (() => {
   function setCat(cat) {
     if (ui.fitting) endFit(true);
     ui.cat = cat; ui.zoom = null;
+    const info = catInfo(cat);
+    if (info.g) { ui.group = info.g; ui.lastIn[info.g] = cat; }
+    if (info.mk && !info.mk.includes(ui.mk)) ui.mk = info.mk[0];
     try { localStorage.setItem('dressup26.cat', cat); } catch (e) { }
     renderCats(); renderDrawer(); updateLabel(); applyVB(true);
     drawerIn.scrollTop = 0;
@@ -2976,7 +3065,9 @@ const Cutout = (() => {
     const g0 = $('.grid', drawerIn);
     const keep = g0 && drawerIn.dataset.key === key ? [g0.scrollLeft, g0.scrollTop, drawerIn.scrollTop] : null;
     if (ui.fitting) renderFitPanel();
-    else if (ui.cat === 'makeup') renderMakeup();
+    else if (isGlam(ui.cat)) renderMakeup(catInfo(ui.cat).mk);
+    else if (ui.cat === 'room') renderRoom();
+    else if (ui.cat === 'closet') renderClosetTheme();
     else if (ui.cat === 'body') renderBody();
     else if (ui.cat === 'hair') renderHair();
     else if (ui.cat === 'bras' || ui.cat === 'panties') renderUnder(ui.cat);
@@ -3033,10 +3124,10 @@ const Cutout = (() => {
     if (t === 'toes') return nailIcon(s, 'short', 'round', true);
     return `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 22 C16 10 26 8 30 14 C34 8 44 10 52 22 C42 25 18 25 8 22Z" fill="${ART.dk(c, .12)}"/><path d="M8 22 C18 40 42 40 52 22 C42 27 18 27 8 22Z" fill="${c}"${s.color ? '' : ' opacity=".55"'}/>${s.gloss ? '<ellipse cx="36" cy="30" rx="6" ry="2" fill="#fff" opacity=".7"/>' : ''}</svg>`;
   }
-  // all four makeup types in one swipeable row, each with its own group
-  function renderMakeup() {
+  // one glam section: its makeup types in one swipeable row, each with its own group
+  function renderMakeup(types) {
     let h = '<div class="grid">';
-    if (modelItem()) {
+    if (modelItem() && !types.includes('nails')) {
       const pm = S.avatar.pmk || {};
       h += `<div class="grid-note pmk"><div class="chips"><button type="button" class="chip${pm.on ? ' on' : ''}" data-pmk="on" aria-pressed="${!!pm.on}">${pm.on ? '✓ ' : ''}Makeup on my photo</button></div>` +
         (pm.on ? `<p>Eyes, liner, blush and lips are blended over your face. If it sits off, line it up:</p>
@@ -3046,7 +3137,7 @@ const Cutout = (() => {
           : '<p>Makeup is drawn on the doll\'s face. Turn this on to blend it over the face in your photo too.</p>') + '</div>';
     }
     h += iconTile('data-add="makeup"', ICON.camera, 'From a photo');
-    for (const [t, label] of MK) {
+    for (const [t, label] of MK.filter(([t]) => types.includes(t))) {
       const cur = S.makeup[t];
       h += groupLabel(label.toUpperCase());
       if (t === 'toes' && (S.outfit.shoes || S.outfit.socks)) h += note('Shoes and socks cover the toes. Take them off to see the polish.');
@@ -3085,9 +3176,16 @@ const Cutout = (() => {
       h += groupLabel('SKIN') + ART.SKIN.map((c, i) => swatchTile('skin', 'Tone ' + (i + 1), c, i)).join('');
       h += groupLabel('EYES') + ART.EYE_COLORS.map(([n, c]) => swatchTile('eyes', n, c, c)).join('');
     }
-    h += groupLabel('ROOM') + ART.ROOMS.map(r => svgTile(`data-av="room" data-v="${r.id}"`, '0 0 100 100', `<rect width="100" height="100" fill="${r.thumb || r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/>`, r.name, av.room === r.id, 'room')).join('');
     if (m) h += note('To line your photo up again, tap its pencil and choose <b>Adjust fit on doll</b>.');
     drawerIn.innerHTML = h + '</div>';
+  }
+  function renderRoom() {
+    const av = S.avatar;
+    drawerIn.innerHTML = '<div class="grid">' + groupLabel('ROOM') + ART.ROOMS.map(r => svgTile(`data-av="room" data-v="${r.id}"`, '0 0 100 100', `<rect width="100" height="100" fill="${r.thumb || r.wall}"/><ellipse cx="50" cy="84" rx="40" ry="10" fill="${r.rug}" stroke="#3a1d3f" stroke-opacity=".3"/>`, r.name, av.room === r.id, 'room')).join('') + '</div>';
+  }
+  function renderClosetTheme() {
+    const cur = S.settings.closet || 'grape';
+    drawerIn.innerHTML = '<div class="grid">' + groupLabel('CLOSET') + CLOSETS.map(([id, n]) => cell(`<button type="button" class="tile swatch-tile${cur === id ? ' on' : ''}" data-closet="${id}" aria-label="${esc(n)}" aria-pressed="${cur === id}"><span class="th-prev th-${id}"></span></button>`, n)).join('') + '</div>';
   }
   // Bras and panties: a style and a colour. The style is picked for the outfit whenever the outfit
   // changes (see autoUnder), and any other style can still be chosen by hand.
@@ -3164,7 +3262,16 @@ const Cutout = (() => {
   function cycle(dir) {
     if (ui.fitting) return;
     const cat = ui.cat;
-    if (cat === 'makeup') {
+    if (cat === 'room' || cat === 'closet' || cat === 'bras' || cat === 'panties') {
+      const under = cat === 'bras' || cat === 'panties', key = cat === 'room' ? 'room' : cat === 'closet' ? 'closet' : cat === 'bras' ? 'bra' : 'panty';
+      const obj = cat === 'closet' ? S.settings : S.avatar;
+      const list = cat === 'room' ? ART.ROOMS.map(r => r.id) : cat === 'closet' ? CLOSETS.map(c => c[0]) : (cat === 'bras' ? ART.BRA_STYLES : ART.PANTY_STYLES).map(x => x[0]);
+      const cur = under ? ART.underChoice(S.avatar, wornList())[key] : obj[key];
+      obj[key] = list[(Math.max(0, list.indexOf(cur)) + dir + list.length) % list.length];
+      if (cat === 'closet') applyCloset();
+      return changed(true);
+    }
+    if (isGlam(cat)) {
       const list = [null, ...allShades(ui.mk).map(s => s.id)];
       const i = list.indexOf(S.makeup[ui.mk] || null);
       S.makeup[ui.mk] = list[(i + dir + list.length) % list.length];
@@ -3202,7 +3309,7 @@ const Cutout = (() => {
       const p = mine.length && (Math.random() < .7 || !st.length) ? mine : st;
       return p.length ? rand(p).id : null;
     };
-    const o = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, hats: null, glasses: null, jewelry: [], hair: S.outfit.hair, tuck: Math.random() < .3, shoesOver: Math.random() < .3 };
+    const o = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, bags: null, hats: null, glasses: null, jewelry: [], hair: S.outfit.hair, tuck: Math.random() < .3, shoesOver: Math.random() < .3 };
     if (pool('dresses').length && (Math.random() < .25 || !pool('tops').length)) o.dresses = pick('dresses');
     else { o.tops = pick('tops'); o.bottoms = pick('bottoms'); }
     o.shoes = pick('shoes');
@@ -3210,6 +3317,7 @@ const Cutout = (() => {
     if (Math.random() < .35) o.jackets = pick('jackets');
     if (Math.random() < .3) o.hats = pick('hats');
     if (Math.random() < .3) o.glasses = pick('glasses');
+    if (Math.random() < .4) o.bags = pick('bags');
     const jp = pool('jewelry');
     for (let i = 0, n = Math.floor(Math.random() * 3); i < n && jp.length; i++) { const id = rand(jp).id; if (!o.jewelry.includes(id)) o.jewelry.push(id); }
     S.outfit = o;
@@ -3221,7 +3329,7 @@ const Cutout = (() => {
   }
   function undress() {
     const before = clone(S.outfit);
-    S.outfit = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, hats: null, glasses: null, jewelry: [], hair: S.outfit.hair, tuck: S.outfit.tuck, shoesOver: S.outfit.shoesOver };
+    S.outfit = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, bags: null, hats: null, glasses: null, jewelry: [], hair: S.outfit.hair, tuck: S.outfit.tuck, shoesOver: S.outfit.shoesOver };
     changed(true);
     toast('Undressed', { action: 'Undo', onAction: () => { S.outfit = before; changed(true); } });
   }
@@ -3797,8 +3905,8 @@ const Cutout = (() => {
       if (b.dataset.a === 'more') { imp.added = []; imp.shades = 0; imp.entries = []; imp.view = 'start'; imp.run++; return renderImp(); }
       const added = imp.added.slice(), shades = imp.shades;
       closeSheet();
-      if (added.length) { for (const it of added) wearDirect(it); const last = added[added.length - 1]; ui.cat = last.cat === 'model' ? 'body' : last.cat; ui.zoom = null; }
-      else if (shades) { ui.cat = 'makeup'; }
+      if (added.length) { for (const it of added) wearDirect(it); const last = added[added.length - 1]; ui.cat = last.cat === 'model' ? 'body' : last.cat; ui.group = catInfo(ui.cat).g; ui.zoom = null; }
+      else if (shades) { ui.cat = glamOf(ui.mk); ui.group = 'glam'; }
       renderCats(); renderDrawer(); renderStage(); applyVB(true); scheduleSave();
       const newModel = added.filter(i => i.cat === 'model').pop();
       if (newModel) startFit(newModel);
@@ -4106,7 +4214,10 @@ const Cutout = (() => {
   }
 
   /* ---------- events ---------- */
-  catsEl.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat); });
+  catsEl.addEventListener('click', e => {
+    const g = e.target.closest('[data-grp]'); if (g) return openGroup(g.dataset.grp);
+    const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat);
+  });
   drawerIn.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.wear) return toggleWear(b.dataset.wear);
@@ -4125,6 +4236,7 @@ const Cutout = (() => {
     if (b.dataset.auto) { const it = fitItem(); if (it) { b.disabled = true; b.textContent = 'Reading photo…'; runAutoMatch(it); } return; }
     if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; renderStage(); } return; }
     if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
+    if (b.dataset.closet) { S.settings.closet = b.dataset.closet; applyCloset(); return changed(true); }
     if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
     if (b.dataset.pmk) { S.avatar.pmk = { dy: 0, sx: 1, op: .8, ...S.avatar.pmk, on: !(S.avatar.pmk && S.avatar.pmk.on) }; return changed(true); }
     if (b.dataset.av) { const k = b.dataset.av; S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; if (k.startsWith('nail')) { ui.mk = 'nails'; applyVB(true); } return changed(true); }
@@ -4171,7 +4283,7 @@ const Cutout = (() => {
   $('#clearBtn').addEventListener('click', undress);
   $('#saveLookBtn').addEventListener('click', saveLook);
   $('#btnLooks').addEventListener('click', openLooks);
-  $('#btnAdd').addEventListener('click', () => openAdd(ui.cat === 'body' ? 'model' : 'auto'));
+  $('#btnAdd').addEventListener('click', () => openAdd(ui.cat === 'body' ? 'model' : isGlam(ui.cat) ? 'makeup' : 'auto'));
   $('#btnMenu').addEventListener('click', openMenu);
   document.addEventListener('keydown', e => {
     if (tourI >= 0) {
@@ -4192,7 +4304,7 @@ const Cutout = (() => {
   const TOUR = [
     { title: 'Welcome to Dressup 26', text: 'This is your closet computer. Dress the doll from the starter rack, then fill the closet with photos of your own clothes.', next: 'Show me around' },
     { target: '#screen', title: 'Your doll', text: 'Tap anything the doll is wearing to jump to it. The arrows flip through pieces, the magnifier zooms in on the face, and the corner button fills the screen.' },
-    { target: '#cats', title: 'Closet sections', text: 'Tops, shoes, hair, makeup and more. Slide the strip sideways to see them all. <b>BODY</b> changes the doll, or swaps it for a full-length photo of you.' },
+    { target: '#cats', title: 'Closet sections', text: 'Sections come in four groups. Tap <b>BASE</b>, <b>CLOTHES</b>, <b>ACCENTS</b> or <b>GLAM</b> to unfold one. <b>BODY</b> in Base changes the doll, or swaps it for a full-length photo of you.' },
     { target: '.drawer', title: 'Try things on', text: 'Swipe the row sideways to see more. Tap a piece to put it on and tap it again to take it off; the yellow star marks what\'s on. The first tile on Tops and Shoes tucks tops in or puts boots over pants.' },
     { target: '#btnAdd', title: 'Add your own clothes', text: 'Choose photos from your library. Each piece is cut out from its background and hung in your closet. Tap the pencil on a piece to fit it to the doll.' },
     { target: '.chin-set.dress', title: 'Make looks', text: '<b>AUTO DRESS</b> picks a surprise outfit. <b>SAVE LOOK</b> keeps the one you made, and <b>LOOKS</b> holds them all.' },
@@ -4261,7 +4373,12 @@ const Cutout = (() => {
   async function boot() {
     $('#defs').insertAdjacentHTML('afterbegin', `<defs>${ART.DEFS}</defs>`);
     // page background: the cheetah artwork, tiled
-    if (typeof CHEETAH === 'object') document.body.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CHEETAH.vb}">${CHEETAH.body}</svg>`)}")`;
+    if (typeof CHEETAH === 'object') {
+      const leo = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CHEETAH.vb}">${CHEETAH.body}</svg>`)}")`;
+      document.body.style.backgroundImage = leo;
+      document.documentElement.style.setProperty('--leo-img', leo);
+    }
+    applyCloset();
     renderAll();
     setStatus('loading');
     const mode = await Store.init();
@@ -4278,7 +4395,7 @@ const Cutout = (() => {
       toast((e && e.message) || 'Could not load your closet. Reload to try again.', { ms: 7000 });
     }
     try { const c = localStorage.getItem('dressup26.cat'); if (c && CATS.some(x => x.id === c)) ui.cat = c; } catch (e) { }
-    underSig = null; autoUnder(); renderAll();
+    underSig = null; autoUnder(); ui.group = undefined; applyCloset(); renderAll();
     registerSW();
     if (ui.ready && !S.settings.tour) setTimeout(startTour, 350);
   }

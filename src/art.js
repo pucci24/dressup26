@@ -545,7 +545,7 @@ const ART = (() => {
 
   /* ---------- the starter wardrobe ---------- */
   const C = [];
-  const BACK_Z = { jackets: 5, glasses: 79 };
+  const BACK_Z = { jackets: 5, glasses: 79, bags: 5 };
   const BACK_RE = /<g data-part="back">([\s\S]*?)<\/g>/;
   const add = (cat, id, name, svg, z) => {
     const it = { id: 'b-' + id, cat, name, svg, builtin: true, z };
@@ -718,6 +718,40 @@ const ART = (() => {
   add('jewelry', 'star-drops', 'Star Drops', both(line('M129 180 L129 196', '#c9ced8', 1.4, 1) + `<path d="${starPath(129, 204, 9, 4)}" fill="#ffd84a" stroke="#c99a2e" stroke-width="1"/>`), 86);
   add('jewelry', 'bangles', 'Jelly Bangles', '<ellipse cx="109" cy="537" rx="11.5" ry="4.2" fill="none" stroke="#ff4fae" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="545" rx="11.5" ry="4.2" fill="none" stroke="#7fc4ff" stroke-width="3.4" opacity=".85"/><ellipse cx="109" cy="553" rx="11.5" ry="4.2" fill="none" stroke="#ffd84a" stroke-width="3.4" opacity=".9"/>', 64);
   add('jewelry', 'butterflies', 'Butterfly Clips', [[150, 96, -30, '#ff8cc6'], [172, 76, -12, '#9ee7ff'], [228, 76, 12, '#c3a6ff'], [250, 96, 30, '#ffd84a']].map(([x, y, r, c]) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="-6" cy="-4" rx="6.5" ry="5" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="6" cy="-4" rx="6.5" ry="5" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="-4.5" cy="4" rx="4.5" ry="3.6" fill="${lt(c, .3)}" stroke="${dk(c, .4)}" stroke-width="1"/><ellipse cx="4.5" cy="4" rx="4.5" ry="3.6" fill="${lt(c, .3)}" stroke="${dk(c, .4)}" stroke-width="1"/><rect x="-1.2" y="-8" width="2.4" height="15" rx="1.2" fill="${dk(c, .5)}"/></g>`).join(''), 88);
+
+  // BAGS, drawn on the body as it stands: hanging from the left hand, over the left shoulder, or
+  // across to the right hip. The arms pass in front of anything slung beside them (armclip).
+  const addBag = (id, name, svg, vb) => { add('bags', id, name, svg); Object.assign(C.at(-1), { canon: true, vb }); };   // vb: the closet tile frames the bag, not its long strap
+  const shade = d => `<path d="${d}" fill="#1a0a14" opacity=".14"/>`;
+  // a little top-handle purse; its handle runs up behind the fingers, so the hand holds it
+  const PURSE = 'M47 600 L96 600 Q104 601 105 611 L107 644 Q107 654 97 654 L46 654 Q36 654 36 644 L38 611 Q39 601 47 600 Z';
+  const PURSE_FLAP = 'M43 600 L100 600 Q104 601 104 606 L104 619 Q71.5 634 39 619 L39 606 Q39 601 43 600 Z';
+  const purse = (fill, st, handle, extra = '') => backPart(`<path d="M55 606 C50 572 62 548 71.5 548 C81 548 93 572 88 606" fill="none" stroke="${handle}" stroke-width="4.6" stroke-linecap="round"/>`) +
+    g(PURSE, fill, { stroke: st, gloss: true }) + extra + g(PURSE_FLAP, fill, { stroke: st, flat: true }) + shade(PURSE_FLAP) +
+    `<circle cx="71.5" cy="626" r="3.8" fill="url(#gold)" stroke="#9a7420" stroke-width=".8"/>`;
+  // crossbody: the strap runs from the left shoulder across the chest to a bag at the right hip
+  const CROSS = 'M252 426 L302 426 Q312 426 312 436 L312 472 Q312 482 302 482 L252 482 Q242 482 242 472 L242 436 Q242 426 252 426 Z';
+  const CROSS_FLAP = 'M242 436 Q242 426 252 426 L302 426 Q312 426 312 436 L312 450 Q277 466 242 450 Z';
+  const crossbody = (fill, st, strap) => armclip(`<path d="M122 212 C150 292 216 380 266 428" fill="none" stroke="${strap}" stroke-width="5" stroke-linecap="round"/>` +
+    g(CROSS, fill, { stroke: st }) + g(CROSS_FLAP, fill, { stroke: st, flat: true }) + shade(CROSS_FLAP) +
+    `<rect x="271" y="452" width="12" height="7" rx="2" fill="url(#gold)" stroke="#9a7420" stroke-width=".8"/>`);
+  // baguette: tucked under the left arm on a short strap
+  const BAG_B = 'M100 334 L166 334 Q174 334 174 344 L174 364 Q174 374 164 374 L102 374 Q92 374 92 364 L92 344 Q92 334 100 334 Z';
+  const baguette = (fill, st, strap) => armclip(`<path d="M154 336 C146 292 130 246 117 215" fill="none" stroke="${strap}" stroke-width="4.4" stroke-linecap="round"/>` +
+    g(BAG_B, fill, { stroke: st, gloss: true }) + shade('M92 344 Q92 334 100 334 L166 334 Q174 334 174 344 L174 352 L92 352 Z') +
+    `<rect x="146" y="349" width="14" height="8" rx="2.4" fill="url(#silver)" stroke="#6d7686" stroke-width=".8"/>`);
+  // tote: over the left shoulder, hanging at the hip behind the arm
+  const TOTE = 'M50 400 L150 400 L156 506 Q156 515 147 515 L53 515 Q44 515 44 506 Z';
+  const tote = (fill, st, strap, extra = '') => armclip(`<path d="M98 402 C101 330 104 262 106 217 M126 402 C124 330 121 262 118 217" fill="none" stroke="${strap}" stroke-width="5.2" stroke-linecap="round"/>` +
+    g(TOTE, fill, { stroke: st }) + line('M50 412 L150 412', st, 1.4, .5) + extra);
+  addBag('purse-pink', 'Mini Purse · Pink', purse('#ff8cc6', '#b0417f', '#ff4fae'), '18 538 108 122');
+  addBag('purse-black', 'Quilted Mini Purse', purse('#231a27', '#0b070c', '#c99a2e', line('M44 652 L72 622 L101 652 M38 636 L58 616 M106 636 L86 616 M58 652 L72 638 L86 652', '#4a3f4d', 1.2, .9)), '18 538 108 122');
+  addBag('cross-leo', 'Crossbody · Leopard', crossbody('url(#pat-cheetah)', '#5a3a1f', '#2d190f'), '222 380 110 110');
+  addBag('cross-cherry', 'Crossbody · Cherry', crossbody('#d1213a', '#8a1424', '#8a1424'), '222 380 110 110');
+  addBag('baguette-lilac', 'Baguette · Lilac', baguette('#c3a6ff', '#6f4fb0', '#c3a6ff'), '82 300 104 104');
+  addBag('baguette-denim', 'Baguette · Denim', baguette('url(#pat-denim)', '#2c4a78', '#2c4a78'), '82 300 104 104');
+  addBag('tote-canvas', 'Canvas Tote', tote('#f3ead8', '#a89a80', '#e2d5ba', `<path d="${starPath(132, 462, 11, 5)}" fill="#ff4fae" stroke="#b0417f" stroke-width="1.2"/>`), '30 330 140 192');
+  addBag('tote-fuzzy', 'Fuzzy Tote', tote('url(#pat-fur)', '#c05a96', '#ff8cc6'), '30 330 140 192');
 
   for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
   const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies']);
@@ -1062,7 +1096,7 @@ const ART = (() => {
     return cached('body' + av.skin, () => body(av)) + toCanon(piece);
   }
 
-  const CAT_Z = { socks: 20, shoes: 30, bottoms: 40, dresses: 45, tops: 50, jewelry: 56, jackets: 60, glasses: 90, hats: 95 };
+  const CAT_Z = { socks: 20, shoes: 30, bottoms: 40, dresses: 45, tops: 50, jewelry: 56, jackets: 60, bags: 66, glasses: 90, hats: 95 };
   const SUB_Z = { neck: 56, ears: 86, wrist: 64, hair: 88 };
 
   function room(av) {

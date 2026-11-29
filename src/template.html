@@ -107,11 +107,27 @@ svg{display:block}
 .cats::-webkit-scrollbar{display:none}
 .cat{flex:0 0 auto;font:21px/1 var(--f-pixel);letter-spacing:.06em;color:var(--crt-text);background:transparent;border:0;padding:6px 10px 4px;border-radius:8px;position:relative}
 .cat.on{background:var(--crt-text);color:var(--crt)}
+.grp{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;font:21px/1 var(--f-pixel);letter-spacing:.06em;color:var(--butter);background:transparent;border:0;padding:6px 8px 4px 10px;border-radius:8px}
+.grp .caret{font-style:normal;font-size:13px;opacity:.75}
+.grp.here:not(.open){background:rgba(255,63,164,.28)}
+.grp.open{color:var(--pink-2)}
+.kids{flex:0 0 auto;display:flex;gap:2px;padding-right:6px;margin-right:4px;border-right:2px solid rgba(241,230,207,.2);animation:unfold .18s ease-out}
+@keyframes unfold{from{opacity:0;transform:translateX(-10px)}}
 .cat .dot{font-style:normal;color:var(--butter);font-size:13px;position:relative;top:-6px;margin-left:2px}
 .cat.on .dot{color:var(--pink)}
 
 /* ---------- drawer ---------- */
-.drawer{position:relative;min-height:0;border-radius:22px;border:3px solid var(--butter);background:repeating-linear-gradient(-28deg,var(--violet) 0 18px,var(--violet-2) 18px 36px);box-shadow:0 0 0 3px var(--pink),0 8px 18px rgba(30,0,50,.4);overflow:hidden}
+/* closet window themes: --th is the window's background (body.th-* picks one; .th-prev shows each) */
+.th-grape{--th:repeating-linear-gradient(-28deg,var(--violet) 0 18px,var(--violet-2) 18px 36px)}
+.th-bubblegum{--th:repeating-linear-gradient(-28deg,#c2297a 0 18px,#d43d8e 18px 36px)}
+.th-cherry{--th:repeating-linear-gradient(-28deg,#93132f 0 18px,#a91c3a 18px 36px)}
+.th-ocean{--th:repeating-linear-gradient(-28deg,#1d47a0 0 18px,#2856b6 18px 36px)}
+.th-mint{--th:repeating-linear-gradient(-28deg,#0f7a65 0 18px,#178a73 18px 36px)}
+.th-midnight{--th:radial-gradient(circle at 25% 30%,rgba(255,255,255,.75) 0 1.4px,transparent 2px) 0 0/44px 44px,radial-gradient(circle at 70% 75%,rgba(255,228,92,.7) 0 1.6px,transparent 2.2px) 0 0/66px 66px,linear-gradient(#170c2e,#24124a)}
+.th-leopard{--th:linear-gradient(rgba(48,18,36,.58),rgba(48,18,36,.58)),var(--leo-img,#c98a4a) 0 0/240px 240px}
+.th-chrome{--th:linear-gradient(135deg,#59617a,#8a93ab 30%,#4d546b 55%,#7d86a0 80%,#545b72)}
+.th-prev{width:78%;aspect-ratio:1;border-radius:12px;border:3px solid var(--butter);background:var(--th);box-shadow:0 0 0 2px var(--pink),0 2px 0 rgba(0,0,0,.35)}
+.drawer{position:relative;min-height:0;border-radius:22px;border:3px solid var(--butter);background:var(--th,repeating-linear-gradient(-28deg,var(--violet) 0 18px,var(--violet-2) 18px 36px));box-shadow:0 0 0 3px var(--pink),0 8px 18px rgba(30,0,50,.4);overflow:hidden}
 .drawer::before{content:"";position:absolute;right:-20px;top:-22px;width:64px;height:64px;background:var(--butter);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);opacity:.9;pointer-events:none;z-index:1}
 .drawer-inner{position:absolute;inset:0;z-index:2;overflow-y:auto;padding:12px 12px 22px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;color:var(--paper)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:9px}
@@ -351,6 +367,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   .topbar{grid-column:1/-1}
   .stage-area{grid-column:1;grid-row:2/4}
   .cats{grid-column:2;grid-row:2;flex-wrap:wrap}
+  .cats .kids{order:1;flex:1 0 100%;flex-wrap:wrap;border-right:0;margin:2px 0 0;padding:4px 0 0;border-top:2px solid rgba(241,230,207,.2)}
   .drawer{grid-column:2;grid-row:3}
   .logo{font-size:36px}
   .status{display:inline}
@@ -434,7 +451,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
       </div>
     </div>
   </main>
-  <nav class="cats" id="cats" role="tablist" aria-label="Closet sections"></nav>
+  <nav class="cats" id="cats" aria-label="Closet sections"></nav>
   <section class="drawer" aria-label="Closet"><div class="drawer-inner" id="drawerInner"></div></section>
 </div>
 <div class="sheet" id="sheet" hidden></div>
