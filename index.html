@@ -2658,20 +2658,18 @@ const Cutout = (() => {
   const rid = p => p + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
   // Sections, in four groups. Only one group is unfolded in the strip at a time.
-  const GROUPS = [['base', 'BASE'], ['clothes', 'CLOTHES'], ['accents', 'ACCENTS'], ['glam', 'GLAM']];
+  const GROUPS = [['base', 'BASE'], ['clothes', 'CLOTHES'], ['accents', 'ACCENTS'], ['glam', 'GLAM'], ['scene', 'SCENE']];
   const CATS = [
     { id: 'body', label: 'BODY', one: 'Body', g: 'base' },
     { id: 'hair', label: 'HAIR', one: 'Hair', g: 'base' },
     { id: 'bras', label: 'BRAS', one: 'Bra', g: 'base' },
     { id: 'panties', label: 'PANTIES', one: 'Panties', g: 'base' },
-    { id: 'socks', label: 'SOCKS', one: 'Socks', g: 'base' },
-    { id: 'room', label: 'ROOM', one: 'Room', g: 'base' },
-    { id: 'closet', label: 'CLOSET', one: 'Closet', g: 'base' },
     { id: 'tops', label: 'TOPS', one: 'Top', g: 'clothes' },
     { id: 'bottoms', label: 'BOTTOMS', one: 'Bottoms', g: 'clothes' },
     { id: 'jackets', label: 'JACKETS', one: 'Jacket', g: 'clothes' },
     { id: 'dresses', label: 'DRESSES', one: 'Dress', g: 'clothes' },
     { id: 'shoes', label: 'SHOES', one: 'Shoes', g: 'accents' },
+    { id: 'socks', label: 'SOCKS', one: 'Socks', g: 'accents' },
     { id: 'bags', label: 'BAGS', one: 'Bag', g: 'accents' },
     { id: 'glasses', label: 'GLASSES', one: 'Glasses', g: 'accents' },
     { id: 'hats', label: 'HATS', one: 'Hat', g: 'accents' },
@@ -2680,6 +2678,8 @@ const Cutout = (() => {
     { id: 'face', label: 'FACE', one: 'Face', g: 'glam', mk: ['cheeks'] },
     { id: 'lips', label: 'LIPS', one: 'Lips', g: 'glam', mk: ['lips'] },
     { id: 'nails', label: 'NAILS', one: 'Nails', g: 'glam', mk: ['nails', 'toes'] },
+    { id: 'room', label: 'ROOM', one: 'Room', g: 'scene' },
+    { id: 'closet', label: 'CLOSET', one: 'Closet', g: 'scene' },
   ];
   const isGlam = c => !!(CATS.find(x => x.id === c) || {}).mk;
   const glamOf = t => (CATS.find(c => c.mk && c.mk.includes(t)) || { id: 'lips' }).id;
@@ -4304,7 +4304,7 @@ const Cutout = (() => {
   const TOUR = [
     { title: 'Welcome to Dressup 26', text: 'This is your closet computer. Dress the doll from the starter rack, then fill the closet with photos of your own clothes.', next: 'Show me around' },
     { target: '#screen', title: 'Your doll', text: 'Tap anything the doll is wearing to jump to it. The arrows flip through pieces, the magnifier zooms in on the face, and the corner button fills the screen.' },
-    { target: '#cats', title: 'Closet sections', text: 'Sections come in four groups. Tap <b>BASE</b>, <b>CLOTHES</b>, <b>ACCENTS</b> or <b>GLAM</b> to unfold one. <b>BODY</b> in Base changes the doll, or swaps it for a full-length photo of you.' },
+    { target: '#cats', title: 'Closet sections', text: 'Sections come in groups. Tap <b>BASE</b>, <b>CLOTHES</b>, <b>ACCENTS</b>, <b>GLAM</b> or <b>SCENE</b> to unfold one; <b>SCENE</b> changes the room and the closet colors. <b>BODY</b> in Base changes the doll, or swaps it for a full-length photo of you.' },
     { target: '.drawer', title: 'Try things on', text: 'Swipe the row sideways to see more. Tap a piece to put it on and tap it again to take it off; the yellow star marks what\'s on. The first tile on Tops and Shoes tucks tops in or puts boots over pants.' },
     { target: '#btnAdd', title: 'Add your own clothes', text: 'Choose photos from your library. Each piece is cut out from its background and hung in your closet. Tap the pencil on a piece to fit it to the doll.' },
     { target: '.chin-set.dress', title: 'Make looks', text: '<b>AUTO DRESS</b> picks a surprise outfit. <b>SAVE LOOK</b> keeps the one you made, and <b>LOOKS</b> holds them all.' },
