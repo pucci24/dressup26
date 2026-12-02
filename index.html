@@ -126,6 +126,15 @@ svg{display:block}
 .th-midnight{--th:radial-gradient(circle at 25% 30%,rgba(255,255,255,.75) 0 1.4px,transparent 2px) 0 0/44px 44px,radial-gradient(circle at 70% 75%,rgba(255,228,92,.7) 0 1.6px,transparent 2.2px) 0 0/66px 66px,linear-gradient(#170c2e,#24124a)}
 .th-leopard{--th:linear-gradient(rgba(48,18,36,.58),rgba(48,18,36,.58)),var(--leo-img,#c98a4a) 0 0/240px 240px}
 .th-chrome{--th:linear-gradient(135deg,#59617a,#8a93ab 30%,#4d546b 55%,#7d86a0 80%,#545b72)}
+.th-holo{--th:linear-gradient(135deg,#7a4fd0,#c2297a 25%,#2856b6 50%,#178a73 75%,#7a4fd0)}
+.th-sunset{--th:linear-gradient(#4a1a6b,#a8287a 50%,#d0603e)}
+.th-zebra{--th:repeating-linear-gradient(-62deg,#19141c 0 16px,#3a3240 16px 24px,#19141c 24px 34px,#3a3240 34px 38px)}
+.th-gingham{--th:linear-gradient(90deg,rgba(255,255,255,.14) 50%,transparent 50%) 0 0/28px 28px,linear-gradient(rgba(255,255,255,.14) 50%,transparent 50%) 0 0/28px 28px,#a3336e}
+.th-denim{--th:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 2px,transparent 2px 6px),linear-gradient(#2f4d7e,#243e68)}
+.th-polka{--th:radial-gradient(circle,rgba(255,255,255,.3) 0 4px,transparent 4.6px) 0 0/24px 24px,radial-gradient(circle,rgba(255,255,255,.3) 0 4px,transparent 4.6px) 12px 12px/24px 24px,#6a2a9a}
+.th-mustard{--th:repeating-linear-gradient(-28deg,#9a6a0a 0 18px,#ad7a14 18px 36px)}
+.th-velvet{--th:radial-gradient(ellipse at 30% 15%,#7a1e54,#3a0a2a 70%)}
+.th-camo{--th:radial-gradient(ellipse 30px 18px at 20% 30%,#3e3a26 98%,transparent) 0 0/90px 90px,radial-gradient(ellipse 26px 16px at 70% 70%,#5c6236 98%,transparent) 0 0/90px 90px,#4d5230}
 .th-prev{width:78%;aspect-ratio:1;border-radius:12px;border:3px solid var(--butter);background:var(--th);box-shadow:0 0 0 2px var(--pink),0 2px 0 rgba(0,0,0,.35)}
 .drawer{position:relative;min-height:0;border-radius:22px;border:3px solid var(--butter);background:var(--th,repeating-linear-gradient(-28deg,var(--violet) 0 18px,var(--violet-2) 18px 36px));box-shadow:0 0 0 3px var(--pink),0 8px 18px rgba(30,0,50,.4);overflow:hidden}
 .drawer::before{content:"";position:absolute;right:-20px;top:-22px;width:64px;height:64px;background:var(--butter);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);opacity:.9;pointer-events:none;z-index:1}
@@ -757,14 +766,25 @@ const ART = (() => {
 
   /* ---------- palettes ---------- */
   const SKIN = ['#fde4d3', '#f7cfb5', '#ebb894', '#d9a079', '#c08560', '#9e6745', '#7a4b31', '#573421'];
-  const HAIR_COLORS = [['Black', '#1c1418'], ['Espresso', '#3b2219'], ['Chestnut', '#6b3a22'], ['Auburn', '#9a3b1e'], ['Copper', '#b4582b'], ['Honey', '#c98d4a'], ['Blonde', '#e8c77a'], ['Platinum', '#efe6d2'], ['Bubblegum', '#ff8cc6'], ['Lilac', '#b79cf0'], ['Electric Blue', '#3d6bff']];
-  const EYE_COLORS = [['Brown', '#6b4426'], ['Hazel', '#8a6a2c'], ['Green', '#3f8a4f'], ['Blue', '#3d7fd6'], ['Gray', '#7b8794'], ['Violet', '#8a4fd6']];
+  const HAIR_COLORS = [['Black', '#1c1418'], ['Espresso', '#3b2219'], ['Chestnut', '#6b3a22'], ['Auburn', '#9a3b1e'], ['Copper', '#b4582b'], ['Honey', '#c98d4a'], ['Blonde', '#e8c77a'], ['Platinum', '#efe6d2'], ['Bubblegum', '#ff8cc6'], ['Lilac', '#b79cf0'], ['Electric Blue', '#3d6bff'], ['Hot Pink', '#ff4fae'], ['Cherry Red', '#c21f3a'], ['Rose Gold', '#e8a3a0'], ['Strawberry Blonde', '#e8a46a'], ['Mint', '#9fe8cf'], ['Silver', '#c9ccd6'], ['Violet', '#7a3fd0'], ['Teal', '#1f9a95']];
+  const EYE_COLORS = [['Brown', '#6b4426'], ['Hazel', '#8a6a2c'], ['Green', '#3f8a4f'], ['Blue', '#3d7fd6'], ['Gray', '#7b8794'], ['Violet', '#8a4fd6'], ['Amber', '#b8741e'], ['Teal', '#1f9a95'], ['Ice', '#9fd0ec'], ['Pink', '#e05aa6'], ['Dark Brown', '#3b2219']];
   const BASE_COLORS = [['Lilac', '#f1e4ff'], ['White', '#ffffff'], ['Blush', '#ffd3e8'], ['Black', '#231628'], ['Sky', '#cfe7ff']];
   const ROOMS = [
     { id: 'pink', name: 'Pink Room', wall: '#ffc6e4', rug: 'url(#pat-zebra)' },
     { id: 'leopard', name: 'Leopard', wall: 'url(#pat-cheetah-room)', thumb: 'url(#pat-cheetah)', rug: '#ff7fc3' },
     { id: 'stars', name: 'Starry', wall: 'url(#pat-stars)', rug: '#fff7fb' },
     { id: 'mint', name: 'Mint Check', wall: 'url(#pat-check)', rug: '#c9a6ff' },
+    { id: 'zebra', name: 'Zebra', wall: 'url(#pat-zebra)', rug: '#ff4fae' },
+    { id: 'hearts', name: 'Hearts', wall: 'url(#pat-hearts)', rug: '#ffffff' },
+    { id: 'gingham', name: 'Gingham', wall: 'url(#pat-gingham)', rug: '#7fc4ff' },
+    { id: 'plaid', name: 'Lilac Plaid', wall: 'url(#pat-plaid-l)', rug: '#fff27a' },
+    { id: 'polka', name: 'Mint Dots', wall: 'url(#pat-polka-m)', rug: '#ff8cc6' },
+    { id: 'strawb', name: 'Strawberry', wall: 'url(#pat-strawb)', rug: '#a8ecd1' },
+    { id: 'candy', name: 'Candy Stripe', wall: 'url(#pat-candy)', rug: '#c9a6ff' },
+    { id: 'floral', name: 'Flower Garden', wall: 'url(#pat-floral)', rug: '#a8ecd1' },
+    { id: 'sunset', name: 'Sunset', wall: 'url(#sunset)', rug: '#ff8cc6' },
+    { id: 'chrome', name: 'Chrome', wall: 'url(#silver)', rug: '#231a27' },
+    { id: 'cow', name: 'Cow Print', wall: 'url(#pat-cow)', rug: '#ffc6e4' },
   ];
 
   /* ---------- seeded random for patterns ---------- */
@@ -818,6 +838,37 @@ const ART = (() => {
       `<rect width="36" height="9" fill="${dark}" opacity=".5"/><rect width="9" height="36" fill="${dark}" opacity=".5"/>` +
       `<rect y="20" width="36" height="2.2" fill="${light}" opacity=".7"/><rect x="20" width="2.2" height="36" fill="${light}" opacity=".7"/>` +
       `<rect y="29" width="36" height="1.4" fill="${thin}" opacity=".9"/><rect x="29" width="1.4" height="36" fill="${thin}" opacity=".9"/></pattern>`;
+  }
+  function polka(id, bg, dot, size = 14) {
+    const r = size * .17;
+    return `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse"><rect width="${size}" height="${size}" fill="${bg}"/><circle cx="${size / 4}" cy="${size / 4}" r="${f1(r)}" fill="${dot}"/><circle cx="${size * .75}" cy="${size * .75}" r="${f1(r)}" fill="${dot}"/></pattern>`;
+  }
+  function stripes(id, bg, fg, size, band, rot = 0) {
+    return `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse"${rot ? ` patternTransform="rotate(${rot})"` : ''}><rect width="${size}" height="${size}" fill="${bg}"/><rect width="${size}" height="${band}" fill="${fg}"/></pattern>`;
+  }
+  function gingham(id, c) {
+    return `<pattern id="${id}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="16" fill="${c}" opacity=".45"/><rect width="16" height="8" fill="${c}" opacity=".45"/></pattern>`;
+  }
+  function flower(x, y, r, c) {
+    let s = '';
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 - Math.PI / 2; s += `<circle cx="${f1(x + Math.cos(a) * r * .6)}" cy="${f1(y + Math.sin(a) * r * .6)}" r="${f1(r * .45)}" fill="${c}"/>`; }
+    return s + `<circle cx="${x}" cy="${y}" r="${f1(r * .32)}" fill="#ffd84a"/>`;
+  }
+  function berry(x, y) {
+    return `<path d="M${x - 5} ${y - 2} Q${x} ${y - 5} ${x + 5} ${y - 2} Q${x + 5} ${y + 5} ${x} ${y + 8} Q${x - 5} ${y + 5} ${x - 5} ${y - 2} Z" fill="#e0263f"/>` +
+      `<path d="M${x - 4} ${y - 3} L${x} ${y - 1} L${x + 4} ${y - 3} L${x} ${y - 6} Z" fill="#3fae5a"/>` +
+      `<circle cx="${x - 2}" cy="${y + 1}" r=".6" fill="#ffe9a0"/><circle cx="${x + 2}" cy="${y + 2}" r=".6" fill="#ffe9a0"/><circle cx="${x}" cy="${y + 4.5}" r=".6" fill="#ffe9a0"/>`;
+  }
+  function fur(id, bg, hi, lo) {
+    return `<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${bg}"/><path d="M2 3 l2 -3 M8 6 l2 -3 M4 10 l2 -3 M10 12 l2 -3" stroke="${hi}" stroke-width="1.6" stroke-linecap="round" opacity=".75"/><path d="M6 2 l-1 -2 M1 8 l-1 -2" stroke="${lo}" stroke-width="1.4" stroke-linecap="round"/></pattern>`;
+  }
+  function velour(id, bg, hi, lo) {
+    return `<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${bg}"/><circle cx="3" cy="3" r="2.6" fill="${hi}" opacity=".6"/><circle cx="8" cy="8" r="2.2" fill="${lo}" opacity=".5"/></pattern>`;
+  }
+  // a quilted puffer channel: shaded tube, seam at the bottom
+  function puffPat(k, stops, seam) {
+    return `<linearGradient id="puff-ch-${k}" x1="0" y1="0" x2="0" y2="1">${stops.map((c, i) => `<stop offset="${[0, .2, .5, .84, 1][i]}" stop-color="${c}"/>`).join('')}</linearGradient>` +
+      `<pattern id="pat-puff-${k}" width="40" height="23" patternUnits="userSpaceOnUse" y="6"><rect width="40" height="23" fill="url(#puff-ch-${k})"/><path d="M0 22.6 H40" stroke="${seam}" stroke-width="1.1" opacity=".75"/></pattern>`;
   }
   function grad(id, stops, x2 = 1, y2 = 1) {
     return `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">` +
@@ -880,6 +931,42 @@ const ART = (() => {
   <pattern id="pat-velour" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#ff7ec2"/><circle cx="3" cy="3" r="2.6" fill="#ff9dd1" opacity=".6"/><circle cx="8" cy="8" r="2.2" fill="#f065ae" opacity=".5"/></pattern>
   <pattern id="pat-stars" width="90" height="90" patternUnits="userSpaceOnUse">${starsTile()}</pattern>
   <pattern id="pat-check" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#cdf6e6"/><rect width="20" height="20" fill="#a9ecd4"/><rect x="20" y="20" width="20" height="20" fill="#a9ecd4"/></pattern>
+  ${grad('satin-r', ['#b5122e', '#f26a7e', '#9a0f27', '#e0465c', '#a8122c'])}
+  ${grad('satin-p', ['#ff9cc9', '#ffe3f0', '#f27bb4', '#ffd0e6', '#f58cbf'])}
+  ${grad('satin-e', ['#11684a', '#4fc497', '#0d5a3f', '#3aa97f', '#0f6146'])}
+  ${grad('satin-s', ['#8fc4f2', '#e6f4ff', '#79b2e6', '#cfe8ff', '#86bdee'])}
+  <radialGradient id="pearl-p" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff4f9"/><stop offset=".6" stop-color="#ffc9e0"/><stop offset="1" stop-color="#d98cad"/></radialGradient>
+  <radialGradient id="pearl-k" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#8a8292"/><stop offset=".55" stop-color="#2e2833"/><stop offset="1" stop-color="#141016"/></radialGradient>
+  <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d6"/><stop offset=".55" stop-color="#ffc59a"/><stop offset="1" stop-color="#fff0a6"/></linearGradient>
+  ${polka('pat-polka-r', '#e0263f', '#fff')}
+  ${polka('pat-polka-p', '#ff9ccf', '#fff')}
+  ${polka('pat-polka-k', '#231a27', '#fff')}
+  ${polka('pat-polka-m', '#bff0dc', '#fff', 26)}
+  ${stripes('pat-breton', '#ffffff', '#253a7a', 12, 4)}
+  ${stripes('pat-stripe-bw', '#ffffff', '#1d1520', 16, 8)}
+  ${stripes('pat-candy', '#ffffff', '#ff8cc6', 40, 20, 45)}
+  ${gingham('pat-gingham-b', '#6fa8ff')}
+  ${gingham('pat-gingham-r', '#e0263f')}
+  ${plaid('pat-plaid-g', '#2f6b4a', '#14301f', '#f4d35e', '#b3202e')}
+  ${plaid('pat-plaid-l', '#d8c4ff', '#8a63d2', '#ffffff', '#ff8cc6')}
+  <pattern id="pat-floral" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="#fff4f9"/>${flower(9, 9, 5, '#ff8cc6')}${flower(26, 24, 4.4, '#c3a6ff')}${flower(25, 4, 3, '#ffd84a')}${flower(6, 28, 3.4, '#7fc4ff')}</pattern>
+  <pattern id="pat-floral-k" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="#231a27"/>${flower(9, 9, 5, '#ff8cc6')}${flower(26, 24, 4.4, '#fff4f9')}${flower(25, 4, 3, '#ffd84a')}${flower(6, 28, 3.4, '#c3a6ff')}</pattern>
+  <pattern id="pat-strawb" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#ffd3e8"/>${berry(8, 9)}${berry(23, 23)}<circle cx="23" cy="7" r="1.3" fill="#fff"/><circle cx="7" cy="24" r="1.3" fill="#fff"/></pattern>
+  <pattern id="pat-hearts" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#ffc6e4"/><path d="${heartPath(7, 8, 4.5)}" fill="#ff4fae"/><path d="${heartPath(21, 22, 4.5)}" fill="#fff"/></pattern>
+  <pattern id="pat-camo" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#8a8a5c"/><path d="M4 8 C14 2 24 10 20 18 C16 26 4 22 4 8 Z M34 30 C46 22 58 32 52 42 C46 52 30 44 34 30 Z M8 40 C16 36 24 44 18 52 C12 58 2 50 8 40 Z" fill="#5c6236"/><path d="M30 4 C40 0 48 8 42 14 C36 20 26 12 30 4 Z M44 50 C52 48 58 56 52 60 L40 60 Z M20 28 C26 26 30 32 26 36 C22 40 16 34 20 28 Z" fill="#3e3a26"/><path d="M50 16 C56 14 60 20 56 24 C52 26 46 20 50 16 Z M2 30 C6 28 10 32 6 34 Z" fill="#b5a77a"/></pattern>
+  <pattern id="pat-cow" width="70" height="70" patternUnits="userSpaceOnUse"><rect width="70" height="70" fill="#ffffff"/><path d="M6 6 C18 0 30 8 26 20 C22 30 6 28 4 18 Z M40 34 C54 28 66 40 60 52 C54 62 38 58 38 46 Z M10 48 C16 44 22 50 18 56 C14 60 8 56 10 48 Z M50 4 C56 2 60 8 56 12 C52 14 48 10 50 4 Z" fill="#1d1520"/></pattern>
+  <pattern id="pat-sequin" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#c77dff"/><circle cx="2" cy="2" r="2.2" fill="#f0d6ff"/><circle cx="6" cy="6" r="2.2" fill="#e2b6ff"/><circle cx="1.4" cy="1.4" r=".8" fill="#fff"/></pattern>
+  <pattern id="pat-sequin-g" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#c99a2e"/><circle cx="2" cy="2" r="2.2" fill="#ffe9a0"/><circle cx="6" cy="6" r="2.2" fill="#f0cc6a"/><circle cx="1.4" cy="1.4" r=".8" fill="#fff"/></pattern>
+  <pattern id="pat-fishnet" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0 L7 7 M7 0 L0 7" stroke="#1b1220" stroke-width="1"/></pattern>
+  <pattern id="pat-cord" width="5" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="10" fill="#9a6a3e"/><rect width="2" height="10" fill="#b98653"/></pattern>
+  <pattern id="pat-denim-w" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f6f4f0"/><path d="M-1 1 L1 -1 M0 6 L6 0 M5 7 L7 5" stroke="#d8d6e2" stroke-width="1.1" opacity=".8"/></pattern>
+  ${fur('pat-fur-w', '#fbf6f2', '#ffffff', '#d8cfd6')}
+  ${fur('pat-fur-l', '#d2bcff', '#f1e7ff', '#a888e6')}
+  ${fur('pat-fur-k', '#2a2030', '#5a4d60', '#120c14')}
+  ${velour('pat-velour-l', '#b99af0', '#d2bcff', '#a17fe0')}
+  ${velour('pat-velour-k', '#2a2030', '#41354a', '#1b141f')}
+  ${puffPat('k', ['#151016', '#2a2030', '#4a3f52', '#2a2030', '#151016'], '#6d6075')}
+  ${puffPat('p', ['#e85ea6', '#ff8cc6', '#ffd0e6', '#ff8cc6', '#e85ea6'], '#b0417f')}
   <radialGradient id="spot" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   `;
 
@@ -1224,8 +1311,279 @@ const ART = (() => {
   addBag('tote-canvas', 'Canvas Tote', tote('#f3ead8', '#a89a80', '#e2d5ba', `<path d="${starPath(132, 462, 11, 5)}" fill="#ff4fae" stroke="#b0417f" stroke-width="1.2"/>`), '30 330 140 192');
   addBag('tote-fuzzy', 'Fuzzy Tote', tote('url(#pat-fur)', '#c05a96', '#ff8cc6'), '30 330 140 192');
 
+
+  /* ---------- the bigger wardrobe: more of everything ---------- */
+  const smiley = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd84a" stroke="#c99a2e" stroke-width="1.2"/><circle cx="${x - r * .35}" cy="${y - r * .2}" r="${f1(r * .12)}" fill="#2b2118"/><circle cx="${x + r * .35}" cy="${y - r * .2}" r="${f1(r * .12)}" fill="#2b2118"/>` + line(`M${f1(x - r * .5)} ${f1(y + r * .2)} Q${x} ${f1(y + r * .7)} ${f1(x + r * .5)} ${f1(y + r * .2)}`, '#2b2118', 1.4, 1);
+  const cherries = (x, y, s = 1) => line(`M${x - 5 * s} ${y + 4 * s} Q${x - 3 * s} ${y - 8 * s} ${x + 2 * s} ${y - 12 * s} M${x + 5 * s} ${y + 4 * s} Q${x + 4 * s} ${y - 6 * s} ${x + 2 * s} ${y - 12 * s}`, '#3fae5a', 1.4 * s, 1) +
+    `<circle cx="${x - 5 * s}" cy="${y + 6 * s}" r="${4.5 * s}" fill="#d0213b" stroke="#8a1424" stroke-width="${.8 * s}"/><circle cx="${x + 5 * s}" cy="${y + 6 * s}" r="${4.5 * s}" fill="#d0213b" stroke="#8a1424" stroke-width="${.8 * s}"/><circle cx="${x - 6.4 * s}" cy="${y + 4.6 * s}" r="${1.2 * s}" fill="#fff" opacity=".7"/>`;
+
+  // TOPS
+  add('tops', 'tee-lilac', 'Baby Tee · Lilac', top({ fill: '#c9a6ff', hem: 404, sleeve: 348, extra: `<path d="${heartPath(200, 330, 9)}" fill="#fff"/>` }));
+  add('tops', 'tee-black', 'Baby Tee · Cherry', top({ fill: '#231a27', hem: 404, sleeve: 348, extra: cherries(200, 326) }));
+  add('tops', 'tee-lemon', 'Baby Tee · Smiley', top({ fill: '#fff27a', stroke: '#b59a1a', hem: 404, sleeve: 348, extra: smiley(200, 332, 10) }));
+  add('tops', 'tee-mint', 'Baby Tee · Mint', top({ fill: '#a8ecd1', hem: 404, sleeve: 348, extra: `<path d="${starPath(200, 334, 12, 5.4)}" fill="#fff"/>` }));
+  add('tops', 'breton', 'Striped Long Sleeve', top({ fill: 'url(#pat-breton)', stroke: '#1a2a5c', hem: 452, sleeve: 552 }));
+  add('tops', 'camo-tee', 'Camo Tee', top({ fill: 'url(#pat-camo)', stroke: '#33361f', neck: 'v', hem: 470, sleeve: 360 }));
+  add('tops', 'tube-polka', 'Tube Top · Polka Dot', top({ fill: 'url(#pat-polka-r)', stroke: '#8a1424', neck: 'bandeau', hem: 402 }));
+  add('tops', 'tube-gold', 'Tube Top · Gold Lamé', top({ fill: 'url(#gold)', stroke: '#9a7420', neck: 'bandeau', hem: 400, gloss: true }));
+  add('tops', 'tube-cow', 'Tube Top · Cow', top({ fill: 'url(#pat-cow)', stroke: '#1d1520', neck: 'bandeau', hem: 402 }));
+  add('tops', 'tube-candy', 'Tube Top · Candy Stripe', top({ fill: 'url(#pat-candy)', stroke: '#c0508e', neck: 'bandeau', hem: 402 }));
+  add('tops', 'cami-pink', 'Satin Cami · Pink', top({ fill: 'url(#satin-p)', stroke: '#c0508e', neck: 'cami', hem: 452, gloss: true }));
+  add('tops', 'cami-red', 'Satin Cami · Red', top({ fill: 'url(#satin-r)', stroke: '#6a0a1c', neck: 'cami', hem: 452, gloss: true }));
+  add('tops', 'cami-emerald', 'Satin Cami · Emerald', top({ fill: 'url(#satin-e)', stroke: '#083a29', neck: 'cami', hem: 452, gloss: true }));
+  add('tops', 'cami-floral', 'Floral Cami', top({ fill: 'url(#pat-floral)', stroke: '#c0508e', neck: 'cami', hem: 440 }));
+  add('tops', 'halter-floral', 'Halter · Floral', top({ fill: 'url(#pat-floral)', stroke: '#c0508e', neck: 'halter', hem: 414 }));
+  add('tops', 'halter-sequin', 'Sequin Halter', top({ fill: 'url(#pat-sequin)', stroke: '#7b3fc0', neck: 'halter', hem: 414, gloss: true }));
+  add('tops', 'halter-strawb', 'Halter · Strawberry', top({ fill: 'url(#pat-strawb)', stroke: '#b0417f', neck: 'halter', hem: 414 }));
+  add('tops', 'vest-plaid', 'Plaid Sweater Vest', top({ fill: 'url(#pat-plaid-g)', stroke: '#14301f', neck: 'vest', hem: 478, extra: g(bandD(466, 12, 4), '#2f6b4a', { stroke: '#14301f', flat: true }) }));
+  add('tops', 'turtle-pink', 'Turtleneck · Pink', top({ fill: '#ffb3d6', neck: 'turtle', hem: 470, sleeve: 552 }));
+  add('tops', 'turtle-red', 'Turtleneck · Red', top({ fill: '#d1213a', neck: 'turtle', hem: 470, sleeve: 552 }));
+  add('tops', 'puff-floral', 'Puff Sleeve · Floral', top({ fill: 'url(#pat-floral)', stroke: '#c0508e', neck: 'scoop', hem: 420, sleeve: 352, puff: 12 }));
+  add('tops', 'puff-strawb', 'Puff Sleeve · Strawberry', top({ fill: 'url(#pat-strawb)', stroke: '#b0417f', neck: 'scoop', hem: 420, sleeve: 352, puff: 12 }));
+  add('tops', 'off-white', 'Off-Shoulder · White', top({ fill: '#fffaf6', stroke: '#9a8aa6', neck: 'wide', hem: 430, sleeve: 360, puff: 8 }));
+  add('tops', 'off-gingham', 'Off-Shoulder · Blue Gingham', top({ fill: 'url(#pat-gingham-b)', stroke: '#3a63b0', neck: 'wide', hem: 430, sleeve: 360, puff: 8 }));
+  add('tops', 'bell-lilac', 'Bell Sleeve Blouse', top({ fill: '#e2d2ff', stroke: '#8a63d2', neck: 'scoop', hem: 452, sleeve: 540, bell: 16 }));
+  add('tops', 'tank-white', 'Tank · White', top({ fill: '#ffffff', stroke: '#9a8aa6', neck: 'scoop', hem: 446 }));
+  add('tops', 'tank-black', 'Tank · Black', top({ fill: '#231a27', neck: 'scoop', hem: 446 }));
+  add('tops', 'tank-baby', 'Tank · Baby Blue', top({ fill: '#9fd4ff', neck: 'scoop', hem: 446 }));
+
+  // JACKETS
+  const denimJ = (pat, st, btn = '#c9a24a') => jacket({ fill: pat, stroke: st, hem: 446, lapel: 'collar', extra: both(g('M150 330 L174 330 L174 352 L162 358 L150 352 Z', pat, { stroke: st, flat: true }) + `<circle cx="162" cy="340" r="2.2" fill="${btn}"/>` + g(M([LX(432) - 6, 432]) + L([177, 432]) + L([177, 446]) + L([LX(446) - 6, 446]) + ' Z', pat, { stroke: st, flat: true })) });
+  const furCoat = (fill, st, trim) => jacket({ fill, stroke: st, hem: 648, pad: 8, flare: 14, lapel: 'none', extra: both(line('M186 256 L178 300 L178 648', trim, 13, 1, ' stroke-linejoin="round"') + line('M95 548 L125 548', trim, 14, 1)) });
+  const moto = (fill, st, metal = '#c9ced8') => jacket({ fill, stroke: st, hem: 456, gloss: true, extra: both(line('M177 372 L177 456', metal, 2, .9) + `<circle cx="154" cy="300" r="2.6" fill="${metal}"/>` + line('M146 420 L170 414', metal, 1.6, .8)) });
+  const puffer = (k, st, cuff, zip, hi) => jacket({ fill: `url(#pat-puff-${k})`, stroke: st, hem: 444, pad: 9, lapel: 'none', puff: 4,
+    extra: both(g(M([AO(542) - 11, 542]) + L([AI(542) + 11, 542]) + L([AI(556) + 11, 556]) + L([AO(556) - 11, 556]) + ' Z', cuff, { stroke: st, flat: true }) + line('M177 372 L177 444 M186 257 L177 372', zip, 3, .9, ' stroke-linejoin="round"') + line('M178.4 300 L178.4 440', hi, .9, .8)) });
+  const cardi = (fill, st, btn = '#fff') => jacket({ fill, stroke: st, hem: 486, lapel: 'none', closed: true, extra: g(bandD(474, 12, 5), fill, { stroke: st, flat: true }) + [396, 420, 444, 466].map(y => `<circle cx="200" cy="${y}" r="3.6" fill="${btn}" stroke="${st}" stroke-width="1.2"/>`).join('') });
+  const blazerBtns = (c, ring) => armclip(both(`<circle cx="171" cy="414" r="3.4" fill="${c}" stroke="${ring}" stroke-width=".8"/><circle cx="171" cy="452" r="3.4" fill="${c}" stroke="${ring}" stroke-width=".8"/>` + line('M138 474 L162 474', c, 2, .8)));
+  add('jackets', 'blazer-lilac', 'Lilac Plaid Blazer', jacket({ fill: 'url(#pat-plaid-l)', stroke: '#5a3a9a', hem: 522, extra: blazerBtns('#5a3a9a', '#fff') }));
+  add('jackets', 'blazer-pink', 'Pink Plaid Blazer', jacket({ fill: 'url(#pat-plaid-p)', stroke: '#7a2a5a', hem: 522, extra: blazerBtns('#7a2a5a', '#fff') }));
+  add('jackets', 'blazer-black', 'Black Blazer', jacket({ fill: '#231a27', stroke: '#0b070c', hem: 522, extra: blazerBtns('#c99a2e', '#ffe9a0') }));
+  add('jackets', 'blazer-white', 'White Blazer', jacket({ fill: '#fbf8f4', stroke: '#9a8aa6', hem: 522, extra: blazerBtns('#c99a2e', '#ffe9a0') }));
+  add('jackets', 'denim-dark', 'Dark Denim Jacket', denimJ('url(#pat-denim-dk)', '#121f38'));
+  add('jackets', 'denim-white', 'White Denim Jacket', denimJ('url(#pat-denim-w)', '#8f8aa0', '#b8bcc8'));
+  add('jackets', 'fur-white', 'Faux Fur Coat · White', furCoat('url(#pat-fur-w)', '#a89ca8', '#ffffff'));
+  add('jackets', 'fur-leo', 'Leopard Coat', furCoat('url(#pat-cheetah)', '#5a3a1f', '#2d190f'));
+  add('jackets', 'fur-lilac', 'Faux Fur Coat · Lilac', furCoat('url(#pat-fur-l)', '#7b5bb8', '#f1e7ff'));
+  add('jackets', 'moto-red', 'Moto Jacket · Red', moto('#b5122e', '#5a0714'));
+  add('jackets', 'moto-white', 'Moto Jacket · White', moto('#f7f3fb', '#8f8aa0', '#9aa3b2'));
+  add('jackets', 'moto-pink', 'Moto Jacket · Pink', moto('#ff7ec2', '#9b2a6b', '#ffffff'));
+  add('jackets', 'puffer-black', 'Cropped Puffer · Black', puffer('k', '#0b070c', '#2a2030', '#4a3f52', '#8a7f92'));
+  add('jackets', 'puffer-pink', 'Cropped Puffer · Pink', puffer('p', '#b0417f', '#ff8cc6', '#e85ea6', '#fff0f7'));
+  add('jackets', 'cardi-pink', 'Pink Cardigan', cardi('#ffb3d6', '#c0508e'));
+  add('jackets', 'cardi-lilac', 'Lilac Cardigan', cardi('#c9a6ff', '#7b5bb8', '#ffd84a'));
+  add('jackets', 'cardi-cream', 'Cream Cardigan', cardi('#f3ead8', '#a89a80', '#8a6a48'));
+  add('jackets', 'trench', 'Trench Coat', jacket({ fill: '#d9b98a', stroke: '#8a6a48', hem: 660, flare: 18, extra: armclip(g(bandD(446, 12, 6), '#c9a87a', { stroke: '#8a6a48', flat: true })) + armclip(both('<circle cx="171" cy="396" r="3.2" fill="#6b4f34"/><circle cx="171" cy="420" r="3.2" fill="#6b4f34"/>')) }));
+  add('jackets', 'shrug', 'Fuzzy Shrug', jacket({ fill: 'url(#pat-fur)', stroke: '#c05a96', hem: 380, pad: 6, lapel: 'none' }));
+  add('jackets', 'camo-jacket', 'Camo Jacket', jacket({ fill: 'url(#pat-camo)', stroke: '#33361f', hem: 500, lapel: 'collar' }));
+
+  // BOTTOMS
+  const cargo = (fill, pocket, st) => g(pantsD({ waist: 446, hem: 892, wide: 16, pad: 6.5 }), fill, { stroke: st }) + g(bandD(446, 11, 3), fill, { stroke: st, flat: true }) + both(g('M140 640 L170 640 L170 690 L140 690 Z', pocket, { stroke: st, flat: true }) + line('M140 652 L170 652', st, 1.4, .7)) + line('M200 458 L200 530', st, 1.6, .7);
+  const track = (pat, band, st, stripe = '#fff') => g(pantsD({ waist: 452, hem: 898, flare: 10, pad: 6.5 }), pat, { stroke: st }) + g(bandD(452, 12, 3), band, { stroke: st, flat: true }) + both(line(`M${f1(LX(470) - 1)} 470 L${f1(LX(505) - 1)} 505 L${f1(LX(705) - 2)} 705 L${f1(LX(878) - 12)} 896`, stripe, 3.5, .85));
+  const flares = (fill, st, bits) => g(pantsD({ waist: 462, hem: 905, flare: 24, pad: 6.5 }), fill, { stroke: st }) + g(bandD(462, 11, 3), fill, { stroke: st, flat: true }) + jeansBits(462, bits || st);
+  add('bottoms', 'pleat-plaid-l', 'Pleated Mini · Lilac Plaid', skirt({ fill: 'url(#pat-plaid-l)', stroke: '#5a3a9a', hem: 572, flare: 26, pleat: 9 }));
+  add('bottoms', 'pleat-plaid-g', 'Pleated Mini · Green Plaid', skirt({ fill: 'url(#pat-plaid-g)', stroke: '#14301f', hem: 572, flare: 26, pleat: 9 }));
+  add('bottoms', 'tennis', 'Tennis Skirt', skirt({ fill: '#ffffff', stroke: '#9a8aa6', hem: 560, flare: 30, pleat: 12 }));
+  add('bottoms', 'pleat-gingham', 'Pleated Mini · Gingham', skirt({ fill: 'url(#pat-gingham)', stroke: '#c0508e', hem: 572, flare: 26, pleat: 9 }));
+  add('bottoms', 'mini-leo', 'Leopard Mini', skirt({ fill: 'url(#pat-cheetah)', stroke: '#5a3a1f', waist: 446, hem: 550, flare: 8 }));
+  add('bottoms', 'mini-leather', 'Leather Mini', skirt({ fill: '#231a27', stroke: '#0b070c', waist: 446, hem: 545, flare: 6, gloss: true }));
+  add('bottoms', 'mini-sequin', 'Sequin Mini', skirt({ fill: 'url(#pat-sequin)', stroke: '#7b3fc0', waist: 446, hem: 548, flare: 8, gloss: true }));
+  add('bottoms', 'mini-gold', 'Gold Sequin Mini', skirt({ fill: 'url(#pat-sequin-g)', stroke: '#8a6414', waist: 446, hem: 548, flare: 8, gloss: true }));
+  add('bottoms', 'midi-floral', 'Floral Midi Skirt', skirt({ fill: 'url(#pat-floral)', stroke: '#c0508e', waist: 432, hem: 730, flare: 36 }));
+  add('bottoms', 'midi-polka', 'Polka Dot Midi', skirt({ fill: 'url(#pat-polka-k)', stroke: '#0b070c', waist: 432, hem: 730, flare: 36 }));
+  add('bottoms', 'maxi-black', 'Satin Maxi · Black', skirt({ fill: 'url(#satin-b)', stroke: '#0b070c', waist: 432, hem: 900, flare: 44, gloss: true }));
+  add('bottoms', 'maxi-lilac', 'Satin Maxi · Lilac', skirt({ fill: 'url(#satin-l)', stroke: '#7b5bb8', waist: 432, hem: 900, flare: 44, gloss: true }));
+  add('bottoms', 'flare-white', 'Low-Rise Flares · White', flares('url(#pat-denim-w)', '#8f8aa0', '#c9a24a'));
+  add('bottoms', 'flare-pink', 'Low-Rise Flares · Pink', flares('#ff9ccf', '#b0417f'));
+  add('bottoms', 'cord', 'Corduroy Flares', flares('url(#pat-cord)', '#5a3a1f', '#c9a24a'));
+  add('bottoms', 'cargo-black', 'Cargo Pants · Black', cargo('#2a2430', '#1d1922', '#0b070c'));
+  add('bottoms', 'cargo-camo', 'Cargo Pants · Camo', cargo('url(#pat-camo)', 'url(#pat-camo)', '#33361f'));
+  add('bottoms', 'track-lilac', 'Velour Track Pants · Lilac', track('url(#pat-velour-l)', '#d2bcff', '#6f52a8'));
+  add('bottoms', 'track-black', 'Velour Track Pants · Black', track('url(#pat-velour-k)', '#41354a', '#0b070c', '#ff8cc6'));
+  add('bottoms', 'wide-cream', 'Wide-Leg Trousers', g(pantsD({ waist: 440, hem: 900, wide: 34, pad: 6.5 }), '#efe3cf', { stroke: '#a3906c' }) + g(bandD(440, 12, 3), '#efe3cf', { stroke: '#a3906c', flat: true }) + both(line('M164 470 L158 896', '#a3906c', 1.4, .5)));
+  add('bottoms', 'wide-black', 'Wide-Leg Trousers · Black', g(pantsD({ waist: 440, hem: 900, wide: 34, pad: 6.5 }), '#231a27', { stroke: '#0b070c' }) + g(bandD(440, 12, 3), '#231a27', { stroke: '#0b070c', flat: true }) + both(line('M164 470 L158 896', '#5a4d60', 1.4, .6)));
+  add('bottoms', 'shorts-dark', 'Denim Shorts · Dark', g(pantsD({ waist: 452, hem: 596, pad: 4 }), 'url(#pat-denim-dk)', { stroke: '#121f38' }) + g(bandD(452, 11, 4), 'url(#pat-denim-dk)', { stroke: '#121f38', flat: true }) + jeansBits(452, '#c9a24a') + both(line(`M${f1(LX(596) - 4)} 594 L196 594`, '#8fa8d4', 3, .7)));
+  add('bottoms', 'bike', 'Bike Shorts', g(pantsD({ waist: 446, hem: 610, pad: 1.5 }), '#231a27', { stroke: '#0b070c', gloss: true }) + g(bandD(446, 12, 1.5), '#231a27', { stroke: '#0b070c', flat: true }));
+
+  // DRESSES
+  const slip = (fill, st) => top({ fill, stroke: st, neck: 'cami', hem: 446, gloss: true }) + skirt({ fill, stroke: st, waist: 436, hem: 770, flare: 24, band: false, gloss: true });
+  const babydoll = (fill, st, band) => skirt({ fill, stroke: st, waist: 392, hem: 612, flare: 52, band: false, pleat: 7 }) + top({ fill, stroke: st, neck: 'scoop', hem: 400, sleeve: 352, puff: 12 }) + g(bandD(392, 8, 4), band, { stroke: st, flat: true });
+  const pinafore = (fill, st, strap) => top({ fill: '#ffffff', stroke: '#9a8aa6', neck: 'crew', hem: 440, sleeve: 352, puff: 6 }) + skirt({ fill, stroke: st, waist: 420, hem: 600, flare: 22, band: false, pleat: 8 }) + g(M([166, 340]) + L([234, 340]) + L([238, 430]) + L([162, 430]) + ' Z', fill, { stroke: st }) + both(line('M170 342 L176 268', st, 7, 1) + line('M170 342 L176 268', strap, 4.5, 1));
+  add('dresses', 'slip-red', 'Slip Dress · Red', slip('url(#satin-r)', '#6a0a1c'));
+  add('dresses', 'slip-lilac', 'Slip Dress · Lilac', slip('url(#satin-l)', '#7b5bb8'));
+  add('dresses', 'slip-emerald', 'Slip Dress · Emerald', slip('url(#satin-e)', '#083a29'));
+  add('dresses', 'slip-sky', 'Slip Dress · Sky', slip('url(#satin-s)', '#3a6aa0'));
+  add('dresses', 'zebra-mini', 'Zebra Mini Dress', top({ fill: 'url(#pat-zebra)', neck: 'halter', hem: 440 }) + skirt({ fill: 'url(#pat-zebra)', waist: 430, hem: 590, flare: 14, band: false }));
+  add('dresses', 'babydoll-polka', 'Babydoll · Polka Dot', babydoll('url(#pat-polka-p)', '#c0508e', '#ffffff'));
+  add('dresses', 'babydoll-floral', 'Babydoll · Floral', babydoll('url(#pat-floral)', '#c0508e', '#c3a6ff'));
+  add('dresses', 'babydoll-strawb', 'Babydoll · Strawberry', babydoll('url(#pat-strawb)', '#b0417f', '#e0263f'));
+  add('dresses', 'pinafore-denim', 'Denim Pinafore', pinafore('url(#pat-denim)', '#2c4a78', '#7299cc'));
+  add('dresses', 'pinafore-y', 'Yellow Plaid Pinafore', pinafore('url(#pat-plaid-y)', '#4a3410', '#f3c42f'));
+  add('dresses', 'tube-sequin', 'Sequin Tube Dress', top({ fill: 'url(#pat-sequin)', stroke: '#7b3fc0', neck: 'bandeau', hem: 446, gloss: true }) + skirt({ fill: 'url(#pat-sequin)', stroke: '#7b3fc0', waist: 436, hem: 600, flare: 10, band: false, gloss: true }));
+  add('dresses', 'party-gold', 'Gold Party Dress', top({ fill: 'url(#pat-sequin-g)', stroke: '#8a6414', neck: 'bandeau', hem: 446, gloss: true }) + skirt({ fill: 'url(#pat-sequin-g)', stroke: '#8a6414', waist: 436, hem: 600, flare: 10, band: false, gloss: true }));
+  add('dresses', 'tee-dress', 'T-Shirt Dress', top({ fill: '#9fd4ff', hem: 446, sleeve: 360, extra: `<path d="${starPath(200, 334, 13, 6)}" fill="#fff"/>` }) + skirt({ fill: '#9fd4ff', waist: 436, hem: 640, flare: 18, band: false }));
+  add('dresses', 'sweater-dress', 'Sweater Dress', top({ fill: '#f3ead8', stroke: '#a89a80', neck: 'turtle', hem: 446, sleeve: 552 }) + skirt({ fill: '#f3ead8', stroke: '#a89a80', waist: 436, hem: 660, flare: 8, band: false }));
+  add('dresses', 'maxi-floral', 'Floral Maxi Dress', top({ fill: 'url(#pat-floral-k)', stroke: '#0b070c', neck: 'halter', hem: 440 }) + skirt({ fill: 'url(#pat-floral-k)', stroke: '#0b070c', waist: 430, hem: 900, flare: 40, band: false }));
+  add('dresses', 'gown-pink', 'Princess Gown', skirt({ fill: 'url(#satin-p)', stroke: '#c0508e', waist: 420, hem: 905, flare: 84, band: false, pleat: 9, gloss: true }) + top({ fill: 'url(#satin-p)', stroke: '#c0508e', neck: 'cami', hem: 430, gloss: true }) + g(bandD(420, 9, 4), '#ffffff', { stroke: '#c0508e', flat: true }));
+  add('dresses', 'gingham-sun', 'Gingham Sundress', top({ fill: 'url(#pat-gingham-r)', stroke: '#8a1424', neck: 'cami', hem: 430 }) + skirt({ fill: 'url(#pat-gingham-r)', stroke: '#8a1424', waist: 420, hem: 680, flare: 40, band: false, pleat: 6 }));
+
+  // SOCKS
+  const ruffle = (fill, st) => { const T = yC(846), a = legO(T) - 2, b = legI(T) + 2;
+    return socks({ fill, stroke: st, top: 846, cuff: false, extra: [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${f1(a + i * (b - a) / 5)}" cy="${f1(T + Math.sin(i / 5 * Math.PI) * 1.6)}" r="5" fill="${fill}" stroke="${st}" stroke-width="1.2"/>`).join('') }); };
+  const tights = (fill, op, st = '#0b070c') => both(g(bootD(yC(556), 1.5, 0, 1.5), fill, { stroke: st, sw: 1.2, op, flat: true })) + DC(g('M150 556 Q200 548 250 556 L252 566 L148 566 Z', fill, { flat: true, op, stroke: st, sw: .8 }));
+  const warmers = (pat, st) => both(g(M([LX(700) - 6, 700]) + cr([[LX(700) - 6, 700], [LX(772) - 7, 772], [LX(860) - 8, 878]]) + L([IX(878) + 3, 878]) + cr([[IX(878) + 3, 878], [IX(772) + 3, 772], [IX(700) + 3, 700]]) + ' Z', pat, { stroke: st }) + line(`M${f1(LX(712) - 6)} 712 L${f1(IX(712) + 2)} 712 M${f1(LX(866) - 8)} 866 L${f1(IX(866) + 2)} 866`, st, 1.4, .5));
+  addC('socks', 'knee-lilac', 'Knee Socks · Lilac', socks({ fill: '#c9a6ff', top: 690 }));
+  addC('socks', 'knee-navy', 'Knee Socks · Navy', socks({ fill: '#2b3a6b', top: 690 }));
+  addC('socks', 'knee-cherry', 'Knee Socks · Cherry', socks({ fill: '#d1213a', top: 690 }));
+  addC('socks', 'knee-argyle', 'Argyle Knee Socks', socks({ fill: 'url(#pat-argyle)', stroke: '#3d0f1a', top: 690 }));
+  addC('socks', 'ankle-pink', 'Ruffle Ankle Socks · Pink', ruffle('#ffb3d6', '#c0508e'));
+  addC('socks', 'ankle-lilac', 'Ruffle Ankle Socks · Lilac', ruffle('#d8c4ff', '#7b5bb8'));
+  addC('socks', 'crew-white', 'Crew Socks', socks({ fill: '#ffffff', stroke: '#a99bb5', top: 790 }));
+  addC('socks', 'crew-polka', 'Polka Dot Crew Socks', socks({ fill: 'url(#pat-polka-p)', stroke: '#c0508e', top: 790 }));
+  addC('socks', 'thigh-black', 'Thigh-Highs · Black', socks({ fill: '#231a27', top: 592 }));
+  addC('socks', 'thigh-white', 'Thigh-Highs · White', socks({ fill: '#ffffff', stroke: '#a99bb5', top: 592 }));
+  addC('socks', 'thigh-bw', 'Thigh-Highs · Black Stripe', socks({ fill: 'url(#pat-stripe-bw)', stroke: '#1d1520', top: 592 }));
+  addC('socks', 'thigh-leo', 'Thigh-Highs · Leopard', socks({ fill: 'url(#pat-cheetah)', stroke: '#5a3a1f', top: 592 }));
+  addC('socks', 'tights-black', 'Opaque Tights · Black', tights('#1b1220', .92));
+  addC('socks', 'tights-pink', 'Tights · Pink', tights('#ff9ccf', .85, '#c0508e'));
+  addC('socks', 'tights-white', 'Tights · White', tights('#ffffff', .9, '#a99bb5'));
+  addC('socks', 'fishnet', 'Fishnet Tights', tights('#1b1220', .22) + tights('url(#pat-fishnet)', 1, '#1b1220'));
+  add('socks', 'warmers-lilac', 'Fluffy Leg Warmers · Lilac', warmers('url(#pat-fur-l)', '#7b5bb8'));
+  add('socks', 'warmers-white', 'Fluffy Leg Warmers · White', warmers('url(#pat-fur-w)', '#a89ca8'));
+
+  // SHOES
+  const flatsS = (c, st, bow) => both(g(soleD(2.2, 3), st, { flat: true }) + g(bootD(916, 2.2, 7), c, { stroke: st }) + `<path d="M${FX - 6} 919 L${FX} 923 L${FX - 6} 927 Z M${FX + 6} 919 L${FX} 923 L${FX + 6} 927 Z" fill="${bow}"/>`);
+  const loafers = (c, sole, strap) => both(g(soleD(3, 9), sole, { flat: true, stroke: '#0b070c' }) + line([152, 159, 166, 173, 180, 187, 193].map(x => `M${x} ${FLOOR_Y + 9} L${x} ${FLOOR_Y + 12}`).join(' '), lt(sole, .25), 2, 1) + g(bootD(898, 2.8, 4), c, { gloss: true }) + g(strapC(911, 7, 2.6, 3), strap, { flat: true }) + `<rect x="${FX - 5}" y="914" width="10" height="3.4" rx="1.5" fill="${sole}"/>`);
+  const sandals = (c, st, hi) => both(g(soleD(1.6, 13), c, { stroke: st }) + line(`M149 ${FLOOR_Y - 4} Q${FX} ${FLOOR_Y + 9} 194.4 ${FLOOR_Y - 5}`, hi, 2, .7) + g(strapC(881, 6, 1.6, 2), c, { stroke: st, flat: true }) + line(`M${FX} 888 L${FX} 921`, c, 4, 1) + g(strapC(919, 7, 1.8, 3.5), c, { stroke: st, flat: true }));
+  const fluffy = (pat, sole, puff, ring) => { const T = yC(780), a = legO(T) - 10, b = legI(T) + 10; return both(g(soleD(9.5, 6), sole, { flat: true, stroke: dk(sole, .3) }) + g(bootD(T, 9, 2, 9.5), pat, { stroke: sole }) +
+    Array.from({ length: 7 }, (_, i) => `<circle cx="${f1(a + i * (b - a) / 6)}" cy="${f1(T + Math.sin(i / 6 * Math.PI) * 2)}" r="8" fill="${puff}" stroke="${ring}" stroke-width="1.2"/>`).join('')); };
+  addC('shoes', 'sneaker-black', 'Platform Sneakers · Black', sneaker('#231a27', '#ffffff'));
+  addC('shoes', 'sneaker-lilac', 'Platform Sneakers · Lilac', sneaker('#c9a6ff', '#ffffff'));
+  addC('shoes', 'sneaker-mint', 'Platform Sneakers · Mint', sneaker('#a8ecd1', '#ffffff'));
+  addC('shoes', 'sneaker-red', 'Platform Sneakers · Red', sneaker('#d1213a', '#f4eef8'));
+  addC('shoes', 'mj-white', 'Mary Janes · White', maryjane('#f7f3fb'));
+  addC('shoes', 'mj-pink', 'Mary Janes · Pink Patent', maryjane('#ff8cc6'));
+  addC('shoes', 'mj-silver', 'Mary Janes · Silver', maryjane('#c3c9d4'));
+  addC('shoes', 'boots-pink', 'Knee Boots · Pink', boots('#ff8cc6', 690));
+  addC('shoes', 'boots-red', 'Knee Boots · Red', boots('#d1213a', 690));
+  addC('shoes', 'boots-thigh', 'Thigh Boots · Black', boots('#1d1520', 600));
+  addC('shoes', 'boots-ankle', 'Ankle Boots · Black', boots('#1d1520', 846));
+  addC('shoes', 'boots-ankle-w', 'Ankle Boots · White', boots('#f7f3fb', 846, '#a49bb0'));
+  addC('shoes', 'boots-cowgirl', 'Cowgirl Boots', boots('#c98a4a', 760));
+  addC('shoes', 'flats-black', 'Ballet Flats · Black', flatsS('#231a27', '#0b070c', '#ffffff'));
+  addC('shoes', 'flats-red', 'Ballet Flats · Red', flatsS('#d1213a', '#8a1424', '#ffd3e8'));
+  addC('shoes', 'loafers-burg', 'Chunky Loafers · Burgundy', loafers('#6a1a2e', '#141015', '#7d2638'));
+  addC('shoes', 'loafers-white', 'Chunky Loafers · White', loafers('#f7f3fb', '#231a27', '#e2dbe8'));
+  addC('shoes', 'sandals-pink', 'Platform Sandals · Pink', sandals('#ff6fb5', '#b0417f', '#ffd0e6'));
+  addC('shoes', 'sandals-silver', 'Platform Sandals · Silver', sandals('#c3c9d4', '#6d7686', '#ffffff'));
+  addC('shoes', 'fluffy-pink', 'Fluffy Boots · Pink', fluffy('url(#pat-fur)', '#c05a96', '#ffd6ec', '#e57ab6'));
+  addC('shoes', 'fluffy-white', 'Fluffy Boots · White', fluffy('url(#pat-fur-w)', '#a89ca8', '#ffffff', '#d8cfd6'));
+
+  // HATS
+  const BUCKET_TOP = 'M126 98 C124 58 156 26 200 26 C244 26 276 58 274 98 Z', BUCKET_BRIM = 'M124 92 L276 92 C296 98 312 112 316 126 C280 136 120 136 84 126 C88 112 104 98 124 92 Z';
+  const bucket = (fill, st, dash) => g(BUCKET_TOP, fill, { stroke: st }) + g(BUCKET_BRIM, fill, { stroke: st }) + line('M98 122 C150 130 250 130 302 122', dash, 1.6, .8, ' stroke-dasharray="4 4"');
+  const beret = (c, stem) => g('M118 92 C100 58 150 28 214 30 C280 32 312 62 300 86 C290 102 250 104 210 100 C170 98 130 104 118 92 Z', c) + g('M136 92 C170 102 236 102 270 90 L270 99 C236 112 170 112 136 102 Z', dk(c, .2), { flat: true }) + `<path d="M218 32 l4 -10" stroke="${stem || dk(c, .4)}" stroke-width="4" stroke-linecap="round"/>`;
+  const cowboy = (c, band, star) => g('M146 94 C140 50 160 24 182 28 C192 30 196 40 200 40 C204 40 208 30 218 28 C240 24 260 50 254 94 Z', c) + g('M147 82 L253 82 L254 95 L146 95 Z', band, { flat: true }) + `<path d="${starPath(200, 88, 6, 2.6)}" fill="${star}"/>` + g('M58 82 C80 100 110 106 146 102 L254 102 C290 106 320 100 342 82 C338 104 320 120 290 124 C240 130 160 130 110 124 C80 120 62 104 58 82 Z', c);
+  const capH = (c, brim, st, btn) => g('M130 104 C126 60 158 30 200 30 C242 30 274 60 270 104 Z', c, { stroke: st }) + line('M200 31 L200 104 M164 38 C150 60 146 84 148 104 M236 38 C250 60 254 84 252 104', lt(st, .3), 1.4, .9) + `<circle cx="200" cy="31" r="4" fill="${btn}"/>` + g('M128 100 C160 90 240 90 272 100 C268 118 236 127 200 127 C164 127 132 118 128 100 Z', brim, { stroke: st });
+  const bandH = (c, dots) => line('M124 142 C120 80 160 46 200 46 C240 46 280 80 276 142', c, 17, 1) + line('M124 142 C120 80 160 46 200 46 C240 46 280 80 276 142', dots, 5, .9, ' stroke-dasharray="2 7"');
+  const beanie = (c, st, pom) => g('M128 106 C124 56 158 26 200 26 C242 26 276 56 272 106 Z', c, { stroke: st }) + line('M164 34 C152 60 150 86 152 100 M200 26 L200 100 M236 34 C248 60 250 86 248 100', st, 1.4, .45) +
+    g('M124 96 C160 88 240 88 276 96 L278 120 C240 112 160 112 122 120 Z', c, { stroke: st, flat: true }) + line('M140 97 L139 117 M160 93 L159 113 M180 91 L180 111 M200 90 L200 110 M220 91 L220 111 M240 93 L241 113 M260 97 L261 117', st, 1.3, .45) +
+    `<circle cx="200" cy="20" r="15" fill="${pom}" stroke="${st}" stroke-width="1.6"/>` + line('M192 14 l4 3 M204 12 l-2 4 M196 26 l3 -3 M207 24 l-4 -2', '#fff', 1.6, .6);
+  const bow = (fill, st, x = 252, y = 64, rot = 18) => `<g transform="translate(${x} ${y}) rotate(${rot})">` + g('M0 0 C-14 -18 -34 -16 -36 -2 C-38 12 -18 16 0 0 Z M0 0 C14 -18 34 -16 36 -2 C38 12 18 16 0 0 Z', fill, { stroke: st, flat: true }) +
+    g('M-3 2 L-12 30 L-4 26 Z M3 2 L12 30 L4 26 Z', fill, { stroke: st, flat: true }) + `<ellipse cx="0" cy="0" rx="6" ry="7" fill="${String(fill).startsWith('url') ? st : dk(fill, .15)}" stroke="${st}" stroke-width="1.6"/></g>`;
+  add('hats', 'bucket-plaid', 'Bucket Hat · Lilac Plaid', bucket('url(#pat-plaid-l)', '#5a3a9a', '#fff'));
+  add('hats', 'bucket-zebra', 'Bucket Hat · Zebra', bucket('url(#pat-zebra)', INK, '#ff4fae'));
+  add('hats', 'bucket-camo', 'Bucket Hat · Camo', bucket('url(#pat-camo)', '#33361f', '#e7e0c4'));
+  add('hats', 'bucket-white', 'Bucket Hat · White Fuzzy', bucket('url(#pat-fur-w)', '#a89ca8', '#ff8cc6'));
+  add('hats', 'beret-pink', 'Beret · Pink', beret('#ff8cc6'));
+  add('hats', 'beret-lilac', 'Beret · Lilac', beret('#b99af0'));
+  add('hats', 'beret-cream', 'Beret · Cream', beret('#f3ead8', '#8a6a48'));
+  add('hats', 'cowboy-white', 'Cowgirl Hat · White', cowboy('#fbf8f4', '#c3a6ff', '#ff4fae'));
+  add('hats', 'cowboy-black', 'Cowgirl Hat · Black', cowboy('#231a27', '#c3c9d4', '#ffd84a'));
+  add('hats', 'cowboy-leo', 'Cowgirl Hat · Leopard', cowboy('url(#pat-cheetah)', '#2d190f', '#ffd84a'));
+  add('hats', 'cap-black', 'Baseball Cap · Black', capH('#231a27', '#231a27', '#0b070c', '#ff4fae'));
+  add('hats', 'cap-pink', 'Baseball Cap · Pink', capH('#ffb3d6', '#ffffff', '#c0508e', '#ff4fae'));
+  add('hats', 'cap-denim', 'Baseball Cap · Denim', capH('url(#pat-denim)', 'url(#pat-denim)', '#2c4a78', '#c9a24a'));
+  add('hats', 'beanie-lilac', 'Beanie · Lilac', beanie('#c9a6ff', '#6f4fb0', '#ffffff'));
+  add('hats', 'beanie-pink', 'Beanie · Pink', beanie('#ff8cc6', '#b0417f', '#ffd6ec'));
+  add('hats', 'beanie-black', 'Beanie · Black', beanie('#2a2030', '#0b070c', '#ff4fae'));
+  add('hats', 'band-lilac', 'Fuzzy Headband · Lilac', bandH('#c9a6ff', '#f1e7ff'));
+  add('hats', 'band-black', 'Velvet Headband', bandH('#231a27', '#5a4d60'));
+  add('hats', 'band-pearl', 'Pearl Headband', bandH('#fbf6f2', '#d8cfd6') + Array.from({ length: 9 }, (_, i) => { const t = .1 + i * .1, a = Math.PI * (1 - t); return `<circle cx="${f1(200 + 76 * Math.cos(a))}" cy="${f1(110 - 64 * Math.sin(a))}" r="4.2" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".6"/>`; }).join(''));
+  add('hats', 'bow-pink', 'Hair Bow · Pink', bow('#ff8cc6', '#b0417f'));
+  add('hats', 'bow-black', 'Hair Bow · Black Velvet', bow('#231a27', '#0b070c'));
+  add('hats', 'bow-gingham', 'Hair Bow · Gingham', bow('url(#pat-gingham)', '#c0508e'));
+  add('hats', 'bow-red', 'Big Red Bow', bow('#d1213a', '#8a1424', 200, 34, 0));
+  add('hats', 'tiara-gold', 'Gold Tiara', g('M150 86 L160 60 L172 78 L186 48 L200 72 L214 48 L228 78 L240 60 L250 86 Q200 76 150 86 Z', 'url(#gold)', { stroke: '#9a7420', flat: true }) + '<circle cx="186" cy="52" r="3.4" fill="#ff4fae"/><circle cx="214" cy="52" r="3.4" fill="#ff4fae"/><circle cx="200" cy="74" r="4.2" fill="#9ee7ff"/><circle cx="160" cy="64" r="2.6" fill="#fff"/><circle cx="240" cy="64" r="2.6" fill="#fff"/>');
+
+  // GLASSES
+  const catEye = (fill, frame, op = .9) => temple(frame) + both(`<g transform="translate(-5 0)">` + g('M142 150 C150 136 182 136 196 150 C198 168 186 180 168 180 C150 180 140 168 142 150 Z', fill, { stroke: frame, sw: 4, flat: true, op }) + `<path d="M142 150 L128 134 L152 141 Z" fill="${frame}"/>` + line('M152 150 C158 144 168 143 174 145', '#fff', 2.4, .5) + '</g>') + line('M191 154 Q200 147 209 154', frame, 3.4, 1);
+  const heartShades = (c, frame) => temple(c) + both(`<path d="${heartPath(165, 158, 23)}" fill="${c}" fill-opacity=".7" stroke="${frame}" stroke-width="3" stroke-linejoin="round"/>` + line('M152 146 C156 141 162 140 166 143', '#fff', 2.2, .55)) + line('M187 152 Q200 144 213 152', frame, 3, 1);
+  ovals('#7fe0a8', 'Tiny Tints · Green', 'oval-green');
+  ovals('#c3a6ff', 'Tiny Tints · Purple', 'oval-purple');
+  ovals('#ff9a5a', 'Tiny Tints · Orange', 'oval-orange');
+  add('glasses', 'cat-white', 'Cat-Eye Shades · White', catEye('#3a2a40', '#fbf8f4'));
+  add('glasses', 'cat-red', 'Cat-Eye Shades · Red', catEye('#3a1018', '#d1213a'));
+  add('glasses', 'cat-pink', 'Cat-Eye Shades · Pink', catEye('#ff8cc6', '#c0508e', .6));
+  add('glasses', 'round-silver', 'Round Wire Frames · Silver', temple('#9aa3b2') + both('<circle cx="165" cy="158" r="21" fill="#fff" fill-opacity=".14" stroke="url(#silver)" stroke-width="2.6"/>') + line('M186 156 Q200 149 214 156', '#9aa3b2', 2.2, 1));
+  add('glasses', 'round-rose', 'Rose-Tinted Rounds', temple('#c99a2e') + both('<circle cx="165" cy="158" r="21" fill="#ff8cc6" fill-opacity=".45" stroke="url(#gold)" stroke-width="2.6"/>') + line('M186 156 Q200 149 214 156', '#c99a2e', 2.2, 1));
+  add('glasses', 'square-black', 'Square Frames', temple('#1d1520') + both(`<rect x="143" y="143" width="44" height="31" rx="6" fill="#fff" fill-opacity=".14" stroke="#1d1520" stroke-width="4"/>` + line('M150 150 L162 148', '#fff', 2, .5)) + line('M187 154 Q200 148 213 154', '#1d1520', 3.4, 1));
+  add('glasses', 'heart-pink', 'Heart Shades · Pink', heartShades('#ff4fae', '#b0417f'));
+  add('glasses', 'heart-black', 'Heart Shades · Black', heartShades('#231a27', '#0b070c'));
+  add('glasses', 'star-shades', 'Star Shades', temple('#c99a2e') + both(`<path d="${starPath(165, 159, 25, 12)}" fill="#ffd84a" fill-opacity=".75" stroke="#c99a2e" stroke-width="2.6" stroke-linejoin="round"/>`) + line('M188 154 Q200 147 212 154', '#c99a2e', 3, 1));
+  add('glasses', 'shield-gold', 'Gold Shield Shades', temple('#c99a2e') + g('M128 142 C160 132 240 132 272 142 C274 164 258 184 232 184 C214 184 206 172 200 172 C194 172 186 184 168 184 C142 184 126 164 128 142 Z', 'url(#gold)', { stroke: '#9a7420', sw: 2.4, flat: true, op: .85 }) + line('M140 146 C170 140 230 140 260 146', '#fff', 2, .6));
+
+  // JEWELRY
+  const choker = (c, st, charm) => g('M183 242 Q200 249 217 242 L217 253 Q200 260 183 253 Z', c, { flat: true, stroke: st, sw: 1 }) + charm;
+  const pearlStrand = (fill, st, n = 13, y1 = 250) => {
+    const P = t => [(1 - t) * (1 - t) * 177 + 2 * (1 - t) * t * 200 + t * t * 223, (1 - t) * (1 - t) * 184 + 2 * (1 - t) * t * y1 + t * t * 184];
+    const pts = [], len = [0]; for (let i = 0; i <= 200; i++) { pts.push(P(i / 200)); if (i) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
+    let s = '', j = 0; const Ln = len[200];
+    for (let k = 0; k < n; k++) { const d = Ln * k / (n - 1); while (j < 199 && len[j + 1] < d) j++; const u = (d - len[j]) / ((len[j + 1] - len[j]) || 1);
+      s += `<circle cx="${f1(pts[j][0] + (pts[j + 1][0] - pts[j][0]) * u)}" cy="${f1(pts[j][1] + (pts[j + 1][1] - pts[j][1]) * u)}" r="3.2" fill="${fill}" stroke="${st}" stroke-width=".6"/>`; }
+    return s;
+  };
+  add('jewelry', 'choker-pink', 'Velvet Choker · Pink', choker('#ff8cc6', '#b0417f', `<path d="${heartPath(200, 262, 5)}" fill="url(#gold)" stroke="#9a7420" stroke-width=".8"/>`), 56);
+  add('jewelry', 'choker-star', 'Star Choker', choker('#231a27', '#0b070c', `<path d="${starPath(200, 260, 6, 2.6)}" fill="#ffd84a" stroke="#c99a2e" stroke-width=".8"/>`), 56);
+  add('jewelry', 'choker-cherry', 'Cherry Choker', choker('#d1213a', '#8a1424', `<circle cx="200" cy="262" r="3.6" fill="#fff" stroke="#8a1424" stroke-width=".8"/>`), 56);
+  add('jewelry', 'pearls-pink', 'Pink Pearls', pearlStrand('url(#pearl-p)', '#c98aa6'), 56); C.at(-1).canon = true;
+  add('jewelry', 'pearls-black', 'Black Pearls', pearlStrand('url(#pearl-k)', '#0b070c'), 56); C.at(-1).canon = true;
+  add('jewelry', 'pearls-long', 'Long Pearl Rope', pearlStrand('url(#pearl)', '#bfb0aa', 13) + pearlStrand('url(#pearl)', '#bfb0aa', 19, 300), 56); C.at(-1).canon = true;
+  add('jewelry', 'heart-silver', 'Silver Heart Pendant', line('M185 258 Q200 326 215 258', '#9aa3b2', 1.6, 1) + `<path d="${heartPath(200, 300, 7)}" fill="url(#silver)" stroke="#6d7686" stroke-width="1"/>`, 56);
+  add('jewelry', 'star-pendant', 'Star Pendant', line('M185 258 Q200 326 215 258', '#c99a2e', 1.6, 1) + `<path d="${starPath(200, 302, 9, 4)}" fill="url(#gold)" stroke="#9a7420" stroke-width="1"/>`, 56);
+  add('jewelry', 'chains', 'Layered Gold Chains', line('M184 256 Q200 290 216 256', '#c99a2e', 1.6, 1) + line('M181 260 Q200 320 219 260', '#e8c15a', 1.4, 1) + line('M178 262 Q200 352 222 262', '#c99a2e', 1.8, 1) + `<circle cx="200" cy="306" r="3" fill="url(#gold)"/>`, 56);
+  add('jewelry', 'hoops-big', 'Big Gold Hoops', both('<circle cx="126" cy="202" r="22" fill="none" stroke="url(#gold)" stroke-width="3"/>'), 86);
+  add('jewelry', 'hoops-pink', 'Pink Hoops', both('<circle cx="127" cy="194" r="15" fill="none" stroke="#ff4fae" stroke-width="3.6"/>'), 86);
+  add('jewelry', 'studs-pearl', 'Pearl Studs', both('<circle cx="129" cy="184" r="4.2" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".6"/>'), 86);
+  add('jewelry', 'heart-drops', 'Heart Drops', both(line('M129 180 L129 194', '#c99a2e', 1.4, 1) + `<path d="${heartPath(129, 200, 8)}" fill="#ff4fae" stroke="#b0417f" stroke-width="1"/>`), 86);
+  add('jewelry', 'cherry-ears', 'Cherry Earrings', both(cherries(129, 196, .8)), 86);
+  add('jewelry', 'pearl-drops', 'Pearl Drops', both(line('M129 180 L129 196', '#c99a2e', 1.4, 1) + '<circle cx="129" cy="202" r="6" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".7"/>'), 86);
+  add('jewelry', 'bangles-gold', 'Gold Bangles', '<ellipse cx="109" cy="537" rx="11.5" ry="4.2" fill="none" stroke="url(#gold)" stroke-width="3"/><ellipse cx="109" cy="544" rx="11.5" ry="4.2" fill="none" stroke="#e8c15a" stroke-width="2.4"/><ellipse cx="109" cy="551" rx="11.5" ry="4.2" fill="none" stroke="url(#gold)" stroke-width="3"/>', 64);
+  add('jewelry', 'cuff-chrome', 'Chrome Cuff', '<path d="M97 534 Q109 540 121 534 L121 550 Q109 556 97 550 Z" fill="url(#silver)" stroke="#6d7686" stroke-width="1"/>', 64);
+  add('jewelry', 'bracelet-pearl', 'Pearl Bracelet', Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI; return `<circle cx="${f1(109 - 11 * Math.cos(a))}" cy="${f1(545 + 4 * Math.sin(a))}" r="2.6" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".5"/>`; }).join(''), 64);
+  add('jewelry', 'star-clips', 'Star Clips', [[152, 92, '#ffd84a'], [170, 74, '#ff8cc6'], [230, 74, '#9ee7ff'], [248, 92, '#ffd84a']].map(([x, y, c]) => `<path d="${starPath(x, y, 8, 3.6)}" fill="${c}" stroke="${dk(c, .4)}" stroke-width="1"/>`).join(''), 88);
+  add('jewelry', 'pearl-clips', 'Pearl Barrettes', both(`<rect x="146" y="80" width="34" height="7" rx="3.5" fill="#fbf6f2" stroke="#bfb0aa" stroke-width=".8" transform="rotate(-24 163 83)"/>` + [0, 1, 2, 3].map(i => `<circle cx="${f1(150 + i * 8.6)}" cy="${f1(90.6 - i * 3.8)}" r="3" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".5"/>`).join('')), 88);
+
+  // BAGS
+  addBag('purse-lilac', 'Mini Purse · Lilac', purse('#c9a6ff', '#6f4fb0', '#b99af0'), '18 538 108 122');
+  addBag('purse-white', 'Mini Purse · White', purse('#fbf8f4', '#a89ca8', '#c99a2e'), '18 538 108 122');
+  addBag('purse-cherry', 'Mini Purse · Cherry', purse('#d1213a', '#8a1424', '#8a1424', cherries(56, 636, .6)), '18 538 108 122');
+  addBag('purse-leo', 'Mini Purse · Leopard', purse('url(#pat-cheetah)', '#5a3a1f', '#2d190f'), '18 538 108 122');
+  addBag('purse-sequin', 'Sequin Mini Purse', purse('url(#pat-sequin)', '#7b3fc0', '#c3c9d4'), '18 538 108 122');
+  addBag('cross-black', 'Crossbody · Black', crossbody('#231a27', '#0b070c', '#0b070c'), '222 380 110 110');
+  addBag('cross-denim', 'Crossbody · Denim', crossbody('url(#pat-denim)', '#2c4a78', '#2c4a78'), '222 380 110 110');
+  addBag('cross-zebra', 'Crossbody · Zebra', crossbody('url(#pat-zebra)', INK, '#ff4fae'), '222 380 110 110');
+  addBag('cross-pink', 'Crossbody · Pink Quilt', crossbody('#ff8cc6', '#b0417f', '#c99a2e'), '222 380 110 110');
+  addBag('baguette-fur', 'Fuzzy Baguette', baguette('url(#pat-fur)', '#c05a96', '#ff8cc6'), '82 300 104 104');
+  addBag('baguette-chrome', 'Chrome Baguette', baguette('url(#silver)', '#6d7686', '#c3c9d4'), '82 300 104 104');
+  addBag('baguette-leo', 'Baguette · Leopard', baguette('url(#pat-cheetah)', '#5a3a1f', '#2d190f'), '82 300 104 104');
+  addBag('baguette-black', 'Satin Baguette · Black', baguette('url(#satin-b)', '#0b070c', '#231a27'), '82 300 104 104');
+  addBag('tote-denim', 'Denim Tote', tote('url(#pat-denim)', '#2c4a78', '#2c4a78'), '30 330 140 192');
+  addBag('tote-plaid', 'Plaid Tote', tote('url(#pat-plaid-y)', '#4a3410', '#2b2118'), '30 330 140 192');
+  addBag('tote-stripe', 'Striped Beach Tote', tote('url(#pat-breton)', '#1a2a5c', '#d9b98a'), '30 330 140 192');
+  addBag('tote-strawb', 'Strawberry Tote', tote('url(#pat-strawb)', '#b0417f', '#ff8cc6'), '30 330 140 192');
+
   for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
-  const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies']);
+  const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies', 'b-hoops-big', 'b-hoops-pink', 'b-studs-pearl', 'b-heart-drops', 'b-cherry-ears', 'b-pearl-drops', 'b-star-clips', 'b-pearl-clips']);
   for (const it of C) {
     it.anchor = it.cat === 'hats' || it.cat === 'glasses' || HEAD_BUILTIN.has(it.id) ? 'head' : 'body';
     if (it.anchor === 'body' && !it.canon) {
@@ -1237,12 +1595,12 @@ const ART = (() => {
 
   /* ---------- makeup shades ---------- */
   const SHADES = {
-    eyes: [['Pink Shimmer', '#ff8fcf', 1], ['Lilac', '#b68cff', 0], ['Ice Blue', '#8fd3ff', 1], ['Gold', '#e8c15a', 1], ['Smoky', '#5a4a5e', 0], ['Teal', '#2fb5a5', 0], ['Peach', '#ffb38a', 0], ['Grape Glitter', '#8a3fd1', 1]],
-    liner: [['Black Wing', '#1a1020'], ['Brown', '#5b3420'], ['Electric Blue', '#2f6bff'], ['Purple', '#7c2fd6'], ['White', '#ffffff']],
-    cheeks: [['Pink', '#ff7fae'], ['Peach', '#ff9f7a'], ['Berry', '#c8487a'], ['Bronze', '#b8754a'], ['Coral', '#ff6f61']],
-    nails: [['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 1], ['Lilac', '#b68cff', 0], ['Baby Blue', '#8fd3ff', 0], ['French Tip', '', 0, 1], ['Black', '#1a1020', 1], ['Chrome', '#d9dee8', 1], ['Nude', '#e2ab98', 0], ['Lime', '#bff05a', 0], ['Gold Glitter', '#e8c15a', 1]],
-    toes: [['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 1], ['Lilac', '#b68cff', 0], ['Baby Blue', '#8fd3ff', 0], ['French Tip', '', 0, 1], ['Black', '#1a1020', 1], ['Coral', '#ff6f61', 0], ['Nude', '#e2ab98', 0]],
-    lips: [['Nude Gloss', '#c98a7a', 1], ['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 0], ['Berry', '#8e2a52', 0], ['Mocha', '#7a4535', 0], ['Frosty Lilac', '#c9a6e8', 1], ['Grape', '#6a2a8a', 0], ['Clear Gloss', '', 1]],
+    eyes: [['Pink Shimmer', '#ff8fcf', 1], ['Lilac', '#b68cff', 0], ['Ice Blue', '#8fd3ff', 1], ['Gold', '#e8c15a', 1], ['Smoky', '#5a4a5e', 0], ['Teal', '#2fb5a5', 0], ['Peach', '#ffb38a', 0], ['Grape Glitter', '#8a3fd1', 1], ['Rose Gold', '#e8a3a0', 1], ['Emerald', '#1f8a5b', 0], ['Silver Glitter', '#d9dee8', 1], ['Hot Pink', '#ff4fae', 0], ['Sunset', '#ff8a3d', 0], ['Navy', '#2b3a6b', 0], ['Champagne', '#f3dcb0', 1], ['Lime', '#bff05a', 0]],
+    liner: [['Black Wing', '#1a1020'], ['Brown', '#5b3420'], ['Electric Blue', '#2f6bff'], ['Purple', '#7c2fd6'], ['White', '#ffffff'], ['Hot Pink', '#ff4fae'], ['Teal', '#1f9a95'], ['Gold', '#c99a2e'], ['Green', '#2f9a4f'], ['Silver', '#c3c9d4']],
+    cheeks: [['Pink', '#ff7fae'], ['Peach', '#ff9f7a'], ['Berry', '#c8487a'], ['Bronze', '#b8754a'], ['Coral', '#ff6f61'], ['Rose', '#e0607e'], ['Lilac Glow', '#c3a6ff'], ['Apricot', '#ffb36b'], ['Plum', '#8e3a6a'], ['Highlighter', '#fff1d6']],
+    nails: [['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 1], ['Lilac', '#b68cff', 0], ['Baby Blue', '#8fd3ff', 0], ['French Tip', '', 0, 1], ['Black', '#1a1020', 1], ['Chrome', '#d9dee8', 1], ['Nude', '#e2ab98', 0], ['Lime', '#bff05a', 0], ['Gold Glitter', '#e8c15a', 1], ['Mint', '#a8ecd1', 0], ['Navy', '#2b3a6b', 1], ['Holo', '#c3a6ff', 1], ['Peach', '#ffb38a', 0], ['Red Glitter', '#e0263f', 1], ['White', '#fffdfb', 0], ['Hot Pink', '#ff4fae', 1], ['Sky', '#9fd4ff', 1]],
+    toes: [['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 1], ['Lilac', '#b68cff', 0], ['Baby Blue', '#8fd3ff', 0], ['French Tip', '', 0, 1], ['Black', '#1a1020', 1], ['Coral', '#ff6f61', 0], ['Nude', '#e2ab98', 0], ['Lime', '#bff05a', 0], ['Gold Glitter', '#e8c15a', 1], ['Mint', '#a8ecd1', 0], ['Hot Pink', '#ff4fae', 1], ['Chrome', '#d9dee8', 1]],
+    lips: [['Nude Gloss', '#c98a7a', 1], ['Bubblegum', '#ff6fb5', 1], ['Cherry', '#d0213b', 0], ['Berry', '#8e2a52', 0], ['Mocha', '#7a4535', 0], ['Frosty Lilac', '#c9a6e8', 1], ['Grape', '#6a2a8a', 0], ['Clear Gloss', '', 1], ['Coral', '#ff6f61', 1], ['Red Carpet', '#b5122e', 0], ['Pink Frost', '#ffb3d6', 1], ['Black Cherry', '#4a0f22', 0], ['Peach', '#ffa07a', 1], ['Blue Raspberry', '#3d6bff', 1], ['Brick', '#a2452e', 0], ['Lavender', '#b99af0', 1]],
   };
   const MAKEUP = [];
   for (const type of Object.keys(SHADES)) SHADES[type].forEach(([name, color, gl, fr], i) => MAKEUP.push({ id: `m-${type}-${i}`, type, name, color, gloss: !!gl, shimmer: !!gl, french: !!fr, builtin: true }));
@@ -1345,6 +1703,26 @@ const ART = (() => {
       }
       return cap + both(top) + line('M200 44 L200 88', c.s, 2.2, .9);
     },
+  };
+
+  HAIR.topknot = {
+    name: 'Top Knot', back: c => capBack(c),
+    front: c => capCenter(c) + curlCircle(200, 30, 30, c) + `<ellipse cx="200" cy="58" rx="14" ry="5" fill="#ff8cc6" stroke="#b0417f" stroke-width="1.6"/>`,
+  };
+  HAIR.pigtails = {
+    name: 'Pigtails', back: c => capBack(c),
+    front: c => capCenter(c) + both(`<path d="M128 150 C96 170 86 236 96 300 C100 330 112 352 122 362 C122 330 130 300 136 270 C142 236 144 196 140 160 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` +
+      line('M120 180 C108 220 106 270 114 330 M132 190 C126 230 124 280 120 340', c.d, 1.6, .5) + `<ellipse cx="134" cy="158" rx="10" ry="7" fill="#ff4fae" stroke="#b0417f" stroke-width="1.6" transform="rotate(-30 134 158)"/>`),
+  };
+  HAIR.halfup = {
+    name: 'Half-Up', back: c => longBack(c),
+    front: c => HAIR.long.front(c) + curlCircle(200, 36, 22, c),
+  };
+  HAIR.waves = {
+    name: 'Long Waves',
+    back: c => `<path d="M200 40 C128 40 104 100 108 170 C112 240 92 300 104 360 C114 410 96 450 110 490 C140 500 170 494 200 498 C230 494 260 500 290 490 C304 450 286 410 296 360 C308 300 288 240 292 170 C296 100 272 40 200 40 Z" fill="${c.c}" stroke="${c.d}" stroke-width="2"/>` +
+      line('M140 250 C128 300 148 340 134 390 C124 430 140 460 132 484 M260 250 C272 300 252 340 266 390 C276 430 260 460 268 484', c.d, 2, .45),
+    front: c => HAIR.long.front(c),
   };
 
   /* ---------- doll rendering ---------- */
@@ -1466,7 +1844,7 @@ const ART = (() => {
      shows (straps above a tube top, a waistband over low-rise jeans). */
   const BRA_STYLES = [['standard', 'Standard'], ['strapless', 'Strapless'], ['halter', 'Halter'], ['bralette', 'Bralette'], ['sports', 'Sports'], ['none', 'None']];
   const PANTY_STYLES = [['bikini', 'Bikini'], ['brief', 'Brief'], ['highwaist', 'High-Waist'], ['boyshort', 'Boyshort'], ['thong', 'Thong']];
-  const UNDER_COLORS = [['Lilac', '#f1e4ff'], ['White', '#ffffff'], ['Blush', '#ffd3e8'], ['Nude', '#e7c3a6'], ['Hot Pink', '#ff4fae'], ['Cherry', '#d1213a'], ['Black', '#231628'], ['Sky', '#cfe7ff']];
+  const UNDER_COLORS = [['Lilac', '#f1e4ff'], ['White', '#ffffff'], ['Blush', '#ffd3e8'], ['Nude', '#e7c3a6'], ['Mocha', '#a47454'], ['Cocoa', '#6a4330'], ['Hot Pink', '#ff4fae'], ['Cherry', '#d1213a'], ['Black', '#231628'], ['Sky', '#cfe7ff'], ['Mint', '#a8ecd1'], ['Butter', '#fff1a6'], ['Peach', '#ffc4a3'], ['Lavender', '#b99af0'], ['Navy', '#2b3a6b'], ['Emerald', '#1f8a5b']];
   const ux = y => f1(LX(y) - 1), uxR = y => f1(W - LX(y) + 1);
   const underSt = c => dk(c === '#ffffff' ? '#d8d0e0' : c, .35);
   function braSVG(style, c) {
@@ -1527,6 +1905,17 @@ const ART = (() => {
     'b-leo-mini': { neck: 'halter', fit: 'fitted' },
     'b-flare-light': { rise: 'low' }, 'b-flare-dark': { rise: 'low' },
     'b-maxi-satin': { fit: 'fitted' },
+    'b-tube-polka': { neck: 'strapless' }, 'b-tube-gold': { neck: 'strapless' }, 'b-tube-cow': { neck: 'strapless' }, 'b-tube-candy': { neck: 'strapless' },
+    'b-off-white': { neck: 'strapless' }, 'b-off-gingham': { neck: 'strapless' },
+    'b-cami-pink': { neck: 'thin' }, 'b-cami-red': { neck: 'thin' }, 'b-cami-emerald': { neck: 'thin' }, 'b-cami-floral': { neck: 'thin' },
+    'b-halter-floral': { neck: 'halter' }, 'b-halter-sequin': { neck: 'halter' }, 'b-halter-strawb': { neck: 'halter' },
+    'b-vest-plaid': { neck: 'vneck' }, 'b-camo-tee': { neck: 'vneck' },
+    'b-slip-red': { neck: 'thin', fit: 'fitted' }, 'b-slip-lilac': { neck: 'thin', fit: 'fitted' }, 'b-slip-emerald': { neck: 'thin', fit: 'fitted' }, 'b-slip-sky': { neck: 'thin', fit: 'fitted' },
+    'b-zebra-mini': { neck: 'halter', fit: 'fitted' }, 'b-maxi-floral': { neck: 'halter' },
+    'b-tube-sequin': { neck: 'strapless', fit: 'fitted' }, 'b-party-gold': { neck: 'strapless', fit: 'fitted' },
+    'b-gown-pink': { neck: 'thin' }, 'b-gingham-sun': { neck: 'thin' },
+    'b-flare-white': { rise: 'low' }, 'b-flare-pink': { rise: 'low' }, 'b-cord': { rise: 'low' },
+    'b-maxi-black': { fit: 'fitted' }, 'b-maxi-lilac': { fit: 'fitted' }, 'b-mini-leather': { fit: 'fitted' }, 'b-bike': { fit: 'fitted' },
   };
   const BRA_OK = {
     strapless: ['strapless', 'none'], halter: ['halter', 'strapless', 'none'],
@@ -2691,7 +3080,7 @@ const Cutout = (() => {
   const isGlam = c => !!(CATS.find(x => x.id === c) || {}).mk;
   const glamOf = t => (CATS.find(c => c.mk && c.mk.includes(t)) || { id: 'lips' }).id;
   // the window behind the closet tiles
-  const CLOSETS = [['grape', 'Grape'], ['bubblegum', 'Bubblegum'], ['cherry', 'Cherry'], ['ocean', 'Ocean'], ['mint', 'Mint'], ['midnight', 'Midnight'], ['leopard', 'Leopard'], ['chrome', 'Chrome']];
+  const CLOSETS = [['grape', 'Grape'], ['bubblegum', 'Bubblegum'], ['cherry', 'Cherry'], ['ocean', 'Ocean'], ['mint', 'Mint'], ['midnight', 'Midnight'], ['leopard', 'Leopard'], ['chrome', 'Chrome'], ['holo', 'Holo'], ['sunset', 'Sunset'], ['zebra', 'Zebra'], ['gingham', 'Gingham'], ['denim', 'Denim'], ['polka', 'Polka Dot'], ['mustard', 'Mustard'], ['velvet', 'Velvet'], ['camo', 'Camo']];
   // outfit slots; "hair" is a photo hairstyle worn instead of the drawn one
   const CLOTHING = ['tops', 'jackets', 'bottoms', 'dresses', 'socks', 'shoes', 'bags', 'hats', 'glasses', 'jewelry', 'hair'];
   // kinds of photo someone can add ("model" = a full-length photo used instead of the drawn doll)

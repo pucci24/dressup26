@@ -40,7 +40,7 @@
   const isGlam = c => !!(CATS.find(x => x.id === c) || {}).mk;
   const glamOf = t => (CATS.find(c => c.mk && c.mk.includes(t)) || { id: 'lips' }).id;
   // the window behind the closet tiles
-  const CLOSETS = [['grape', 'Grape'], ['bubblegum', 'Bubblegum'], ['cherry', 'Cherry'], ['ocean', 'Ocean'], ['mint', 'Mint'], ['midnight', 'Midnight'], ['leopard', 'Leopard'], ['chrome', 'Chrome']];
+  const CLOSETS = [['grape', 'Grape'], ['bubblegum', 'Bubblegum'], ['cherry', 'Cherry'], ['ocean', 'Ocean'], ['mint', 'Mint'], ['midnight', 'Midnight'], ['leopard', 'Leopard'], ['chrome', 'Chrome'], ['holo', 'Holo'], ['sunset', 'Sunset'], ['zebra', 'Zebra'], ['gingham', 'Gingham'], ['denim', 'Denim'], ['polka', 'Polka Dot'], ['mustard', 'Mustard'], ['velvet', 'Velvet'], ['camo', 'Camo']];
   // outfit slots; "hair" is a photo hairstyle worn instead of the drawn one
   const CLOTHING = ['tops', 'jackets', 'bottoms', 'dresses', 'socks', 'shoes', 'bags', 'hats', 'glasses', 'jewelry', 'hair'];
   // kinds of photo someone can add ("model" = a full-length photo used instead of the drawn doll)
