@@ -30,6 +30,7 @@
     { id: 'glasses', label: 'GLASSES', one: 'Glasses', g: 'accents' },
     { id: 'hats', label: 'HATS', one: 'Hat', g: 'accents' },
     { id: 'jewelry', label: 'JEWELRY', one: 'Jewelry', g: 'accents' },
+    { id: 'rings', label: 'RINGS', one: 'Ring', g: 'accents' },
     { id: 'eyes', label: 'EYES', one: 'Eyes', g: 'glam', mk: ['eyes', 'liner'] },
     { id: 'face', label: 'FACE', one: 'Face', g: 'glam', mk: ['cheeks'] },
     { id: 'lips', label: 'LIPS', one: 'Lips', g: 'glam', mk: ['lips'] },
@@ -42,10 +43,10 @@
   // the window behind the closet tiles
   const CLOSETS = [['grape', 'Grape'], ['bubblegum', 'Bubblegum'], ['cherry', 'Cherry'], ['ocean', 'Ocean'], ['mint', 'Mint'], ['midnight', 'Midnight'], ['leopard', 'Leopard'], ['chrome', 'Chrome'], ['holo', 'Holo'], ['sunset', 'Sunset'], ['zebra', 'Zebra'], ['gingham', 'Gingham'], ['denim', 'Denim'], ['polka', 'Polka Dot'], ['mustard', 'Mustard'], ['velvet', 'Velvet'], ['camo', 'Camo']];
   // outfit slots; "hair" is a photo hairstyle worn instead of the drawn one
-  const CLOTHING = ['tops', 'jackets', 'bottoms', 'dresses', 'socks', 'shoes', 'bags', 'hats', 'glasses', 'jewelry', 'hair'];
+  const CLOTHING = ['tops', 'jackets', 'bottoms', 'dresses', 'socks', 'shoes', 'bags', 'hats', 'glasses', 'jewelry', 'rings', 'hair'];
   // kinds of photo someone can add ("model" = a full-length photo used instead of the drawn doll)
   const PHOTO_TYPES = [...CLOTHING, 'model'];
-  const catInfo = id => CATS.find(c => c.id === id) || (id === 'model' ? { id: 'model', label: 'MODEL', one: 'Model' } : id === 'makeup' ? { id: 'makeup', label: 'MAKEUP', one: 'Makeup' } : CATS.find(c => c.id === 'tops'));
+  const catInfo = id => CATS.find(c => c.id === id) || (id === 'model' ? { id: 'model', label: 'MODEL', one: 'Model' } : id === 'makeup' ? { id: 'makeup', label: 'MAKEUP', one: 'Makeup' } : id === 'search' ? { id: 'search', label: 'SEARCH', one: 'Search' } : CATS.find(c => c.id === 'tops'));
   const MK = [['eyes', 'Eyes'], ['liner', 'Liner'], ['cheeks', 'Cheeks'], ['lips', 'Lips'], ['nails', 'Nails'], ['toes', 'Toes']];
   const NAIL_LENS = [['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']];
   const SUBS = [['neck', 'Neck'], ['ears', 'Ears'], ['wrist', 'Wrist'], ['hair', 'Hair']];
@@ -69,7 +70,7 @@
   const DEFAULT_STATE = () => ({
     v: 1,
     avatar: { skin: 2, hair: 'long', hairColor: '#3b2219', eyes: '#6b4426', base: '#f1e4ff', bra: 'auto', braColor: '#f1e4ff', panty: 'auto', pantyColor: '#f1e4ff', room: 'pink', model: 'doll', nailLen: 'medium', nailShape: 'round', pmk: { on: false, dy: 0, sx: 1, op: .8 } },
-    outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', bags: null, hats: null, glasses: null, jewelry: ['b-hoops-gold'], hair: null, tuck: false, shoesOver: false },
+    outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', bags: null, hats: null, glasses: null, jewelry: ['b-hoops-gold'], rings: null, hair: null, tuck: false, shoesOver: false },
     makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1', nails: null, toes: null },
     shades: [],
     settings: { starter: true, tour: false, closet: 'grape' },
@@ -154,6 +155,7 @@
       case 'shoes': r = byW(106, 200, 0); if (r.h > 200) r = byH(200, 200, 0); r.cy = 958 - r.h / 2; break;
       case 'hats': r = byW(124, 200, 0); if (r.h > 104) r = byH(104, 200, 0); r.cy = 84 - r.h / 2 + r.h * .15; break;
       case 'glasses': r = byW(93, 200, 0); r.cy = 107; break;
+      case 'rings': r = byW(12, 328, 0); r.cy = 575; break;
       case 'bags': r = byW(80, 72, 0); if (r.h > 110) r = byH(110, 72, 0); r.cy = 600 + r.h / 2; break;
       case 'hair': r = byW(118, 200, 32); if (r.h > 400) r = byH(400, 200, 32); break;
       case 'model': r = byH(921, 200, 34); break;
@@ -296,9 +298,11 @@
       }
       return FULL;
     }
-    const zoomed = ui.zoom == null ? isGlam(ui.cat) : ui.zoom;
+    const zoomed = ui.zoom == null ? isGlam(ui.cat) || ui.cat === 'rings' : ui.zoom;
     const mi = modelItem();
     if (zoomed && isGlam(ui.cat) && mi && (ui.mk === 'nails' || ui.mk === 'toes') && (mi.nailPts || []).length) return nailBox(mi, ui.mk === 'toes' ? 'toes' : 'hands');
+    // rings sit on the left hand's ring finger: the hand on the right of the screen
+    if (zoomed && ui.cat === 'rings') return mi ? nailBox(mi, 'right') : [283, 513, 92, 92];
     if (zoomed && isGlam(ui.cat) && !mi) {
       if (ui.mk === 'nails') return [12, 482, 130, 130];
       if (ui.mk === 'toes') return [120, 840, 160, 130];
@@ -342,6 +346,9 @@
     } else if (CLOTHING.includes(ui.cat)) {
       const ids = idsWorn(ui.cat);
       txt = ids.length ? ids.map(id => (itemById(id) || {}).name).filter(Boolean).join(' + ') : 'Nothing on';
+    } else if (ui.cat === 'search') {
+      const q = (ui.q || '').trim();
+      txt = q ? `“${q}” · ${searchHits(q).length} found` : 'Type a colour, print or piece';
     } else if (ui.cat === 'room') {
       txt = (ART.ROOMS.find(r => r.id === S.avatar.room) || ART.ROOMS[0]).name;
     } else if (ui.cat === 'closet') {
@@ -356,6 +363,36 @@
     } else { const m = modelItem(); txt = m ? m.name : 'Drawn doll'; }
     $('#stageCat').textContent = ui.fitting ? 'FITTING' : c.label;
     $('#stageItem').textContent = txt;
+  }
+  // A little shower of stars over a piece as it goes on (or over the whole doll for a new look).
+  const FX_COLORS = ['#ffd84a', '#ffffff', '#ff4fae', '#7fc4ff', '#c3a6ff'];
+  function burst(cat, big) {
+    if (reduceMotion) return;
+    requestAnimationFrame(() => {
+      const sr = screenEl.getBoundingClientRect();
+      let x = sr.width / 2, y = sr.height * .46, r = sr.width * .3;
+      if (cat) {
+        let b = null;
+        for (const el of stageEl.querySelectorAll(`[data-cat="${cat}"]`)) {
+          const q = el.getBoundingClientRect(); if (!q.width && !q.height) continue;
+          b = b ? { l: Math.min(b.l, q.left), t: Math.min(b.t, q.top), r: Math.max(b.r, q.right), b: Math.max(b.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom };
+        }
+        if (!b) return;
+        const l = Math.max(b.l, sr.left), t = Math.max(b.t, sr.top), rr = Math.min(b.r, sr.right), bb = Math.min(b.b, sr.bottom);
+        if (rr <= l || bb <= t) return;
+        x = (l + rr) / 2 - sr.left; y = (t + bb) / 2 - sr.top; r = Math.max(22, Math.min(sr.width * .32, Math.max(rr - l, bb - t) * .55));
+      }
+      const fx = document.createElement('div');
+      fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true');
+      const n = big ? 16 : 9;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * .6, d = r * (.55 + Math.random() * .6), st = document.createElement('i');
+        st.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d).toFixed(1)}px;--s:${(.55 + Math.random() * .8).toFixed(2)};--w:${(i * 18 + Math.random() * 60).toFixed(0)}ms;--c:${FX_COLORS[i % FX_COLORS.length]}`;
+        fx.appendChild(st);
+      }
+      screenEl.appendChild(fx);
+      setTimeout(() => fx.remove(), 1200);
+    });
   }
   function flash() {
     if (reduceMotion) return;
@@ -409,7 +446,9 @@
     const info = catInfo(cat);
     if (info.g) { ui.group = info.g; ui.lastIn[info.g] = cat; }
     if (info.mk && !info.mk.includes(ui.mk)) ui.mk = info.mk[0];
-    try { localStorage.setItem('dressup26.cat', cat); } catch (e) { }
+    if (cat !== 'search') try { localStorage.setItem('dressup26.cat', cat); } catch (e) { }
+    $('#btnSearch').setAttribute('aria-pressed', cat === 'search');
+    document.body.classList.toggle('searching', cat === 'search');
     renderCats(); renderDrawer(); updateLabel(); applyVB(true);
     drawerIn.scrollTop = 0;
   }
@@ -427,8 +466,10 @@
     else if (ui.cat === 'body') renderBody();
     else if (ui.cat === 'hair') renderHair();
     else if (ui.cat === 'bras' || ui.cat === 'panties') renderUnder(ui.cat);
+    else if (ui.cat === 'search') renderSearch();
     else renderCloset(ui.cat);
     drawerIn.dataset.key = key;
+    if (!keep && !reduceMotion) { const g = $('.grid', drawerIn); if (g) g.classList.add('enter'); }
     if (keep) { const g = $('.grid', drawerIn); if (g) { g.scrollLeft = keep[0]; g.scrollTop = keep[1]; } drawerIn.scrollTop = keep[2]; }
   }
   const measureG = () => $('#measure');
@@ -444,6 +485,41 @@
     item.vb = `${f1(cx - size / 2)} ${f1(cy - size / 2)} ${f1(size)} ${f1(size)}`;
     return item.vb;
   }
+  const starterTile = (i, on) => i.icon ? svgTile(`data-wear="${i.id}"`, i.icon.vb, i.icon.svg, i.name, on)
+    : svgTile(`data-wear="${i.id}"`, vbFor(i), i.svg.replace(/ clip-path="url\(#noarms\)"/g, ''), i.name, on);
+  const itemTile = (i, on) => i.builtin ? starterTile(i, on) : photoTile(i, on);
+  // Search the whole closet: every piece whose name (or section) holds all the words typed.
+  const Q_TRY = ['leopard', 'pink', 'pearl', 'plaid', 'satin', 'fuzzy', 'boots', 'sequin', 'denim', 'strawberry', 'gold', 'black'];
+  function searchHits(q) {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const all = [...ITEMS.filter(i => CLOTHING.includes(i.cat)), ...(S.settings.starter ? ART.CATALOG : [])];
+    return all.filter(i => { const c = catInfo(i.cat), t = `${i.name} ${c.label} ${c.one}`.toLowerCase(); return words.every(w => t.includes(w)); });
+  }
+  function searchResults() {
+    const q = ui.q || '';
+    if (!q.trim()) return groupLabel('TRY') + Q_TRY.map(w => `<button type="button" class="qchip" data-q="${w}">${w}</button>`).join('');
+    const hits = searchHits(q), worn = new Set(CLOTHING.flatMap(c => idsWorn(c)));
+    if (!hits.length) return note(`Nothing called “${esc(q)}” yet. Try a colour, a print or a kind of piece.`);
+    // one flowing set, in section order (names already say what each piece is)
+    return groupLabel(`${hits.length} FOUND`) + CATS.flatMap(c => hits.filter(i => i.cat === c.id).slice(0, 40)).map(i => itemTile(i, worn.has(i.id))).join('');
+  }
+  function renderSearch() {
+    const had = document.activeElement && document.activeElement.id === 'qIn';
+    drawerIn.innerHTML = `<div class="dhead qhead"><label class="qbox">${ICON.zoom}<input id="qIn" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Search the closet…" aria-label="Search the closet" value="${esc(ui.q || '')}"></label><button type="button" class="qdone" data-qdone="1">Done</button></div><div class="grid" id="qGrid">${searchResults()}</div>`;
+    const inp = $('#qIn', drawerIn);
+    let t = 0;
+    inp.addEventListener('input', () => { ui.q = inp.value; clearTimeout(t); t = setTimeout(() => { $('#qGrid', drawerIn).innerHTML = searchResults(); $('#qGrid', drawerIn).scrollLeft = 0; updateLabel(); }, 90); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } else if (e.key === 'Enter') inp.blur(); });
+    if (had) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+  function openSearch() {
+    if (ui.cat === 'search') { const i = $('#qIn', drawerIn); if (i) i.focus(); return; }
+    ui.prevCat = ui.cat;
+    setCat('search');
+    const i = $('#qIn', drawerIn); if (i) i.focus();
+  }
+  function closeSearch() { setCat(ui.prevCat && ui.prevCat !== 'search' ? ui.prevCat : 'tops'); }
   function renderCloset(cat) {
     const mine = ITEMS.filter(i => i.cat === cat);
     const starter = S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [];
@@ -458,7 +534,7 @@
     h += iconTile(`data-add="${cat}"`, ICON.plus, 'Add photos');
     h += iconTile(`data-none="${cat}"`, ICON.none, 'None', !worn.size, 'none');
     h += mine.map(i => photoTile(i, worn.has(i.id))).join('');
-    if (starter.length) h += groupLabel('STARTER') + starter.map(i => svgTile(`data-wear="${i.id}"`, vbFor(i), i.svg.replace(/ clip-path="url\(#noarms\)"/g, ''), i.name, worn.has(i.id))).join('');
+    if (starter.length) h += groupLabel('STARTER') + starter.map(i => starterTile(i, worn.has(i.id))).join('');
     drawerIn.innerHTML = h + '</div>';
   }
   // a fingertip (or big toe) pointing down, as on the doll, with its nail growing toward the tip
@@ -601,6 +677,7 @@
     else wearDirect(it);
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) navigator.vibrate(8); } catch (e) { }
     changed();
+    if (isWorn(id)) burst(it.cat);
   }
   function changed(full) {
     autoUnder(); renderStage(); renderCats();
@@ -609,6 +686,11 @@
   }
   function updateSelection() {
     if (ui.fitting) return;
+    if (ui.cat === 'search') {   // never redraw here: that would drop the search box's focus
+      const worn = new Set(CLOTHING.flatMap(c => idsWorn(c)));
+      $$('[data-wear]', drawerIn).forEach(t => { const on = worn.has(t.dataset.wear); t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
+      return updateLabel();
+    }
     if (CLOTHING.includes(ui.cat) && ui.cat !== 'hair') {
       const worn = new Set(idsWorn(ui.cat));
       $$('[data-wear]', drawerIn).forEach(t => { const on = worn.has(t.dataset.wear); t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
@@ -616,7 +698,7 @@
     } else renderDrawer();
   }
   function cycle(dir) {
-    if (ui.fitting) return;
+    if (ui.fitting || ui.cat === 'search') return;
     const cat = ui.cat;
     if (cat === 'room' || cat === 'closet' || cat === 'bras' || cat === 'panties') {
       const under = cat === 'bras' || cat === 'panties', key = cat === 'room' ? 'room' : cat === 'closet' ? 'closet' : cat === 'bras' ? 'bra' : 'panty';
@@ -657,35 +739,60 @@
     const t = next ? $(`[data-wear="${next}"]`, drawerIn) : $('[data-none]', drawerIn);
     if (t) { revealIn(t.closest('.grid'), t, true); revealIn(drawerIn, t); }
   }
+  // AUTO DRESS picks a style each time, then fills the outfit with pieces (and makeup) whose names suit it.
+  // Your own pieces come first when they fit; a section with nothing that suits the style falls back to anything.
+  const VIBES = [
+    { name: 'Y2K', re: /velour|low-rise|baby tee|tube|tint|butterfly|platform|jelly|shield|chrome|halter|denim mini|bucket|star|heart|cargo|crossbody|baguette/i, p: { glasses: .55, bags: .55, jewelry: 2 },
+      mk: { eyes: /ice|lilac|silver|shimmer|pink/i, liner: /white|blue|purple|pink/i, lips: /frost|gloss|clear|lavender|bubblegum/i, nails: /chrome|holo|baby|lime|sky/i } },
+    { name: 'Preppy', re: /plaid|pleated|blazer|cardigan|loafer|mary jane|pearl|headband|argyle|vest|tennis|knee socks|turtleneck|beret|gingham|bow|tote|wire frames|square/i, p: { socks: .55, jackets: .5, hats: .35 },
+      mk: { eyes: /peach|champagne|rose gold/i, liner: /brown|black/i, lips: /nude|mocha|brick|clear|cherry/i, nails: /french|nude|cherry/i } },
+    { name: 'Party', re: /sequin|satin|gold|chrome|silver|slip|tube|sandal|hoops|pearl|tiara|party|gown|lamé|thigh|cat-eye|baguette|cushion|choker|drops|heart ring/i, p: { dresses: .55, bags: .6, rings: .75, jewelry: 3, glasses: .1 },
+      mk: { eyes: /glitter|gold|silver|champagne|shimmer/i, liner: /black|gold/i, lips: /cherry|red carpet|berry|gloss/i, nails: /glitter|chrome|gold|cherry/i } },
+    { name: 'Cozy', re: /fuzzy|fur|puffer|sweater|beanie|warmer|track|velour|cardigan|turtleneck|fluffy|crew|tote|wide-leg|shrug|cord/i, p: { jackets: .7, hats: .5, socks: .5, glasses: .1 },
+      mk: { eyes: /peach|bronze|champagne|gold/i, cheeks: /peach|bronze|apricot/i, lips: /nude|mocha|peach/i, nails: /nude|mint|peach/i } },
+    { name: 'Grunge', re: /black|leather|moto|fishnet|camo|cargo|boots|red plaid|thigh|choker|chains|square|beanie|tights|stripe|zebra/i, p: { jackets: .6, socks: .55, dresses: .15 },
+      mk: { eyes: /smoky|navy|grape/i, liner: /black/i, lips: /berry|black cherry|grape|mocha|brick/i, nails: /black|navy/i } },
+    { name: 'Sweet', re: /gingham|strawberry|floral|polka|bow|ruffle|babydoll|pink|cherry|heart|puff sleeve|mary jane|flats|pearl|lilac|butterfly/i, p: { dresses: .45, hats: .45, socks: .45 },
+      mk: { eyes: /pink|peach|lilac|rose/i, cheeks: /pink|peach|rose/i, lips: /bubblegum|pink|peach|clear/i, nails: /bubblegum|lilac|baby|french|hot pink/i } },
+    { name: 'Western', re: /cowgirl|denim|leopard|cow|plaid|boots|flares|bandana|suede|gold hoops|turquoise/i, p: { hats: .65, jackets: .4, dresses: .15 },
+      mk: { eyes: /bronze|gold|peach|sunset/i, lips: /brick|mocha|cherry|red|coral/i, nails: /cherry|red|coral/i } },
+    { name: 'Anything goes', re: null, p: {}, mk: {} },
+  ];
+  let lastVibe = -1;
   function shuffle() {
     const before = clone({ outfit: S.outfit, makeup: S.makeup });
     const rand = a => a[Math.floor(Math.random() * a.length)];
-    const pick = cat => {
+    let vi; do vi = Math.floor(Math.random() * VIBES.length); while (vi === lastVibe);
+    lastVibe = vi;
+    const V = VIBES[vi], P = { dresses: .25, socks: .4, jackets: .35, hats: .3, glasses: .3, bags: .4, rings: .3, jewelry: 2, ...V.p };
+    const suits = i => !V.re || V.re.test(i.name);
+    // must: always fill this section; otherwise leave it empty when nothing suits the style
+    const pick = (cat, must) => {
       const mine = ITEMS.filter(i => i.cat === cat), st = S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [];
-      const p = mine.length && (Math.random() < .7 || !st.length) ? mine : st;
+      const mV = mine.filter(suits), sV = st.filter(suits);
+      let p = mV.length && (Math.random() < .7 || !sV.length) ? mV : sV;
+      if (!p.length && must) p = mine.length && (Math.random() < .7 || !st.length) ? mine : st;
       return p.length ? rand(p).id : null;
     };
-    const o = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, bags: null, hats: null, glasses: null, jewelry: [], hair: S.outfit.hair, tuck: Math.random() < .3, shoesOver: Math.random() < .3 };
-    if (pool('dresses').length && (Math.random() < .25 || !pool('tops').length)) o.dresses = pick('dresses');
-    else { o.tops = pick('tops'); o.bottoms = pick('bottoms'); }
-    o.shoes = pick('shoes');
-    if (Math.random() < .4) o.socks = pick('socks');
-    if (Math.random() < .35) o.jackets = pick('jackets');
-    if (Math.random() < .3) o.hats = pick('hats');
-    if (Math.random() < .3) o.glasses = pick('glasses');
-    if (Math.random() < .4) o.bags = pick('bags');
-    const jp = pool('jewelry');
-    for (let i = 0, n = Math.floor(Math.random() * 3); i < n && jp.length; i++) { const id = rand(jp).id; if (!o.jewelry.includes(id)) o.jewelry.push(id); }
+    const maybe = cat => Math.random() < P[cat] ? pick(cat, !V.re) : null;
+    const o = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, bags: null, hats: null, glasses: null, jewelry: [], rings: null, hair: S.outfit.hair, tuck: Math.random() < .3, shoesOver: Math.random() < .3 };
+    if (pool('dresses').length && (Math.random() < P.dresses || !pool('tops').length)) o.dresses = pick('dresses', true);
+    else { o.tops = pick('tops', true); o.bottoms = pick('bottoms', true); }
+    o.shoes = pick('shoes', true);
+    for (const c of ['socks', 'jackets', 'hats', 'glasses', 'bags', 'rings']) o[c] = maybe(c);
+    const jp = pool('jewelry').filter(suits), jAll = jp.length ? jp : pool('jewelry');
+    for (let i = 0, n = Math.floor(Math.random() * (P.jewelry + 1)); i < n && jAll.length; i++) { const id = rand(jAll).id; if (!o.jewelry.includes(id)) o.jewelry.push(id); }
     S.outfit = o;
-    const mk = (t, p) => Math.random() < p ? rand(allShades(t)).id : null;
+    const mk = (t, p) => { if (Math.random() >= p) return null; const all = allShades(t), re = V.mk[t], m = re ? all.filter(x => re.test(x.name)) : []; return all.length ? rand(m.length ? m : all).id : null; };
     S.makeup = { eyes: mk('eyes', .8), liner: mk('liner', .6), cheeks: mk('cheeks', .8), lips: mk('lips', .9), nails: mk('nails', .6), toes: mk('toes', .5) };
     flash();
     changed(true);
-    toast('New look!', { action: 'Undo', onAction: () => { S.outfit = before.outfit; S.makeup = before.makeup; changed(true); } });
+    burst(null, true);
+    toast(V.re ? `${V.name} look!` : 'New look!', { action: 'Undo', onAction: () => { S.outfit = before.outfit; S.makeup = before.makeup; changed(true); } });
   }
   function undress() {
     const before = clone(S.outfit);
-    S.outfit = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, bags: null, hats: null, glasses: null, jewelry: [], hair: S.outfit.hair, tuck: S.outfit.tuck, shoesOver: S.outfit.shoesOver };
+    S.outfit = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, bags: null, hats: null, glasses: null, jewelry: [], rings: null, hair: S.outfit.hair, tuck: S.outfit.tuck, shoesOver: S.outfit.shoesOver };
     changed(true);
     toast('Undressed', { action: 'Undo', onAction: () => { S.outfit = before; changed(true); } });
   }
@@ -1577,6 +1684,8 @@
   drawerIn.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.wear) return toggleWear(b.dataset.wear);
+    if (b.dataset.q) { ui.q = b.dataset.q; const i = $('#qIn', drawerIn); if (i) i.value = ui.q; $('#qGrid', drawerIn).innerHTML = searchResults(); return updateLabel(); }
+    if (b.dataset.qdone) return closeSearch();
     if (b.dataset.edit) return openItem(b.dataset.edit);
     if (b.dataset.add) return openAdd(b.dataset.add);
     if (b.dataset.none) { const c = b.dataset.none; S.outfit[c] = c === 'jewelry' ? [] : null; return changed(); }
@@ -1641,6 +1750,7 @@
   $('#btnLooks').addEventListener('click', openLooks);
   $('#btnAdd').addEventListener('click', () => openAdd(ui.cat === 'body' ? 'model' : isGlam(ui.cat) ? 'makeup' : 'auto'));
   $('#btnMenu').addEventListener('click', openMenu);
+  $('#btnSearch').addEventListener('click', () => ui.cat === 'search' ? closeSearch() : openSearch());
   document.addEventListener('keydown', e => {
     if (tourI >= 0) {
       if (e.key === 'Escape') endTour();
@@ -1654,6 +1764,7 @@
     if (!$('#sheet').hidden || !$('#editor').hidden) return;
     if (e.key === 'ArrowLeft') cycle(-1);
     if (e.key === 'ArrowRight') cycle(1);
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); openSearch(); }
   });
 
   /* ---------- first-time tour ---------- */
@@ -1663,7 +1774,8 @@
     { target: '#cats', title: 'Closet sections', text: 'Sections come in groups. Tap <b>BASE</b>, <b>CLOTHES</b>, <b>ACCENTS</b>, <b>GLAM</b> or <b>SCENE</b> to unfold one; <b>SCENE</b> changes the room and the closet colors. <b>BODY</b> in Base changes the doll, or swaps it for a full-length photo of you.' },
     { target: '.drawer', title: 'Try things on', text: 'Swipe the row sideways to see more. Tap a piece to put it on and tap it again to take it off; the yellow star marks what\'s on. The first tile on Tops and Shoes tucks tops in or puts boots over pants.' },
     { target: '#btnAdd', title: 'Add your own clothes', text: 'Choose photos from your library. Each piece is cut out from its background and hung in your closet. Tap the pencil on a piece to fit it to the doll.' },
-    { target: '.chin-set.dress', title: 'Make looks', text: '<b>AUTO DRESS</b> picks a surprise outfit. <b>SAVE LOOK</b> keeps the one you made, and <b>LOOKS</b> holds them all.' },
+    { target: '#btnSearch', title: 'Find anything', text: 'Search the whole closet by name, colour or print: try <b>leopard</b>, <b>pearl</b> or <b>boots</b>. On a keyboard, press <b>/</b>.' },
+    { target: '.chin-set.dress', title: 'Make looks', text: '<b>AUTO DRESS</b> picks a surprise outfit in a style: Party, Preppy, Cozy, Y2K and more. <b>SAVE LOOK</b> keeps the one you made, and <b>LOOKS</b> holds them all.' },
     { title: 'You\'re all set', text: 'Everything you change saves by itself. You can replay this tour from the <b>⋯</b> menu.', next: 'Start dressing' },
   ];
   let tourI = -1;

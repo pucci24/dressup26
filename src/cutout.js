@@ -383,6 +383,7 @@ const Cutout = (() => {
     [/\bhat\b|\bcap\b|beanie|beret|bucket|headband|tiara/i, 'hats'],
     [/glasses|shades|sunnies|sunglass/i, 'glasses'],
     [/\bbag\b|handbag|purse|\btote\b|clutch|crossbody|baguette|backpack/i, 'bags'],
+    [/\brings?\b|engagement|solitaire|signet/i, 'rings'],
     [/necklace|earring|bracelet|bangle|jewel|chain|pendant|choker|anklet|\bring\b/i, 'jewelry'],
     [/\bwig\b|hairstyle|\bhair\b/i, 'hair'],
     [/lipstick|lip ?gloss|eyeshadow|blush|eyeliner|makeup|palette/i, 'makeup'],

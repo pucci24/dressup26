@@ -494,6 +494,8 @@ const ART = (() => {
   ${velour('pat-velour-k', '#2a2030', '#41354a', '#1b141f')}
   ${puffPat('k', ['#151016', '#2a2030', '#4a3f52', '#2a2030', '#151016'], '#6d6075')}
   ${puffPat('p', ['#e85ea6', '#ff8cc6', '#ffd0e6', '#ff8cc6', '#e85ea6'], '#b0417f')}
+  <radialGradient id="gem-champ" cx=".42" cy=".4" r=".7"><stop offset="0" stop-color="#f8e0bc"/><stop offset=".45" stop-color="#d6a46c"/><stop offset=".8" stop-color="#a8733f"/><stop offset="1" stop-color="#7a4f2a"/></radialGradient>
+  <radialGradient id="gem-white" cx=".42" cy=".4" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6eaf0"/><stop offset="1" stop-color="#aeb6c3"/></radialGradient>
   <radialGradient id="spot" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   `;
 
@@ -1109,6 +1111,105 @@ const ART = (() => {
   addBag('tote-stripe', 'Striped Beach Tote', tote('url(#pat-breton)', '#1a2a5c', '#d9b98a'), '30 330 140 192');
   addBag('tote-strawb', 'Strawberry Tote', tote('url(#pat-strawb)', '#b0417f', '#ff8cc6'), '30 330 140 192');
 
+  /* ---------- RINGS, worn on the ring finger of the doll's left hand (the hand on the right of the screen) ----------
+     Drawn in the finger's own frame (x across the finger, y toward the fingertip) and mapped straight into
+     canonical points, so a photo model's body points carry the ring along with the hand. */
+  const RING_AT = [-4, 59];   // hand space: the ring finger, between the knuckle and the middle joint
+  const ringP = (x, y) => { const p = handPt(RING_AT[0] + x, RING_AT[1] + y); return [W - p[0], p[1]]; };
+  const r2 = n => Math.round(n * 100) / 100;
+  const P2 = p => r2(p[0]) + ' ' + r2(p[1]);
+  const idMap = (x, y) => [x, y];
+  const polyD = (pts, m) => 'M' + pts.map(p => P2(m(p[0], p[1]))).join(' L') + ' Z';
+  // a cushion outline: a squircle, so the sides bow out and the corners stay soft
+  const squircle = (cx, cy, h, n, rot = 0, e = 3.6) => Array.from({ length: n }, (_, i) => {
+    const t = rot + i / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+    return [cx + h * Math.sign(c) * Math.pow(Math.abs(c), 2 / e), cy + h * Math.sign(s) * Math.pow(Math.abs(s), 2 / e)];
+  });
+  const sparkle = (p, R) => `<path d="${starPath(r2(p[0]), r2(p[1]), r2(R), r2(R * .22), 4, 0)}" fill="#fff" opacity=".95"/>`;
+  // A cushion-cut stone seen face up. 'brilliant': a modern cushion, a starburst of light and dark spokes
+  // round a bright table. 'oldmine': an antique cushion, a high crown of big chunky facets and a small culet.
+  function cushion(m, cx, cy, s, kind) {
+    const h = s / 2, sw = r2(s * .012), champ = kind === 'brilliant';
+    const G = squircle(cx, cy, h, 64), line = champ ? '#fff4e2' : '#ffffff', dark = champ ? '#4a2810' : '#4d5566', light = champ ? '#fff2de' : '#ffffff';
+    let o = `<path d="${polyD(G, m)}" fill="url(#${champ ? 'gem-champ' : 'gem-white'})" stroke="${champ ? '#7a5230' : '#8d95a3'}" stroke-width="${r2(sw * 1.6)}" stroke-linejoin="round"/>`;
+    if (champ) {
+      const n = 16, R = squircle(cx, cy, h * .985, n, Math.PI / n), T = squircle(cx, cy, h * .46, 8, Math.PI / 8, 2.4);
+      for (let i = 0; i < n; i++) o += `<path d="${polyD([[cx, cy], R[i], R[(i + 1) % n]], m)}" fill="${i % 2 ? dark : light}" opacity="${i % 2 ? .42 : .4}"/>`;
+      for (let i = 0; i < 8; i++) o += `<path d="${polyD([T[i], R[(2 * i + 1) % n], T[(i + 1) % 8]], m)}" fill="${i % 2 ? light : dark}" opacity="${i % 2 ? .3 : .22}"/>`;
+      o += `<path d="${polyD(T, m)}" fill="${light}" opacity=".3" stroke="${line}" stroke-width="${sw}" stroke-opacity=".7"/>`;
+      let d = ''; for (let i = 0; i < n; i++) d += `M${P2(m(cx, cy))} L${P2(m(R[i][0], R[i][1]))} `;
+      o += `<path d="${d}" stroke="${line}" stroke-width="${sw}" opacity=".45" fill="none"/>`;
+      o += sparkle(m(cx + h * .1, cy + h * .14), h * .32) + sparkle(m(cx - h * .5, cy - h * .48), h * .14);
+    } else {
+      const n = 8, R = squircle(cx, cy, h * .985, n * 2, 0), T = squircle(cx, cy, h * .5, n, Math.PI / n, 2.2);
+      // R[2j+1] lines up with table corner T[j]: each girdle edge rises to its nearest corner, and the
+      // gaps between neighbouring corners close down to the girdle
+      for (let i = 0; i < n * 2; i++) o += `<path d="${polyD([T[Math.floor(i / 2)], R[i], R[(i + 1) % (n * 2)]], m)}" fill="${i % 3 ? light : dark}" opacity="${i % 3 ? .45 : .32}"/>`;
+      for (let j = 0; j < n; j++) o += `<path d="${polyD([T[j], R[(2 * j + 2) % (n * 2)], T[(j + 1) % n]], m)}" fill="${j % 2 ? dark : light}" opacity="${j % 2 ? .3 : .5}"/>`;
+      o += `<path d="${polyD(T, m)}" fill="#f4f6fa" opacity=".75" stroke="#9aa3b2" stroke-width="${sw}"/>`;
+      // the pavilion seen through the small table: a dark bow and a white culet
+      o += `<path d="${polyD([[cx, cy - h * .42], [cx + h * .42, cy], [cx, cy + h * .42], [cx - h * .42, cy]], m)}" fill="#5d6678" opacity=".5"/>`;
+      o += `<path d="${polyD([[cx - h * .08, cy - h * .08], [cx + h * .08, cy - h * .08], [cx + h * .08, cy + h * .08], [cx - h * .08, cy + h * .08]], m)}" fill="#fff" opacity=".7"/>`;
+      let d = ''; for (let j = 0; j < n; j++) for (const k of [2 * j, 2 * j + 1, 2 * j + 2]) d += `M${P2(m(T[j][0], T[j][1]))} L${P2(m(R[k % (n * 2)][0], R[k % (n * 2)][1]))} `;
+      o += `<path d="${d}" stroke="#7c8698" stroke-width="${sw}" opacity=".55" fill="none"/>`;
+      o += sparkle(m(cx - h * .35, cy - h * .3), h * .22) + sparkle(m(cx + h * .4, cy + h * .38), h * .12);
+    }
+    return o;
+  }
+  // a bullet (shield) side stone: flat against the centre stone, pointed toward the shank
+  function bullet(m, x0, cy, len, ht, dir) {
+    const X = t => x0 + dir * len * t;
+    const pts = [[X(0), cy - ht / 2], [X(.66), cy - ht * .44], [X(1), cy], [X(.66), cy + ht * .44], [X(0), cy + ht / 2]];
+    const sw = r2(ht * .03);
+    return `<path d="${polyD(pts, m)}" fill="url(#gem-white)" stroke="#8d95a3" stroke-width="${r2(sw * 1.4)}" stroke-linejoin="round"/>` +
+      `<path d="${polyD([[X(.12), cy - ht * .28], [X(.6), cy - ht * .25], [X(.82), cy], [X(.6), cy + ht * .25], [X(.12), cy + ht * .28]], m)}" fill="#ffffff" opacity=".6" stroke="#9aa3b2" stroke-width="${sw}"/>` +
+      `<path d="M${P2(m(X(.12), cy))} L${P2(m(X(.82), cy))}" stroke="#7c8698" stroke-width="${sw}" opacity=".5"/>`;
+  }
+  // The three-stone ring in the photos: cushion centre, bullet side stones, four claws, a knife-edge platinum shank.
+  // At icon scale (s 34) it is drawn whole, flat; on the finger the shank is hidden round the back.
+  function threeStone(m, cx, cy, s, kind, icon) {
+    const h = s / 2, bl = s * .34, bh = s * .32, gap = s * .02;
+    let o = '';
+    if (icon) {
+      const sh = [[cx - h - bl - s * .44, cy - bh * .32], [cx - h - bl + s * .02, cy - bh * .5], [cx - h - bl + s * .02, cy + bh * .5], [cx - h - bl - s * .44, cy + bh * .26]];
+      const shank = pts => `<path d="${polyD(pts, m)}" fill="url(#silver)" stroke="#6d7686" stroke-width=".7" stroke-linejoin="round"/>`;
+      o += shank(sh) + shank(sh.map(([x, y]) => [2 * cx - x, y]));
+      o += `<path d="M${P2(m(sh[0][0], cy - bh * .03))} L${P2(m(sh[1][0], cy))} M${P2(m(2 * cx - sh[0][0], cy - bh * .03))} L${P2(m(2 * cx - sh[1][0], cy))}" stroke="#fff" stroke-width=".9" opacity=".8"/>`;
+    }
+    // platinum seats round the side stones, and the basket that shows above and below the centre stone
+    const seat = dir => polyD([[cx + dir * (h - s * .04), cy - bh * .62], [cx + dir * (h + bl * .72), cy - bh * .56], [cx + dir * (h + bl + s * .05), cy], [cx + dir * (h + bl * .72), cy + bh * .56], [cx + dir * (h - s * .04), cy + bh * .62]], m);
+    o += `<path d="${seat(1)}" fill="url(#silver)" stroke="#6d7686" stroke-width="${r2(s * .012)}"/><path d="${seat(-1)}" fill="url(#silver)" stroke="#6d7686" stroke-width="${r2(s * .012)}"/>`;
+    o += `<path d="${polyD(squircle(cx, cy, h * 1.06, 48), m)}" fill="url(#silver)" stroke="#6d7686" stroke-width="${r2(s * .012)}"/>`;
+    o += bullet(m, cx + h + gap, cy, bl, bh, 1) + bullet(m, cx - h - gap, cy, bl, bh, -1);
+    o += cushion(m, cx, cy, s, kind);
+    // four claws on the corners
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const p = m(cx + sx * h * .8, cy + sy * h * .8);
+      o += `<circle cx="${r2(p[0])}" cy="${r2(p[1])}" r="${r2(s * .062)}" fill="url(#silver)" stroke="#6d7686" stroke-width="${r2(s * .012)}"/>`;
+    }
+    return o;
+  }
+  // the band across the front of the finger
+  const fingerBand = (fill, st, y = 0, t = .9, half = 2.55) => {
+    const xs = Array.from({ length: 9 }, (_, i) => -half + i * half / 4), bow = x => .28 * (1 - (x / half) ** 2);
+    const pts = [...xs.map(x => [x, y - t / 2 + bow(x)]), ...xs.slice().reverse().map(x => [x, y + t / 2 + bow(x)])];
+    return `<path d="${polyD(pts, ringP)}" fill="${fill}" stroke="${st}" stroke-width=".12" stroke-linejoin="round"/>` +
+      `<path d="M${xs.map(x => P2(ringP(x, y - t * .12 + bow(x)))).join(' L')}" stroke="#fff" stroke-width=".16" opacity=".55" fill="none"/>`;
+  };
+  // a ring seen at three-quarters for the closet tile: a band, then whatever sits on top
+  const bandIcon = (fill, st, cy = 60, rx = 30, ry = 13, w = 7) => `<ellipse cx="50" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${st}" stroke-width="${w + 2}"/><ellipse cx="50" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${fill}" stroke-width="${w}"/>` +
+    `<path d="M${50 - rx * .8} ${cy + ry * .55} Q50 ${cy + ry * 1.25} ${50 + rx * .8} ${cy + ry * .55}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".55"/>`;
+  const addRing = (id, name, svg, icon) => { add('rings', id, name, svg); Object.assign(C.at(-1), { canon: true, icon: { vb: '0 0 100 100', svg: icon } }); };
+  addRing('cushion-champ', 'Champagne Cushion Ring', fingerBand('url(#silver)', '#6d7686') + threeStone(ringP, 0, 0, 3.8, 'brilliant'), threeStone(idMap, 50, 50, 34, 'brilliant', true));
+  addRing('cushion-oldmine', 'Old Mine Cushion Ring', fingerBand('url(#silver)', '#6d7686') + threeStone(ringP, 0, 0, 3.8, 'oldmine'), threeStone(idMap, 50, 50, 34, 'oldmine', true));
+  addRing('band-gold', 'Gold Band', fingerBand('url(#gold)', '#9a7420', 0, 1.1), bandIcon('url(#gold)', '#9a7420'));
+  addRing('stack', 'Stacked Bands', fingerBand('url(#gold)', '#9a7420', -.85, .62) + fingerBand('#e8a3a0', '#a8605c', 0, .62) + fingerBand('url(#silver)', '#6d7686', .85, .62),
+    bandIcon('url(#silver)', '#6d7686', 70, 28, 11, 5) + bandIcon('#e8a3a0', '#a8605c', 60, 28, 11, 5) + bandIcon('url(#gold)', '#9a7420', 50, 28, 11, 5));
+  addRing('heart-pink', 'Pink Heart Ring', fingerBand('url(#gold)', '#9a7420') + (() => { const c = ringP(0, .1); return `<path d="${heartPath(r2(c[0]), r2(c[1]), 2.7)}" fill="#ff6fb5" stroke="#b0417f" stroke-width=".18"/>` + sparkle(ringP(-.6, -.4), .5); })(),
+    bandIcon('url(#gold)', '#9a7420', 64) + `<path d="${heartPath(50, 46, 22)}" fill="#ff6fb5" stroke="#b0417f" stroke-width="2" stroke-linejoin="round"/>` + sparkle([43, 40], 5));
+  addRing('pearl', 'Pearl Ring', fingerBand('url(#gold)', '#9a7420') + (() => { const c = ringP(0, 0); return `<circle cx="${r2(c[0])}" cy="${r2(c[1])}" r="1.55" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".14"/>`; })(),
+    bandIcon('url(#gold)', '#9a7420', 64) + '<circle cx="50" cy="46" r="15" fill="url(#pearl)" stroke="#bfb0aa" stroke-width="1.4"/>');
+
   for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
   const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies', 'b-hoops-big', 'b-hoops-pink', 'b-studs-pearl', 'b-heart-drops', 'b-cherry-ears', 'b-pearl-drops', 'b-star-clips', 'b-pearl-clips']);
   for (const it of C) {
@@ -1483,7 +1584,7 @@ const ART = (() => {
     return cached('body' + av.skin, () => body(av)) + toCanon(piece);
   }
 
-  const CAT_Z = { socks: 20, shoes: 30, bottoms: 40, dresses: 45, tops: 50, jewelry: 56, jackets: 60, bags: 66, glasses: 90, hats: 95 };
+  const CAT_Z = { socks: 20, shoes: 30, bottoms: 40, dresses: 45, tops: 50, jewelry: 56, jackets: 60, rings: 62, bags: 66, glasses: 90, hats: 95 };
   const SUB_Z = { neck: 56, ears: 86, wrist: 64, hair: 88 };
 
   function room(av) {
