@@ -3243,7 +3243,7 @@ const Cutout = (() => {
     outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', bags: null, hats: null, glasses: null, jewelry: ['b-hoops-gold'], rings: null, hair: null, tuck: false, shoesOver: false },
     makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1', nails: null, toes: null },
     shades: [],
-    settings: { starter: true, tour: false, closet: 'grape' },
+    settings: { starter: true, tour: false, closet: 'grape', packs: null },
   });
   // saves from before bras/panties had one "base" colour for both: carry it over
   function underColors(av, saved) {
@@ -4846,6 +4846,53 @@ const Cutout = (() => {
     return n;
   }
 
+  /* ---------- starter uploads ----------
+     A pack (pack/pack.json beside the page, when there is one) holds photo pieces that are added to
+     the closet once, as if they had been uploaded, plus saved looks made from them. What was added is
+     remembered per piece, so deleting one keeps it deleted and new pieces in a later pack still arrive. */
+  async function seedPack() {
+    if (!ui.ready) return;
+    let pack;
+    try { const r = await fetch('pack/pack.json', { cache: 'no-cache' }); if (!r.ok) return; pack = await r.json(); } catch (e) { return; }
+    if (!pack || typeof pack.id !== 'string' || !Array.isArray(pack.pieces)) return;
+    const all = S.settings.packs || (S.settings.packs = {});
+    const done = all[pack.id] || (all[pack.id] = {});
+    const pieces = pack.pieces.filter(p => p && typeof p.id === 'string' && !done[p.id] && PHOTO_TYPES.includes(p.cat) && /^[\w-]+\.(webp|png|jpe?g)$/i.test(p.file || ''));
+    const looks = (Array.isArray(pack.looks) ? pack.looks : []).filter(l => l && typeof l.id === 'string' && !done['look:' + l.id] && Array.isArray(l.items));
+    if (!pieces.length && !looks.length) return;
+    let added = 0, made = 0;
+    for (const p of pieces) {
+      try {
+        const r = await fetch('pack/' + p.file); if (!r.ok) continue;
+        const blob = await r.blob(), url = URL.createObjectURL(blob);
+        let img; try { img = await loadImg(url); } finally { URL.revokeObjectURL(url); }
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+        const sub = p.cat === 'jewelry' ? p.sub || 'neck' : null;
+        const fit = p.fit && typeof p.fit === 'object' ? { r: 0, z: 0, ...p.fit } : smartFit(p.cat, sub, c);
+        const it = await Store.addItem({ cat: p.cat, sub, name: String(p.name || defaultName(p.cat)).slice(0, 60), iw: c.width, ih: c.height, fit, fitV: 2 }, blob);
+        ITEMS.unshift(it); done[p.id] = it.id; added++;
+        scheduleSave();
+      } catch (e) { /* skip this piece; it is tried again next time */ }
+    }
+    // looks: worn by the pack's photo model when there is one by that name
+    const want = String(pack.model || '').toLowerCase();
+    const model = want ? ITEMS.find(i => i.cat === 'model' && String(i.name || '').toLowerCase().includes(want)) : null;
+    for (const l of looks) {
+      const ids = l.items.map(pid => done[pid]).filter(id => id && ITEMS.some(i => i.id === id));
+      if (ids.length < l.items.length) continue;   // a piece is missing; try again when it has arrived
+      const outfit = { ...clone(DEFAULT_STATE().outfit), tops: null, bottoms: null, shoes: null, jewelry: [], tuck: !!l.tuck, shoesOver: !!l.shoesOver };
+      for (const id of ids) { const it = ITEMS.find(i => i.id === id); if (it.cat === 'jewelry') outfit.jewelry.push(id); else outfit[it.cat] = id; }
+      const look = { name: String(l.name || 'Look').slice(0, 60), outfit, makeup: clone(S.makeup), avatar: { ...clone(S.avatar), model: model ? model.id : (S.avatar.model || 'doll') } };
+      try { look.thumb = (await renderLookCanvas(look, 200)).toDataURL('image/jpeg', .8); } catch (e) { look.thumb = ''; }
+      try { const rec = await Store.addLook(look); LOOKS.unshift(rec); done['look:' + l.id] = rec.id; made++; } catch (e) { }
+    }
+    scheduleSave(); updateLooksCount(); renderDrawer(); renderStage();
+    const title = String(pack.title || 'New pieces').slice(0, 60), parts = [];
+    if (added) parts.push(`${added} piece${added > 1 ? 's' : ''}`);
+    if (made) parts.push(`${made} look${made > 1 ? 's' : ''}`);
+    if (parts.length) toast(`${title}: added ${parts.join(' and ')}`, made ? { action: 'See looks', onAction: openLooks, ms: 6000 } : { ms: 5000 });
+  }
+
   /* ---------- events ---------- */
   catsEl.addEventListener('click', e => {
     const g = e.target.closest('[data-grp]'); if (g) return openGroup(g.dataset.grp);
@@ -5036,9 +5083,10 @@ const Cutout = (() => {
     underSig = null; autoUnder(); ui.group = undefined; applyCloset(); renderAll();
     registerSW();
     if (ui.ready && !S.settings.tour) setTimeout(startTour, 350);
+    seedPack();
   }
 
-  window.__dressup = { get state() { return S; }, get items() { return ITEMS; }, startQueue: (files, type = 'auto') => { openAdd(type); return startQueue(files); }, smartFit, openItem, startFit, defaultFit };
+  window.__dressup = { get state() { return S; }, get items() { return ITEMS; }, startQueue: (files, type = 'auto') => { openAdd(type); return startQueue(files); }, smartFit, openItem, startFit, defaultFit, renderLookCanvas, refresh: () => { renderAll(); applyVB(true); } };
   boot();
 })();
 
