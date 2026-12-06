@@ -449,6 +449,12 @@ const ART = (() => {
   ${plaid('pat-plaid-r', '#b3202e', '#1d1a2e', '#f4d35e', '#2f6b4a')}
   ${plaid('pat-plaid-p', '#ffb3d6', '#b0418a', '#ffffff', '#7b4fd0')}
   <pattern id="pat-denim" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#7299cc"/><path d="M-1 1 L1 -1 M0 6 L6 0 M5 7 L7 5" stroke="#b4cbea" stroke-width="1.1" opacity=".6"/></pattern>
+  <pattern id="pat-denim-lw" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#a9bdd3"/><path d="M-1 1 L1 -1 M0 6 L6 0 M5 7 L7 5" stroke="#dde7f2" stroke-width="1.1" opacity=".7"/></pattern>
+  <pattern id="pat-crinkle-c" width="9" height="22" patternUnits="userSpaceOnUse"><rect width="9" height="22" fill="#f7f0de"/><path d="M2 0 Q4 5.5 2 11 Q0 16.5 2 22 M6.5 0 Q8.5 5.5 6.5 11 Q4.5 16.5 6.5 22" stroke="#e3d6b8" stroke-width=".9" fill="none"/></pattern>
+  <pattern id="pat-crinkle-p" width="9" height="22" patternUnits="userSpaceOnUse"><rect width="9" height="22" fill="#ffe3e8"/><path d="M2 0 Q4 5.5 2 11 Q0 16.5 2 22 M6.5 0 Q8.5 5.5 6.5 11 Q4.5 16.5 6.5 22" stroke="#f3c4cd" stroke-width=".9" fill="none"/></pattern>
+  <pattern id="pat-lace-c" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fcf8ee"/><circle cx="2" cy="2" r="1.2" fill="none" stroke="#cbb88e" stroke-width=".7"/><circle cx="6" cy="6" r="1.2" fill="none" stroke="#cbb88e" stroke-width=".7"/><path d="M0 4 Q2 2.6 4 4 Q6 5.4 8 4" stroke="#d8c8a2" stroke-width=".6" fill="none"/></pattern>
+  <pattern id="pat-lace-p" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff3f5"/><circle cx="2" cy="2" r="1.2" fill="none" stroke="#e2a5b3" stroke-width=".7"/><circle cx="6" cy="6" r="1.2" fill="none" stroke="#e2a5b3" stroke-width=".7"/><path d="M0 4 Q2 2.6 4 4 Q6 5.4 8 4" stroke="#ebbcc7" stroke-width=".6" fill="none"/></pattern>
+  <pattern id="pat-felt" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#2b282d"/><circle cx="1.5" cy="2" r=".7" fill="#3e3a41"/><circle cx="5" cy="5.4" r=".8" fill="#201d21"/><circle cx="5.5" cy="1.2" r=".5" fill="#48444c"/></pattern>
   <pattern id="pat-denim-dk" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#2f4d7e"/><path d="M-1 1 L1 -1 M0 6 L6 0 M5 7 L7 5" stroke="#5f7fb4" stroke-width="1.1" opacity=".6"/></pattern>
   <pattern id="pat-gingham" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="16" fill="#ff8cc6" opacity=".45"/><rect width="16" height="8" fill="#ff8cc6" opacity=".45"/></pattern>
   <pattern id="pat-stripe" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#ffffff"/><rect width="16" height="8" fill="#ff4fae"/></pattern>
@@ -1116,6 +1122,7 @@ const ART = (() => {
      canonical points, so a photo model's body points carry the ring along with the hand. */
   const RING_AT = [-4, 59];   // hand space: the ring finger, between the knuckle and the middle joint
   const ringP = (x, y) => { const p = handPt(RING_AT[0] + x, RING_AT[1] + y); return [W - p[0], p[1]]; };
+  const RING0 = ringP(0, 0);   // where a ring sits on the drawn doll
   const r2 = n => Math.round(n * 100) / 100;
   const P2 = p => r2(p[0]) + ' ' + r2(p[1]);
   const idMap = (x, y) => [x, y];
@@ -1261,8 +1268,76 @@ const ART = (() => {
   add('jewelry', 'fan-gold', 'Gold Fan Necklace', fanChain + fanPendant(189.3, 211, 22) + fanPendant(200, 214.2, 0) + fanPendant(210.7, 211, -22), 56);
   Object.assign(C.at(-1), { canon: true, vb: '170 178 60 60' });
 
+  // LACE & RUFFLES: a crinkled blouse with puff cap sleeves, a ruffled V placket, tiers of ruffles
+  // over the bust and lace bands below it (design space, left half mirrored)
+  function laceBlouse({ fill, lace, st, hem = 540, crop = false }) {
+    const vx = y => 180 + (y - 258) * 20 / 76;     // left edge of the V opening
+    const reach = { 276: 160, 294: 151, 312: 149, 330: 150 };
+    let r = '';
+    for (const y of [276, 294, 312, 330]) {
+      const x0 = Math.min(198, vx(y) + 1.5), x1 = reach[y], n = 6;
+      let d = `M${f1(x0)} ${y} L${x1} ${y + 3} L${x1 - .5} ${y + 14}`;
+      for (let i = 0; i < n; i++) { const a = x1 - .5 + (x0 - x1 + .5) * i / n, b = x1 - .5 + (x0 - x1 + .5) * (i + 1) / n; d += ` Q${f1((a + b) / 2)} ${y + 20} ${f1(b)} ${y + 14}`; }
+      r += g(d + ' Z', fill, { stroke: st, sw: 1.2, flat: true }) +
+        line(Array.from({ length: n - 1 }, (_, i) => { const x = x1 + (x0 - x1) * (i + 1) / n; return `M${f1(x)} ${y + 5} L${f1(x + 1)} ${y + 16}`; }).join(' '), st, .9, .4);
+    }
+    // a scalloped frill standing along the V
+    let fr = `M${f1(vx(256) - 3)} 256 L${f1(vx(336) - 3)} 336`;
+    for (let i = 0; i < 8; i++) { const y1 = 336 - i * 10, y2 = y1 - 10, ym = (y1 + y2) / 2; fr += ` Q${f1(vx(ym) + 5.2)} ${ym} ${f1(vx(y2) + .8)} ${y2}`; }
+    r += g(fr + ' Z', lace, { stroke: st, sw: .9, flat: true });
+    let mid = '';
+    for (const [y, h] of crop ? [[380, 6]] : [[372, 7], [398, 7], [436, 7]]) mid += g(bandD(y, h, 3), lace, { stroke: st, sw: 1, flat: true });
+    if (!crop) mid += line(`M${f1(LX(386) - 3)} 386 Q200 392 ${f1(W - LX(386) + 3)} 386 M${f1(LX(414) - 3)} 414 Q200 420 ${f1(W - LX(414) + 3)} 414 M${f1(LX(462) - 3)} 462 Q200 468 ${f1(W - LX(462) + 3)} 462`, st, .9, .45);
+    // the placket and its buttons; a long blouse opens into a slit below the hips
+    const bot = crop ? 394 : hem - 34;
+    mid += line(`M200 334 L200 ${bot}` + (crop ? '' : ` M200 ${bot} L195 ${hem + 4} M200 ${bot} L205 ${hem + 4}`), st, 1.3, .7);
+    for (let y = 344; y < bot; y += 22) mid += `<circle cx="200" cy="${y}" r="2" fill="${lace}" stroke="${st}" stroke-width=".8"/>`;
+    if (crop) {
+      // the fronts knotted at the middle, two tails hanging
+      mid += g('M188 394 Q200 386 212 394 Q214 407 200 411 Q186 407 188 394 Z', fill, { stroke: st, sw: 1.3 }) +
+        g('M193 407 Q186 419 181 434 L189 436 Q194 423 199 410 Z', fill, { stroke: st, sw: 1.1 }) + g('M207 407 Q214 419 219 434 L211 436 Q206 423 201 410 Z', fill, { stroke: st, sw: 1.1 }) +
+        line('M194 397 Q200 402 206 397', st, .9, .5);
+    }
+    return top({ fill, stroke: st, neck: 'v', hem: crop ? 402 : hem, sleeve: 345, puff: 10, extra: armclip(both(r) + mid) });
+  }
+  add('tops', 'lace-ruffle', 'Lace Ruffle Blouse', laceBlouse({ fill: 'url(#pat-crinkle-c)', lace: 'url(#pat-lace-c)', st: '#ad9a72' }));
+  add('tops', 'lace-ruffle-blush', 'Lace Ruffle Blouse · Blush', laceBlouse({ fill: 'url(#pat-crinkle-p)', lace: 'url(#pat-lace-p)', st: '#c48593' }));
+  add('tops', 'lace-tie', 'Tie-Front Lace Crop', laceBlouse({ fill: 'url(#pat-crinkle-c)', lace: 'url(#pat-lace-c)', st: '#ad9a72', crop: true }));
+  // light-wash straight jeans, faded over the thighs and knees, stacking a little at the hem
+  add('bottoms', 'straight-light', 'Straight-Leg Jeans · Light', g(pantsD({ waist: 446, hem: 905, wide: 5, pad: 5 }), 'url(#pat-denim-lw)', { stroke: '#4f6f96' }) +
+    g(bandD(446, 11, 3), 'url(#pat-denim-lw)', { stroke: '#4f6f96', flat: true }) + jeansBits(446, '#4f6f96') +
+    both(`<ellipse cx="${f1((LX(600) + IX(600)) / 2 - 3)}" cy="604" rx="10" ry="34" fill="#fff" opacity=".22" filter="url(#soft)"/><ellipse cx="${f1((LX(725) + IX(725)) / 2 - 3)}" cy="728" rx="8" ry="24" fill="#fff" opacity=".18" filter="url(#soft)"/>` +
+      line('M190 562 L174 552 M191 574 L177 568', '#fff', 1.2, .5) + line(`M${f1(LX(878) - 9)} 878 Q170 884 ${f1(IX(878) + 4)} 878 M${f1(LX(878) - 10)} 891 Q170 897 ${f1(IX(878) + 5)} 891`, '#4f6f96', 1.1, .45)));
+  // black felt slippers with a striped cat lying across each toe, its tail curling up the side
+  addC('shoes', 'cat-slippers', 'Cat Slippers', both(
+    g(soleD(2.6, 4), '#1b181c', { flat: true, stroke: '#0c0a0d' }) +
+    g(bootD(896, 3, 4), 'url(#pat-felt)', { stroke: '#141215' }) +
+    line(`M${f1(legO(897) - 3)} 897 Q${FX} 903 ${f1(legI(897) + 3)} 897`, '#5a555f', 1.8, .8) +
+    '<ellipse cx="174" cy="926" rx="9.5" ry="4.6" fill="#f3efe6" stroke="#bdb6a8" stroke-width=".7"/>' +
+    line('M170.2 922.2 L169.4 929.7 M173.6 921.6 L172.9 930.3 M177 921.9 L176.5 930 M180.2 923 L180 929', '#c9b23c', 1.6, 1) +
+    '<path d="M183 925 Q189.4 922 187.6 915 Q187 911.6 184.6 912.6" fill="none" stroke="#f3efe6" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M157.6 918.6 L158.4 912.4 L162 916.6 Z M161.4 916.4 L164.6 912.2 L165.4 918.2 Z" fill="#f3efe6" stroke="#bdb6a8" stroke-width=".6"/>' +
+    '<circle cx="161.4" cy="921" r="4.7" fill="#f3efe6" stroke="#bdb6a8" stroke-width=".7"/>' +
+    '<circle cx="159.8" cy="920.4" r=".6" fill="#2a2629"/><circle cx="163" cy="920.4" r=".6" fill="#2a2629"/><circle cx="161.4" cy="922.4" r=".55" fill="#e889a0"/>' +
+    '<ellipse cx="168.6" cy="930.4" rx="1.9" ry="1.2" fill="#f3efe6"/><ellipse cx="179.4" cy="930.4" rx="1.9" ry="1.2" fill="#f3efe6"/>'));
+  // tiny gold hoops that hug the earlobe
+  add('jewelry', 'huggies-gold', 'Gold Huggie Hoops', both('<circle cx="127.5" cy="184.6" r="5.4" fill="none" stroke="url(#gold)" stroke-width="2.6"/><path d="M123.3 182 A5.4 5.4 0 0 1 128.8 179.4" stroke="#fff6c8" stroke-width=".9" fill="none" opacity=".8"/>'), 86);
+  Object.assign(C.at(-1), { icon: { vb: '0 0 100 100', svg: [30, 70].map(x => `<circle cx="${x}" cy="52" r="15" fill="none" stroke="url(#gold)" stroke-width="7"/><path d="M${x - 11} 45 A15 15 0 0 1 ${x + 4} 37.6" stroke="#fff6c8" stroke-width="2.4" fill="none" opacity=".8"/>`).join('') } });
+  // a hand-tied bouquet: hydrangea, pink roses and yellow mums in kraft paper; the hand grips the wrap
+  addBag('bouquet', 'Flower Bouquet', (() => {
+    const hyd = (x, y, r) => { let s = `<circle cx="${x}" cy="${y}" r="${r}" fill="#f1eee6" stroke="#cfc8b8" stroke-width=".8"/>`; const R = rng(x * 7 + y); for (let i = 0; i < 9; i++) { const a = R() * Math.PI * 2, d = R() * r * .72, cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d; s += `<path d="M${f1(cx - 2.2)} ${f1(cy)} L${f1(cx + 2.2)} ${f1(cy)} M${f1(cx)} ${f1(cy - 2.2)} L${f1(cx)} ${f1(cy + 2.2)}" stroke="#d9d2c2" stroke-width="1.6" stroke-linecap="round"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r=".6" fill="#b9c79a"/>`; } return s; };
+    const rose = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f4a6b9" stroke="#c4627b" stroke-width=".9"/><path d="M${x - r * .5} ${y} Q${x} ${y - r * .7} ${x + r * .5} ${y} Q${x} ${y + r * .55} ${x - r * .25} ${y - r * .05} Q${x} ${y - r * .3} ${x + r * .2} ${y}" fill="none" stroke="#c4627b" stroke-width=".9"/>`;
+    const mum = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f6d34a" stroke="#c99a18" stroke-width=".8"/>` + line(Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `M${f1(x + Math.cos(a) * r * .35)} ${f1(y + Math.sin(a) * r * .35)} L${f1(x + Math.cos(a) * r * .92)} ${f1(y + Math.sin(a) * r * .92)}`; }).join(' '), '#c99a18', .8, .8);
+    const leaf = (x, y, a) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="3.6" fill="#5f8f4e" stroke="#3f6a33" stroke-width=".7" transform="rotate(${a} ${x} ${y})"/>`;
+    const wrap = backPart(g('M44 566 L100 566 L80 652 L64 652 Z', '#dcc6a2', { stroke: '#a88a5e', sw: 1.2 }) + line('M72 566 L71 652', '#a88a5e', 1, .5) +
+      g('M64 612 L80 612 L79 620 L65 620 Z', '#f4a6b9', { stroke: '#c4627b', sw: .8, flat: true }));
+    return wrap + leaf(40, 556, -30) + leaf(104, 556, 30) + leaf(52, 528, -60) +
+      hyd(56, 548, 15) + hyd(90, 546, 14) + hyd(73, 520, 14) + rose(72, 550, 9) + rose(44, 532, 7) + rose(100, 527, 7) +
+      mum(85, 563, 7) + mum(58, 566, 6.5) + mum(64, 505, 6) + rose(92, 506, 6);
+  })(), '20 490 110 175');
+
   for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
-  const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies', 'b-hoops-big', 'b-hoops-pink', 'b-studs-pearl', 'b-heart-drops', 'b-cherry-ears', 'b-pearl-drops', 'b-star-clips', 'b-pearl-clips']);
+  const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies', 'b-hoops-big', 'b-hoops-pink', 'b-studs-pearl', 'b-heart-drops', 'b-cherry-ears', 'b-pearl-drops', 'b-star-clips', 'b-pearl-clips', 'b-huggies-gold']);
   for (const it of C) {
     it.anchor = it.cat === 'hats' || it.cat === 'glasses' || HEAD_BUILTIN.has(it.id) ? 'head' : 'body';
     if (it.anchor === 'body' && !it.canon) {
@@ -1669,7 +1744,9 @@ const ART = (() => {
       [880, 157, A.anL[0], A.anR[0], my('anL', 'anR')],
     ];
     const yp = [[46, A.crown[1]], ...lv.map(l => [l[0], l[4]])];
-    yp.push([FLOOR_Y, lv[5][4] + (FLOOR_Y - 880) * (lv[5][4] - lv[4][4]) / (880 - 683)]);
+    // below the ankles: the whole figure's height scale (the knee-to-ankle span alone is too sensitive to
+    // where the knee points sit, and would lift or sink the feet)
+    yp.push([FLOOR_Y, lv[5][4] + (FLOOR_Y - 880) * (lv[5][4] - A.crown[1]) / (880 - 46)]);
     function Wf(x, y) {
       const Y = lerpTable(yp, y);
       let i = 0;
@@ -1678,7 +1755,30 @@ const ART = (() => {
       const eC = a[1] + (b[1] - a[1]) * t, eL = a[2] + (b[2] - a[2]) * t, eR = a[3] + (b[3] - a[3]) * t, c = (eL + eR) / 2;
       return x <= 200 ? [c - (200 - x) * (c - eL) / (200 - eC), Y] : [c + (x - 200) * (eR - c) / (200 - eC), Y];
     }
-    return { A, W: Wf, scale: (x, y) => localScale(Wf, x, y), headT, headTinv, headPt, hs, ha };
+    // body half-width at canonical row y: [drawn figure, this model]
+    function halfW(y) {
+      let i = 0;
+      while (i < lv.length - 2 && y > lv[i + 1][0]) i++;
+      const a = lv[i], b = lv[i + 1], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])));
+      return [200 - (a[1] + (b[1] - a[1]) * t), ((a[3] - a[2]) + ((b[3] - b[2]) - (a[3] - a[2])) * t) / 2];
+    }
+    // A photo piece covering canonical rows y0..y1: its top and bottom land where those rows land, and
+    // it widens by the ratio of the widest body rows it covers. Clothes hang from the shoulders or the
+    // hips, so the drawn figure's narrow waist must not set their width.
+    function span(y0, y1) {
+      const lo = Math.max(161, y0), hi = Math.min(880, y1), n = hi > lo ? 16 : 0;
+      let c = 0, m = 0;
+      for (let k = 0; k <= n; k++) {
+        const h = halfW(n ? lo + (hi - lo) * k / n : Math.max(161, Math.min(880, (y0 + y1) / 2)));
+        c = Math.max(c, h[0]); m = Math.max(m, h[1]);
+      }
+      return { top: lerpTable(yp, y0), bot: lerpTable(yp, y1), kx: c > 0 ? m / c : 1 };
+    }
+    // A photo's hands rarely hang where the drawn doll's do, so a model may mark its ring finger: rings
+    // are then drawn there whole, sized like the head, instead of being bent along with the body.
+    const ring = anchors && Array.isArray(anchors.ring) && anchors.ring.length === 2 && anchors.ring.every(Number.isFinite) ? anchors.ring : null;
+    const ringT = ring ? `translate(${f1(ring[0])} ${f1(ring[1])}) scale(${hs.toFixed(4)}) translate(${f1(-RING0[0])} ${f1(-RING0[1])})` : '';
+    return { A, W: Wf, scale: (x, y) => localScale(Wf, x, y), span, headT, headTinv, headPt, hs, ha, ring, ringT };
   }
   const isHeadItem = it => it.anchor === 'head' || it.cat === 'hats' || it.cat === 'glasses' || it.cat === 'hair' || (it.cat === 'jewelry' && !it.builtin && (it.sub === 'ears' || it.sub === 'hair'));
   // where a photo piece actually shows on screen, given the model's body points
@@ -1686,13 +1786,14 @@ const ART = (() => {
     const f = it.fit;
     if (!warp || !f || it.cat === 'model') return f;
     if (isHeadItem(it)) { const p = warp.headPt(f.cx, f.cy); return { ...f, cx: p[0], cy: p[1], w: f.w * warp.hs, h: f.h * warp.hs, r: (f.r || 0) + warp.ha }; }
-    const p = warp.W(f.cx, f.cy), k = warp.scale(f.cx, f.cy);
-    return { ...f, cx: p[0], cy: p[1], w: f.w * k[0], h: f.h * k[1] };
+    const p = warp.W(f.cx, f.cy), s = warp.span(f.cy - f.h / 2, f.cy + f.h / 2);
+    return { ...f, cx: p[0], cy: (s.top + s.bot) / 2, w: f.w * s.kx, h: s.bot - s.top };
   }
   function itemScale(it, warp) {
     if (!warp || it.cat === 'model') return [1, 1];
     if (isHeadItem(it)) return [warp.hs, warp.hs];
-    return warp.scale(it.fit.cx, it.fit.cy);
+    const f = it.fit, s = warp.span(f.cy - f.h / 2, f.cy + f.h / 2);
+    return [s.kx, (s.bot - s.top) / Math.max(1, f.h)];
   }
 
   /* A photo piece placed by its fit box. */
@@ -1803,7 +1904,8 @@ const ART = (() => {
       const it = w.item;
       if (it.builtin) {
         const hf = it.cat === 'hats' && !model && !photoHair ? hatFit(it, HAIR[av.hair] ? av.hair : 'long') : '';
-        const wrap = s => it.anchor === 'head' ? `<g data-cat="${it.cat}" transform="${headT}">${hf ? `<g transform="${hf}">${s}</g>` : s}</g>` : `<g data-cat="${it.cat}">${bodyMap(s)}</g>`;
+        const wrap = s => it.anchor === 'head' ? `<g data-cat="${it.cat}" transform="${headT}">${hf ? `<g transform="${hf}">${s}</g>` : s}</g>` :
+          it.cat === 'rings' && warp && warp.ringT ? `<g data-cat="rings" transform="${warp.ringT}">${s}</g>` : `<g data-cat="${it.cat}">${bodyMap(s)}</g>`;
         if (it.parts) for (const p of it.parts) layers.push({ z: p.z || zOf(it), s: wrap(p.svg) });
         else layers.push({ z: zOf(it), s: wrap(it.svg) });
         continue;
@@ -1880,7 +1982,7 @@ const ART = (() => {
   return {
     W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
     doll, headOnly, room, nailD, BRA_STYLES, PANTY_STYLES, UNDER_COLORS, underFit, underChoice, underIcon, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
-    ANCHORS0, makeWarp, displayFit, itemScale, isHeadItem, armsFront,
+    ANCHORS0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront,
     leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
   };
 })();

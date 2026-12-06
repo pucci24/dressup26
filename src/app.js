@@ -284,6 +284,7 @@
       return [(Math.min(...xs) + Math.max(...xs)) / 2 - z / 2, (Math.min(...ys) + Math.max(...ys)) / 2 - z / 2, z, z];
     }
     const hy = A.hiL[1] + (A.knL[1] - A.hiL[1]) * .42, z = (A.knL[1] - A.hiL[1]) * .55;
+    if (part === 'right' && it.anchors && it.anchors.ring) { const [x, y] = it.anchors.ring, zz = Math.max(70, z); return [x - zz / 2, y - zz * .4, zz, zz]; }
     if (part === 'toes') { const zz = Math.abs(A.anR[0] - A.anL[0]) * 2.4 + 60; return [(A.anL[0] + A.anR[0]) / 2 - zz / 2, A.anL[1] + 30 - zz / 2, zz, zz]; }
     const x = part === 'right' ? A.hiR[0] + 38 : A.hiL[0] - 38;
     return [x - z / 2, hy - z / 2, z, z];
@@ -828,7 +829,7 @@
   async function runAutoMatch(it, quiet) {
     const a = await autoMatch(it);
     if (!ui.fitting || fitItem() !== it) return;
-    if (a) { it.anchors = a; ui.fitting.mode = 'points'; }
+    if (a) { if (it.anchors && it.anchors.ring) a.ring = it.anchors.ring; it.anchors = a; ui.fitting.mode = 'points'; }
     renderStage(); renderDrawer();
     if (!quiet || !a) toast(a ? 'Body points placed from your photo. Drag any dot that\'s off.' : 'Couldn\'t read the outline. Drag the dots into place.', { ms: 4500 });
     else toast('Check the pink dots sit on your body, then tap SAVE FIT.', { ms: 5000 });
@@ -879,6 +880,8 @@
     } catch (e) { return null; }
   }
   const PAIRS = [['shL', 'shR', 'Shoulders'], ['waL', 'waR', 'Waist'], ['hiL', 'hiR', 'Hips'], ['knL', 'knR', 'Knees'], ['anL', 'anR', 'Ankles']];
+  // the ring-finger point: where it was marked, else where rings land by the body points
+  const ringPoint = it => (it.anchors && it.anchors.ring) || ART.makeWarp(it.anchors).W(...ART.RING0).map(f1);
   function handlesSVG(it) {
     const A = { ...ART.ANCHORS0, ...(it.anchors || {}) }, k = stageScale() || 1, r = 9 / k, fs = 11 / k;
     const dot = key => `<circle cx="${f1(A[key][0])}" cy="${f1(A[key][1])}" r="${f1(r)}" fill="#ff2f9a" fill-opacity=".9" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
@@ -887,6 +890,8 @@
     let out = '<g pointer-events="none">' + ln('crown', 'chin');
     for (const [a, b, name] of PAIRS) out += ln(a, b) + dot(a) + dot(b) + label(A[a][0] - r * 1.8, A[a][1], name, 'end');
     out += dot('crown') + dot('chin') + label(A.crown[0] + r * 1.8, A.crown[1], 'Top of head', 'start') + label(A.chin[0] + r * 1.8, A.chin[1], 'Chin', 'start');
+    const rp = ringPoint(it);
+    out += `<circle cx="${f1(rp[0])}" cy="${f1(rp[1])}" r="${f1(r * .75)}" fill="#ffd84a" fill-opacity=".95" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` + label(rp[0] + r * 1.6, rp[1], 'Ring', 'start');
     return out + '</g>';
   }
   const NAIL_VIEWS = [['left', 'Left hand'], ['right', 'Right hand'], ['toes', 'Feet'], ['all', 'Whole photo']];
@@ -923,7 +928,7 @@
         <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-20" max="20" step=".5" value="${Math.round((it.fit.r || 0) * 2) / 2}"></label>
         <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match body points</button><button type="button" class="chip" data-flip="1">Flip sideways</button></div>`
         : `
-        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Clothes follow the dots.</p>
+        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Clothes follow the dots. Put the yellow dot on the ring finger of the hand on the right: rings go there.</p>
         <div class="fit-row"><label class="toggle sm"><input type="checkbox" id="fSym"${ui.fitting.sym ? ' checked' : ''}><span>Move left and right together</span></label></div>
         <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match</button><button type="button" class="chip" data-resetpts="1">Reset dots</button></div>`}
       </div>`;
@@ -992,7 +997,7 @@
     redrawStage();
   }
   function nearestPoint(it, x, y) {
-    const A = { ...ART.ANCHORS0, ...(it.anchors || {}) }, ctm = stageEl.getScreenCTM();
+    const A = { ...ART.ANCHORS0, ...(it.anchors || {}), ring: ringPoint(it) }, ctm = stageEl.getScreenCTM();
     let best = null, bd = 40;
     for (const key of Object.keys(A)) {
       const p = stageEl.createSVGPoint(); p.x = A[key][0]; p.y = A[key][1];
@@ -1689,15 +1694,46 @@
     const done = all[pack.id] || (all[pack.id] = {});
     const pieces = pack.pieces.filter(p => p && typeof p.id === 'string' && !done[p.id] && PHOTO_TYPES.includes(p.cat) && /^[\w-]+\.(webp|png|jpe?g)$/i.test(p.file || ''));
     const looks = (Array.isArray(pack.looks) ? pack.looks : []).filter(l => l && typeof l.id === 'string' && !done['look:' + l.id] && Array.isArray(l.items));
-    if (!pieces.length && !looks.length) return;
-    let added = 0, made = 0, newModel = null;
     // a photo model's body points, if the pack gives them: only the known points, as two finite numbers each
     const anchorsOf = a => {
       if (!a || typeof a !== 'object') return null;
       const out = {};
       for (const k of Object.keys(ART.ANCHORS0)) { const v = a[k]; if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite)) return null; out[k] = [f1(v[0]), f1(v[1])]; }
+      if (Array.isArray(a.ring) && a.ring.length === 2 && a.ring.every(Number.isFinite)) out.ring = [f1(a.ring[0]), f1(a.ring[1])];
       return out;
     };
+    // Pieces the pack has since re-fitted (its "was" lists the fits it gave before): move them, but only
+    // while they still sit where the pack put them, so a player's own adjustments are kept.
+    const near = (a, b) => Math.abs(a - b) < .6;
+    const sameFit = (f, w) => f && w && ['cx', 'cy', 'w', 'h'].every(k => !Number.isFinite(w[k]) || near(f[k], w[k])) && near(f.r || 0, w.r || 0);
+    const sameAnchors = (a, w) => !w || (a && Object.keys(w).every(k => Array.isArray(a[k]) && near(a[k][0], w[k][0]) && near(a[k][1], w[k][1])));
+    const refitted = [];
+    for (const p of pack.pieces) {
+      const it = p && typeof p.id === 'string' && done[p.id] && ITEMS.find(i => i.id === done[p.id]);
+      if (!it || !p.fit || typeof p.fit !== 'object' || !p.was) continue;
+      const was = [].concat(p.was).find(w => w && sameFit(it.fit, w.fit) && sameAnchors(it.anchors, w.anchors));
+      if (!was) continue;
+      for (const k of ['cx', 'cy', 'w', 'h']) if (Number.isFinite(p.fit[k])) it.fit[k] = p.fit[k];
+      if (it.cat === 'model') { it.fit.h = it.fit.w * it.ih / it.iw; const a = anchorsOf(p.anchors); if (a) it.anchors = a; }
+      try {
+        // a cleaned-up picture of the same size comes along with the new fit
+        let blob = null;
+        if (was.file && was.file !== p.file && /^[\w-]+\.(webp|png|jpe?g)$/i.test(p.file || '')) { const r = await fetch('pack/' + p.file); if (r.ok) blob = await r.blob(); }
+        if (blob) await Store.replaceImage(it, blob); else await Store.updateItem(it);
+        refitted.push(it);
+      } catch (e) { }
+    }
+    if (refitted.length) {
+      // saved looks that show a re-fitted piece or model get fresh pictures
+      const ids = new Set(refitted.map(i => i.id));
+      for (const look of LOOKS) {
+        if (!(look.avatar && ids.has(look.avatar.model)) && !Object.values(look.outfit || {}).flat().some(id => ids.has(id))) continue;
+        try { look.thumb = (await renderLookCanvas(look, 200)).toDataURL('image/jpeg', .8); await Store.updateLook(look); } catch (e) { }
+      }
+      if (!pieces.length && !looks.length) { renderAll(); applyVB(true); toast(`${String(pack.title || 'Pack').slice(0, 60)}: updated the fit of ${refitted.length > 1 ? refitted.length + ' pieces' : 'a piece'}`, { ms: 4000 }); return; }
+    }
+    if (!pieces.length && !looks.length) return;
+    let added = 0, made = 0, newModel = null;
     for (const p of pieces) {
       try {
         const r = await fetch('pack/' + p.file); if (!r.ok) continue;
@@ -1740,7 +1776,7 @@
       if (!modelItem()) S.avatar.model = newModel.id;
     }
     scheduleSave(); updateLooksCount();
-    if (newModel) { renderAll(); applyVB(true); } else { renderDrawer(); renderStage(); }
+    if (newModel || refitted.length) { renderAll(); applyVB(true); } else { renderDrawer(); renderStage(); }
     const title = String(pack.title || 'New pieces').slice(0, 60), parts = [];
     if (newModel) parts.push('a photo model');
     if (added) parts.push(`${added} piece${added > 1 ? 's' : ''}`);
