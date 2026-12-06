@@ -1210,6 +1210,57 @@ const ART = (() => {
   addRing('pearl', 'Pearl Ring', fingerBand('url(#gold)', '#9a7420') + (() => { const c = ringP(0, 0); return `<circle cx="${r2(c[0])}" cy="${r2(c[1])}" r="1.55" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".14"/>`; })(),
     bandIcon('url(#gold)', '#9a7420', 64) + '<circle cx="50" cy="46" r="15" fill="url(#pearl)" stroke="#bfb0aa" stroke-width="1.4"/>');
 
+  // a ruby step-cut square in a gold bezel
+  addRing('ruby-square', 'Ruby Square Ring', fingerBand('url(#gold)', '#9a7420', 0, .8) + (() => {
+    const sq = h => [[-h, -h], [h, -h], [h, h], [-h, h]];
+    let o = `<path d="${polyD(sq(1.75), ringP)}" fill="url(#gold)" stroke="#9a7420" stroke-width=".14" stroke-linejoin="round"/>`;
+    o += `<path d="${polyD(sq(1.42), ringP)}" fill="#a10f2b" stroke="#5e0716" stroke-width=".1"/><path d="${polyD(sq(.8), ringP)}" fill="#e0405a" opacity=".85"/>`;
+    let d = ''; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) d += `M${P2(ringP(sx * 1.42, sy * 1.42))} L${P2(ringP(sx * .8, sy * .8))} `;
+    return o + `<path d="${d}" stroke="#ff9aa8" stroke-width=".1" opacity=".7"/>` + sparkle(ringP(-.5, -.55), .55);
+  })(), bandIcon('url(#gold)', '#9a7420', 64) + '<rect x="33" y="25" width="34" height="34" rx="2.5" fill="url(#gold)" stroke="#9a7420" stroke-width="1.6"/><rect x="38" y="30" width="24" height="24" fill="#a10f2b" stroke="#5e0716" stroke-width="1"/><rect x="44" y="36" width="12" height="12" fill="#e0405a" opacity=".85"/><path d="M38 30 L44 36 M62 30 L56 36 M62 54 L56 48 M38 54 L44 48" stroke="#ff9aa8" stroke-width="1" opacity=".7"/>' + sparkle([44, 38], 6));
+  // a wide gold signet engraved with a sunburst
+  addRing('signet-star', 'Star Signet Ring', fingerBand('url(#gold)', '#9a7420', 0, 1.6) + (() => {
+    const face = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2; return [2.05 * Math.cos(a), 1.75 * Math.sin(a)]; });
+    let o = `<path d="${polyD(face, ringP)}" fill="url(#gold)" stroke="#8a6414" stroke-width=".16"/>`, d = '';
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; d += `M${P2(ringP(.35 * Math.cos(a), .35 * Math.sin(a)))} L${P2(ringP(1.25 * Math.cos(a), 1.1 * Math.sin(a)))} `; }
+    const c = ringP(0, 0);
+    return o + `<path d="${d}" stroke="#7a5a14" stroke-width=".22" stroke-linecap="round" opacity=".85"/><circle cx="${r2(c[0])}" cy="${r2(c[1])}" r=".3" fill="#7a5a14"/>` +
+      `<path d="M${P2(ringP(-1.5, -.9))} Q${P2(ringP(-.6, -1.6))} ${P2(ringP(.5, -1.55))}" stroke="#fff6d0" stroke-width=".22" fill="none" opacity=".75"/>`;
+  })(), bandIcon('url(#gold)', '#9a7420', 66, 30, 13, 10) + '<ellipse cx="50" cy="42" rx="26" ry="22" fill="url(#gold)" stroke="#8a6414" stroke-width="1.8"/>' +
+    Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return `<path d="M${f1(50 + 4.5 * Math.cos(a))} ${f1(42 + 4 * Math.sin(a))} L${f1(50 + 16 * Math.cos(a))} ${f1(42 + 13.5 * Math.sin(a))}" stroke="#7a5a14" stroke-width="2.4" stroke-linecap="round"/>`; }).join('') + '<circle cx="50" cy="42" r="3" fill="#7a5a14"/>');
+  // a dark oval stone between two gold leaves, with a small pearl
+  addRing('onyx-pearl', 'Onyx & Pearl Ring', fingerBand('url(#gold)', '#9a7420', 0, .8) + (() => {
+    const leaf = sx => `<path d="${polyD([[sx * .9, .5], [sx * 2.1, -.2], [sx * 2.4, .9], [sx * 1.4, 1.5]], ringP)}" fill="url(#gold)" stroke="#8a6414" stroke-width=".12" stroke-linejoin="round"/>`;
+    const oval = Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2; return [1.05 * Math.cos(a), 1.35 * Math.sin(a)]; });
+    const hl = ringP(-.35, -.55), pp = ringP(1.35, -1.25);
+    return leaf(-1) + leaf(1) + `<path d="${polyD(oval.map(([x, y]) => [x * 1.25, y * 1.18]), ringP)}" fill="url(#gold)" stroke="#8a6414" stroke-width=".12"/>` +
+      `<path d="${polyD(oval, ringP)}" fill="#1a1016" stroke="#000" stroke-width=".08"/><ellipse cx="${r2(hl[0])}" cy="${r2(hl[1])}" rx=".32" ry=".2" fill="#fff" opacity=".7"/>` +
+      `<circle cx="${r2(pp[0])}" cy="${r2(pp[1])}" r=".62" fill="url(#pearl)" stroke="#bfb0aa" stroke-width=".1"/>`;
+  })(), bandIcon('url(#gold)', '#9a7420', 64) + '<path d="M37 50 L17 40 L13 57 L30 63 Z M63 50 L83 40 L87 57 L70 63 Z" fill="url(#gold)" stroke="#8a6414" stroke-width="1.4" stroke-linejoin="round"/>' +
+    '<ellipse cx="50" cy="46" rx="16" ry="19" fill="url(#gold)" stroke="#8a6414" stroke-width="1.4"/><ellipse cx="50" cy="46" rx="12.5" ry="15.5" fill="#1a1016"/><ellipse cx="45" cy="39" rx="4" ry="2.5" fill="#fff" opacity=".7"/><circle cx="69" cy="29" r="7.5" fill="url(#pearl)" stroke="#bfb0aa" stroke-width="1.2"/>');
+
+  /* A gold necklace of three openwork fans on a fine chain, drawn on the canonical body. Each fan hangs from its
+     straight top edge; five slots are cut through it (even-odd) so the skin shows between the ribs. */
+  function fanPendant(cx, cy, rot, w = 10.4, h = 5.8) {
+    const rx = w / 2, R = rot * Math.PI / 180, c = Math.cos(R), s = Math.sin(R);
+    const m = (x, y) => [cx + x * c - y * s, cy + x * s + y * c];
+    const E = (deg, k) => { const a = deg * Math.PI / 180; return [rx * k * Math.cos(a), h * k * Math.sin(a)]; };
+    const arc = (k, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => E(a0 + (a1 - a0) * i / n, k));
+    let d = polyD([[-rx, 0], [0, -.35], [rx, 0], ...arc(1, 0, 180, 24).slice(1, -1)], m);
+    for (let i = 0; i < 5; i++) { const a0 = 8 + i * 32.8 + 3.4, a1 = a0 + 26; d += ' ' + polyD([...arc(.34, a0, a1, 3), ...arc(.78, a1, a0, 6)], m); }
+    let o = `<path d="${d}" fill="url(#gold)" fill-rule="evenodd" stroke="#8a6414" stroke-width=".22" stroke-linejoin="round"/>`;
+    for (let i = 0; i < 9; i++) { const p = m(...E(12 + i * 19.5, .89)); o += `<circle cx="${r2(p[0])}" cy="${r2(p[1])}" r=".32" fill="#fff3c4" opacity=".75"/>`; }
+    const q = m(0, .5);
+    return o + `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r=".7" fill="#fff3c4" stroke="#8a6414" stroke-width=".15"/>`;
+  }
+  const fanChain = (() => {
+    const d = `M184.5 209 Q179.2 200.5 177 184 M215.5 209 Q220.8 200.5 223 184`;
+    return `<path d="${d}" fill="none" stroke="url(#gold)" stroke-width=".85" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#7a5a14" stroke-width=".85" stroke-dasharray=".55 .55" opacity=".45"/>` +
+      '<circle cx="194.45" cy="213.6" r=".6" fill="none" stroke="url(#gold)" stroke-width=".45"/><circle cx="205.55" cy="213.6" r=".6" fill="none" stroke="url(#gold)" stroke-width=".45"/>';
+  })();
+  add('jewelry', 'fan-gold', 'Gold Fan Necklace', fanChain + fanPendant(189.3, 211, 22) + fanPendant(200, 214.2, 0) + fanPendant(210.7, 211, -22), 56);
+  Object.assign(C.at(-1), { canon: true, vb: '170 178 60 60' });
+
   for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
   const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies', 'b-hoops-big', 'b-hoops-pink', 'b-studs-pearl', 'b-heart-drops', 'b-cherry-ears', 'b-pearl-drops', 'b-star-clips', 'b-pearl-clips']);
   for (const it of C) {

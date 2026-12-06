@@ -1690,7 +1690,14 @@
     const pieces = pack.pieces.filter(p => p && typeof p.id === 'string' && !done[p.id] && PHOTO_TYPES.includes(p.cat) && /^[\w-]+\.(webp|png|jpe?g)$/i.test(p.file || ''));
     const looks = (Array.isArray(pack.looks) ? pack.looks : []).filter(l => l && typeof l.id === 'string' && !done['look:' + l.id] && Array.isArray(l.items));
     if (!pieces.length && !looks.length) return;
-    let added = 0, made = 0;
+    let added = 0, made = 0, newModel = null;
+    // a photo model's body points, if the pack gives them: only the known points, as two finite numbers each
+    const anchorsOf = a => {
+      if (!a || typeof a !== 'object') return null;
+      const out = {};
+      for (const k of Object.keys(ART.ANCHORS0)) { const v = a[k]; if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite)) return null; out[k] = [f1(v[0]), f1(v[1])]; }
+      return out;
+    };
     for (const p of pieces) {
       try {
         const r = await fetch('pack/' + p.file); if (!r.ok) continue;
@@ -1699,8 +1706,11 @@
         const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
         const sub = p.cat === 'jewelry' ? p.sub || 'neck' : null;
         const fit = p.fit && typeof p.fit === 'object' ? { r: 0, z: 0, ...p.fit } : smartFit(p.cat, sub, c);
-        const it = await Store.addItem({ cat: p.cat, sub, name: String(p.name || defaultName(p.cat)).slice(0, 60), iw: c.width, ih: c.height, fit, fitV: 2 }, blob);
-        ITEMS.unshift(it); done[p.id] = it.id; added++;
+        const meta = { cat: p.cat, sub, name: String(p.name || defaultName(p.cat)).slice(0, 60), iw: c.width, ih: c.height, fit, fitV: 2 };
+        if (p.cat === 'model') { fit.h = fit.w * c.height / c.width; const a = anchorsOf(p.anchors); if (a) meta.anchors = a; }
+        const it = await Store.addItem(meta, blob);
+        ITEMS.unshift(it); done[p.id] = it.id;
+        if (it.cat === 'model') newModel = it; else added++;
         scheduleSave();
       } catch (e) { /* skip this piece; it is tried again next time */ }
     }
@@ -1708,19 +1718,35 @@
     const want = String(pack.model || '').toLowerCase();
     const model = want ? ITEMS.find(i => i.cat === 'model' && String(i.name || '').toLowerCase().includes(want)) : null;
     for (const l of looks) {
-      const ids = l.items.map(pid => done[pid]).filter(id => id && ITEMS.some(i => i.id === id));
+      // a look names the pack's own pieces, or built-in pieces by their catalog id (b-…)
+      const find = id => ITEMS.find(i => i.id === id) || ART.CATALOG.find(i => i.id === id);
+      const ids = l.items.map(pid => /^b-[\w-]+$/.test(pid) ? pid : done[pid]).filter(id => id && find(id) && CLOTHING.includes(find(id).cat));
       if (ids.length < l.items.length) continue;   // a piece is missing; try again when it has arrived
       const outfit = { ...clone(DEFAULT_STATE().outfit), tops: null, bottoms: null, shoes: null, jewelry: [], tuck: !!l.tuck, shoesOver: !!l.shoesOver };
-      for (const id of ids) { const it = ITEMS.find(i => i.id === id); if (it.cat === 'jewelry') outfit.jewelry.push(id); else outfit[it.cat] = id; }
+      for (const id of ids) { const it = find(id); if (it.cat === 'jewelry') outfit.jewelry.push(id); else outfit[it.cat] = id; }
       const look = { name: String(l.name || 'Look').slice(0, 60), outfit, makeup: clone(S.makeup), avatar: { ...clone(S.avatar), model: model ? model.id : (S.avatar.model || 'doll') } };
       try { look.thumb = (await renderLookCanvas(look, 200)).toDataURL('image/jpeg', .8); } catch (e) { look.thumb = ''; }
       try { const rec = await Store.addLook(look); LOOKS.unshift(rec); done['look:' + l.id] = rec.id; made++; } catch (e) { }
     }
-    scheduleSave(); updateLooksCount(); renderDrawer(); renderStage();
+    if (newModel) {
+      // the pack's looks saved before its model arrived were on the drawn doll: move them onto the model
+      for (const [k, lid] of Object.entries(done)) {
+        const look = k.startsWith('look:') && LOOKS.find(x => x.id === lid);
+        if (!look || !look.avatar || (look.avatar.model && look.avatar.model !== 'doll')) continue;
+        look.avatar = { ...look.avatar, model: newModel.id };
+        try { look.thumb = (await renderLookCanvas(look, 200)).toDataURL('image/jpeg', .8); } catch (e) { }
+        try { await Store.updateLook(look); } catch (e) { }
+      }
+      if (!modelItem()) S.avatar.model = newModel.id;
+    }
+    scheduleSave(); updateLooksCount();
+    if (newModel) { renderAll(); applyVB(true); } else { renderDrawer(); renderStage(); }
     const title = String(pack.title || 'New pieces').slice(0, 60), parts = [];
+    if (newModel) parts.push('a photo model');
     if (added) parts.push(`${added} piece${added > 1 ? 's' : ''}`);
     if (made) parts.push(`${made} look${made > 1 ? 's' : ''}`);
-    if (parts.length) toast(`${title}: added ${parts.join(' and ')}`, made ? { action: 'See looks', onAction: openLooks, ms: 6000 } : { ms: 5000 });
+    const list = parts.length > 2 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts.join(' and ');
+    if (parts.length) toast(`${title}: added ${list}`, made ? { action: 'See looks', onAction: openLooks, ms: 6000 } : { ms: 5000 });
   }
 
   /* ---------- events ---------- */
