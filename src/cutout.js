@@ -374,6 +374,87 @@ const Cutout = (() => {
     const pieceA = (big[0].y1 - big[0].y0 + 1) / (big[0].x1 - big[0].x0 + 1);
     return { x0, y0, x1, y1, W, H, a: H / W, fill: total / (W * H), parts: big.length, pair, pairCut, pieceA, split: split / 10, lean, skin: n ? skin / n : 0, runsAt, widthAt, centralRun };
   }
+  /* ---------- straightening a piece photographed at a slant ----------
+     Most clothes are mirror-symmetric when laid or hung straight. Try small turns and keep the one
+     where the outline best matches its own mirror image; only when that match is clearly better. */
+  // how well the piece, turned by deg about its centre, matches its own mirror image (0..1)
+  function symmetryAt(mask, w, h, mx, my, R, deg) {
+    const G = 64, a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = R / (G / 2), grid = new Uint8Array(G * G);
+    for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+      const X = (gx + .5 - G / 2) * k, Y = (gy + .5 - G / 2) * k;
+      const x = Math.round(mx + X * c + Y * s), y = Math.round(my - X * s + Y * c);
+      if (x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x] >= 128) grid[gy * G + gx] = 1;
+    }
+    let both = 0, any = 0;
+    for (let y = 0; y < G; y++) for (let x = 0; x < G / 2; x++) {
+      const a1 = grid[y * G + x], a2 = grid[y * G + (G - 1 - x)];
+      if (a1 && a2) both++; if (a1 || a2) any++;
+    }
+    return any ? both / any : 0;
+  }
+  // the turn (degrees, clockwise) that stands the piece up straight, or 0
+  function uprightAngle(mask, w, h) {
+    const st = Math.max(1, Math.round(Math.sqrt(w * h / 20000)));
+    let mx = 0, my = 0, n = 0;
+    for (let y = 0; y < h; y += st) for (let x = 0; x < w; x += st) if (mask[y * w + x] >= 128) { mx += x; my += y; n++; }
+    if (n < 60) return { angle: 0, score: 0 };
+    mx /= n; my /= n;
+    let R = 1;
+    for (let y = 0; y < h; y += st) for (let x = 0; x < w; x += st) if (mask[y * w + x] >= 128) R = Math.max(R, Math.hypot(x - mx, y - my));
+    const sym = d => symmetryAt(mask, w, h, mx, my, R, d), s0 = sym(0);
+    let best = 0, bs = s0;
+    for (let d = -32; d <= 32; d += 2) { if (!d) continue; const v = sym(d); if (v > bs) { bs = v; best = d; } }
+    for (let d = best - 1.5; d <= best + 1.5; d += .5) { const v = sym(d); if (v > bs) { bs = v; best = d; } }
+    const ok = Math.abs(best) >= 3 && bs > .72 && bs - s0 > .05;
+    if (ok || bs > .72) return { angle: ok ? best : 0, score: bs, before: s0 };
+    // not mirror-symmetric (a shoe from the side, a bag at an angle): square it to its tightest box, sole flat
+    const pts = [];
+    for (let y = 0; y < h; y += st) for (let x = 0; x < w; x += st) if (mask[y * w + x] >= 128) pts.push(x - mx, y - my);
+    const box = d => {
+      const a = d * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (let i = 0; i < pts.length; i += 2) { const X = pts[i] * c - pts[i + 1] * sn, Y = pts[i] * sn + pts[i + 1] * c; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+      return { area: (x1 - x0) * (y1 - y0), wide: (x1 - x0) / Math.max(1, y1 - y0) };
+    };
+    const b0 = box(0);
+    let bd = 0, ba = b0.area;
+    for (let d = -30; d <= 30; d += 1) { const v = box(d); if (v.area < ba) { ba = v.area; bd = d; } }
+    const wide = box(bd).wide > 1.15;   // only lay flat what is wider than tall once squared (shoes, bags, glasses)
+    return { angle: Math.abs(bd) >= 3 && wide && ba < b0.area * .9 ? bd : 0, score: bs, before: s0, box: true };
+  }
+  // turn a photo (and optionally its mask) by deg about its centre, growing the canvas to fit
+  function turn(src, mask, deg) {
+    const a = deg * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = src.width, h = src.height;
+    const W = Math.round(w * c + h * s), H = Math.round(w * s + h * c);
+    const draw = (from) => { const o = document.createElement('canvas'); o.width = W; o.height = H; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(W / 2, H / 2); x.rotate(a); x.drawImage(from, -w / 2, -h / 2); return o; };
+    const canvas = draw(src);
+    if (!mask) return { canvas };
+    const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+    const md = mc.getContext('2d').createImageData(w, h);
+    for (let p = 0; p < mask.length; p++) { md.data[p * 4 + 3] = mask[p]; }
+    mc.getContext('2d').putImageData(md, 0, 0);
+    const rd = getData(draw(mc)).data, m = new Uint8ClampedArray(W * H);
+    for (let p = 0; p < m.length; p++) m[p] = rd[p * 4 + 3] >= 128 ? 255 : 0;
+    return { canvas, mask: m };
+  }
+  // a short description of a cut-out's shape, for matching it against pieces the player has typed before
+  function features(f) {
+    if (!f) return null;
+    const mid = Math.max(1, f.widthAt(.5)), r = v => Math.round(v * 1000) / 1000;
+    return [r(Math.log(f.a)), r(f.fill), f.parts > 1 ? 1 : 0, f.pair ? 1 : 0, r(f.split), r(f.lean), r(f.skin),
+      r(f.widthAt(.05) / mid), r(f.widthAt(.95) / mid), Math.min(3, f.runsAt(.3).length) / 3, Math.min(3, f.runsAt(.75).length) / 3];
+  }
+  const FW = [2.2, 1.6, .6, 1.2, 1.2, 1, 1.4, 1, 1, .6, .6];
+  function nearestType(v, examples) {
+    if (!v || !examples || !examples.length) return null;
+    let best = null, bd = Infinity;
+    for (const ex of examples) {
+      if (!ex || !Array.isArray(ex.v) || ex.v.length !== v.length) continue;
+      let d = 0; for (let i = 0; i < v.length; i++) d += FW[i] * (v[i] - ex.v[i]) ** 2;
+      if (d < bd) { bd = d; best = ex.c; }
+    }
+    return bd < .05 ? best : null;
+  }
   const NAME_HINTS = [
     [/sneaker|boot|heel|loafer|sandal|trainer|pump|shoe|mule|slipper|clog/i, 'shoes'],
     [/sock|tights|stocking|warmer/i, 'socks'],
@@ -390,10 +471,13 @@ const Cutout = (() => {
     [/\btop\b|\btee\b|t-?shirt|shirt|blouse|cami|tank|sweater|crop|bodysuit|corset|vest|polo|jersey/i, 'tops'],
   ];
   // Best guess at what a cut-out is: a hint in the file name wins, otherwise its shape decides.
-  function guess(f, name = '') {
+  // `learned` holds shapes the player has typed by hand; a close match to one of those wins over the rules.
+  function guess(f, name = '', learned = null) {
     const nm = String(name).replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ');
     for (const [re, c] of NAME_HINTS) if (re.test(nm)) return c;
     if (!f) return 'tops';
+    const known = nearestType(features(f), learned);
+    if (known) return known;
     if (f.a > 2 && f.skin > .12) return 'model';
     if (f.pair) return f.pieceA > 2.4 ? 'socks' : 'shoes';
     if (f.a < .6 && f.fill < .4) return 'glasses';
@@ -627,5 +711,5 @@ const Cutout = (() => {
     return '#' + [R / n, G / n, B / n].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
   }
 
-  return { loadFile, getData, autoMask, render, toBlob, openEditor, sample, analyze, guess, dominant, keepMain, fillHoles, smooth, grow, rotate };
+  return { loadFile, getData, autoMask, render, toBlob, openEditor, sample, analyze, guess, dominant, keepMain, fillHoles, smooth, grow, rotate, uprightAngle, turn, features };
 })();

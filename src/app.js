@@ -170,6 +170,48 @@
     return { cx: f1(r.cx), cy: f1(r.cy), w: f1(r.w), h: f1(r.h), r: 0, z: 0 };
   }
 
+  /* ---------- learning from the player ----------
+     Type corrections: the shape of each photo whose type the player changed, so a close match is typed
+     the same way next time. Fit corrections: per type, a running average of how the player moved and sized
+     pieces away from the automatic fit; new pieces start with it applied. (Turn and camera-angle fixes
+     belong to one photo, so they aren't carried over.) */
+  const learnStore = () => S.settings.learn || (S.settings.learn = { types: [], fit: {} });
+  const learnTypes = () => (S.settings.learn && S.settings.learn.types) || [];
+  const learnOf = cat => S.settings.learn && S.settings.learn.fit && S.settings.learn.fit[cat];
+  function learnType(v, cat) {
+    const L = learnStore(), list = L.types || (L.types = []);
+    // a near-identical shape typed differently before is replaced, not kept alongside
+    const same = list.findIndex(x => x && Array.isArray(x.v) && x.v.length === v.length && x.v.every((q, i) => Math.abs(q - v[i]) < .02));
+    if (same >= 0) list.splice(same, 1);
+    list.push({ v, c: cat });
+    if (list.length > 80) list.splice(0, list.length - 80);
+    scheduleSave();
+  }
+  const FIT_LEARN = [['dw', -1.2, 1.2], ['dh', -1.2, 1.2], ['dx', -1, 1], ['dy', -1, 1]];
+  function fitDelta(a, f) {
+    if (!a || !f || !(a.w > 0) || !(a.h > 0) || !(f.w > 0) || !(f.h > 0)) return null;
+    return { dw: Math.log(f.w / a.w), dh: Math.log(f.h / a.h), dx: (f.cx - a.cx) / a.w, dy: (f.cy - a.cy) / a.h };
+  }
+  function learnFit(it) {
+    if (!it || it.builtin || it.cat === 'model' || !it.fitAuto) return;
+    const d = fitDelta(it.fitAuto, it.fit); if (!d) return;
+    const moved = Math.abs(d.dw) > .03 || Math.abs(d.dh) > .03 || Math.abs(d.dx) > .03 || Math.abs(d.dy) > .02;
+    if (!moved) return;
+    const all = learnStore().fit || (learnStore().fit = {}), L = all[it.cat] || (all[it.cat] = { n: 0 });
+    L.n = Math.min(L.n + 1, 8);
+    for (const [k, lo, hi] of FIT_LEARN) { const v = Math.max(lo, Math.min(hi, d[k])); L[k] = +((L[k] || 0) + (v - (L[k] || 0)) / L.n).toFixed(4); }
+    scheduleSave();
+  }
+  // the automatic fit with the player's usual corrections for this type applied (more weight with more examples)
+  function learnedFit(cat, f) {
+    const L = learnOf(cat);
+    if (!L || !L.n || !f) return f;
+    const k = L.n / (L.n + 1), o = { ...f };
+    o.w = f1(f.w * Math.exp((L.dw || 0) * k)); o.h = f1(f.h * Math.exp((L.dh || 0) * k));
+    o.cx = f1(f.cx + (L.dx || 0) * f.w * k); o.cy = f1(f.cy + (L.dy || 0) * f.h * k);
+    return o;
+  }
+
   // Size and place a cut-out on the doll from its shape: a top by the body of the garment (not its
   // sleeves), bottoms by the waistband, dresses by the bust, shoes and socks by the pair. A single shoe
   // or sock goes on the left foot and is mirrored onto the right one.
@@ -335,7 +377,7 @@
       model: m ? { item: m, url: Store.imageURL(m.id) } : null,
       guide: fi ? (fi.cat === 'model' ? true : 'faint') : false,
       layers: { tuck: !!S.outfit.tuck, shoesOver: !!S.outfit.shoesOver },
-    }) + (fi && fi.cat === 'model' && ui.fitting.mode === 'points' ? handlesSVG(fi) : '');
+    }) + (fi && fi.cat === 'model' && ui.fitting.mode === 'points' ? handlesSVG(fi) : '') + (fi && fi.cat !== 'model' && ui.fitting.pins && !ART.isHeadItem(fi) ? pinsSVG(fi) : '');
     updateLabel();
   }
   function updateLabel() {
@@ -821,17 +863,22 @@
     screenEl.classList.remove('fitting'); document.body.classList.remove('is-fitting');
     if (it && f) {
       if (!save) { it.fit = clone(f.orig); if (f.origA) it.anchors = clone(f.origA); else delete it.anchors; it.nailPts = clone(f.origN || []); }
-      if (save) Store.updateItem(it).catch(e => toast(errMsg(e)));
+      if (save) { learnFit(it); Store.updateItem(it).catch(e => toast(errMsg(e))); }
     }
     renderCats(); renderStage(); renderDrawer(); applyVB(true);
   }
   const cancelFit = () => endFit(false);
   async function runAutoMatch(it, quiet) {
-    const a = await autoMatch(it);
+    // dots the player placed for the top of the head and the ankles are kept, and the rest are read between them
+    const mv = (ui.fitting && ui.fitting.moved) || {}, A0 = it.anchors;
+    const ref = A0 && (mv.crown || mv.anL || mv.anR) ? { crown: A0.crown, an: [A0.anL, A0.anR] } : null;
+    const a = await autoMatch(it, ref);
+    if (a && ref) { a.crown = clone(A0.crown); if (mv.anL || mv.anR) { a.anL = clone(A0.anL); a.anR = clone(A0.anR); } }
     if (!ui.fitting || fitItem() !== it) return;
     if (a) { if (it.anchors && it.anchors.ring) a.ring = it.anchors.ring; it.anchors = a; ui.fitting.mode = 'points'; }
     renderStage(); renderDrawer();
-    if (!quiet || !a) toast(a ? 'Body points placed from your photo. Drag any dot that\'s off.' : 'Couldn\'t read the outline. Drag the dots into place.', { ms: 4500 });
+    if (a && ref && !quiet) toast('Matched the body between your head and ankle dots. Drag any dot that\'s off.', { ms: 4500 });
+    else if (!quiet || !a) toast(a ? 'Body points placed from your photo. Drag any dot that\'s off.' : 'Couldn\'t read the outline. Drag the dots into place.', { ms: 4500 });
     else toast('Check the pink dots sit on your body, then tap SAVE FIT.', { ms: 5000 });
   }
   // keep body points attached to the photo while it moves, scales or turns
@@ -841,24 +888,61 @@
     for (const k of Object.keys(a0)) { const dx = (a0[k][0] - f0.cx) * sc, dy = (a0[k][1] - f0.cy) * sc; out[k] = [f1(it.fit.cx + dx * c - dy * sn), f1(it.fit.cy + dx * sn + dy * c)]; }
     it.anchors = out;
   }
-  // Read the cut-out photo's outline to place the body points.
-  async function autoMatch(it) {
-    try {
+  // the model photo's see-through mask, kept while lining it up, and the mapping between it and the stage
+  const alphaCache = new Map();
+  async function modelAlpha(it) {
+    const key = it.id + ':' + (it.iw || 0) + 'x' + (it.ih || 0);
+    if (!alphaCache.has(key)) alphaCache.set(key, (async () => {
       const img = await loadImg(Store.imageURL(it.id));
       const cw = img.naturalWidth, ch = img.naturalHeight;
       const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
       const cx2 = cv.getContext('2d', { willReadFrequently: true }); cx2.drawImage(img, 0, 0);
-      const d = cx2.getImageData(0, 0, cw, ch).data, A = (u, v) => d[(v * cw + u) * 4 + 3];
+      const d = cx2.getImageData(0, 0, cw, ch).data, a = new Uint8Array(cw * ch);
+      for (let p = 0; p < a.length; p++) a[p] = d[p * 4 + 3];
+      return { a, cw, ch };
+    })().catch(e => { alphaCache.delete(key); throw e; }));
+    const { a, cw, ch } = await alphaCache.get(key);
+    const f = it.fit, flip = !!f.flip, rr = (f.r || 0) * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr);
+    return {
+      cw, ch, A: (u, v) => a[v * cw + u],
+      toStage: (u, v) => { const lx = ((flip ? cw - u : u) / cw - .5) * f.w, ly = (v / ch - .5) * f.h; return [f.cx + lx * cs - ly * sn, f.cy + lx * sn + ly * cs]; },
+      toPhoto: (x, y) => { const dx = x - f.cx, dy = y - f.cy, lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs, u = (lx / f.w + .5) * cw; return [flip ? cw - u : u, (ly / f.h + .5) * ch]; },
+    };
+  }
+  // slide a side body point along its row onto the nearest edge of the cut-out (within reach)
+  async function snapToOutline(it, key) {
+    if (!it.anchors || !it.anchors[key]) return false;
+    let m; try { m = await modelAlpha(it); } catch (e) { return false; }
+    const [u0, v0] = m.toPhoto(...it.anchors[key]), v = Math.round(v0);
+    if (v < 0 || v >= m.ch) return false;
+    // only edges whose inside faces the partner dot count: the body's own side, not a hand hanging beside it
+    const pk = key.slice(0, -1) + (key.slice(-1) === 'L' ? 'R' : 'L'), partner = it.anchors[pk];
+    const inward = partner ? Math.sign(m.toPhoto(...partner)[0] - u0) || 1 : 1;
+    const reach = Math.max(6, Math.round(m.cw * .08)), on = u => u >= 0 && u < m.cw && m.A(u, v) > 40;
+    const edge = u => inward > 0 ? !on(u) && on(u + 1) : on(u) && !on(u + 1);
+    let best = null;
+    for (let d = 0; d <= reach && best == null; d++) for (const u of [Math.round(u0) - d, Math.round(u0) + d]) if (edge(u)) { best = u + .5; break; }
+    if (best == null) return false;
+    it.anchors[key] = m.toStage(best, v).map(f1);
+    return true;
+  }
+  // Read the cut-out photo's outline to place the body points. With `ref`, the head-top and ankle dots
+  // the player placed set the body's length (a photo taken from above or below) instead of the cut-out's ends.
+  async function autoMatch(it, ref) {
+    try {
+      const { cw, ch, A, toStage, toPhoto } = await modelAlpha(it);
       const rowHas = v => { for (let u = 0; u < cw; u += 2) if (A(u, v) > 40) return true; return false; };
       let top = 0; while (top < ch - 1 && !rowHas(top)) top++;
       let bot = ch - 1; while (bot > top && !rowHas(bot)) bot--;
       const H = bot - top; if (H < 20) return null;
-      const f = it.fit, flip = !!f.flip, rr = (f.r || 0) * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr);
-      const toStage = (u, v) => { const lx = ((flip ? cw - u : u) / cw - .5) * f.w, ly = (v / ch - .5) * f.h; return [f.cx + lx * cs - ly * sn, f.cy + lx * sn + ly * cs]; };
-      const rowAt = y => Math.max(0, Math.min(ch - 1, Math.round(top + (y - 34) / 921 * H)));
+      let rowAt = y => Math.max(0, Math.min(ch - 1, Math.round(top + (y - 34) / 921 * H)));
+      if (ref && ref.crown && ref.an[0] && ref.an[1]) {
+        const vC = toPhoto(...ref.crown)[1], vA = (toPhoto(...ref.an[0])[1] + toPhoto(...ref.an[1])[1]) / 2;
+        if (vA - vC > 20) rowAt = y => Math.max(0, Math.min(ch - 1, Math.round(vC + (y - 46) / (880 - 46) * (vA - vC))));
+      }
       const vw = rowAt(357); let sum = 0, n = 0;
       for (let u = 0; u < cw; u++) if (A(u, vw) > 40) { sum += u; n++; }
-      const mid = n ? Math.round(sum / n) : Math.round(cw / 2), ppu = H / 921;
+      const mid = n ? Math.round(sum / n) : Math.round(cw / 2), ppu = (rowAt(880) - rowAt(46)) / (880 - 46) || H / 921;
       const out = (v, dir) => { let u = mid; while (u > 0 && u < cw - 1 && A(u, v) <= 40) u += dir; while (u > 0 && u < cw - 1 && A(u + dir, v) > 40) u += dir; return u; };
       const inward = (v, dir) => { let u = dir > 0 ? 0 : cw - 1; while (u > 0 && u < cw - 1 && A(u, v) <= 40) u += dir; return u; };
       const res = {};
@@ -894,6 +978,25 @@
     out += `<circle cx="${f1(rp[0])}" cy="${f1(rp[1])}" r="${f1(r * .75)}" fill="#ffd84a" fill-opacity=".95" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` + label(rp[0] + r * 1.6, rp[1], 'Ring', 'start');
     return out + '</g>';
   }
+  // corner pins for a piece shot at an angle: drag a corner to where that corner of the piece should sit
+  const pinFit = it => ART.displayFit(it, curWarp());
+  function pinsSVG(it) {
+    const q = ART.quadCorners(pinFit(it)), k = stageScale() || 1, r = 10 / k;
+    return '<g pointer-events="none">' + q.map(p => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="#7a3cff" fill-opacity=".85" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`).join('') + '</g>';
+  }
+  function nearestPin(it, x, y) {
+    const ctm = stageEl.getScreenCTM(); let best = -1, bd = 34;
+    ART.quadCorners(pinFit(it)).forEach((c, i) => { const p = stageEl.createSVGPoint(); p.x = c[0]; p.y = c[1]; const m = p.matrixTransform(ctm), d = Math.hypot(m.x - x, m.y - y); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+  function movePin(it, i, pt) {
+    const f = pinFit(it), r = -(f.r || 0) * Math.PI / 180, dx = pt[0] - f.cx, dy = pt[1] - f.cy;
+    let x = dx * Math.cos(r) - dy * Math.sin(r); const y = dx * Math.sin(r) + dy * Math.cos(r);
+    if (f.flip) x = -x;
+    const base = ART.cornersLocal(f, false)[i], q = Array.isArray(it.fit.q) && it.fit.q.length === 8 ? it.fit.q : (it.fit.q = [0, 0, 0, 0, 0, 0, 0, 0]);
+    q[i * 2] = +Math.max(-1, Math.min(1, (x - base[0]) / f.w)).toFixed(4);
+    q[i * 2 + 1] = +Math.max(-1, Math.min(1, (y - base[1]) / f.h)).toFixed(4);
+  }
   const NAIL_VIEWS = [['left', 'Left hand'], ['right', 'Right hand'], ['toes', 'Feet'], ['all', 'Whole photo']];
   function nailPanel(it) {
     const n = (it.nailPts || [])[ui.fitting.nsel], count = (it.nailPts || []).length;
@@ -928,14 +1031,16 @@
         <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-20" max="20" step=".5" value="${Math.round((it.fit.r || 0) * 2) / 2}"></label>
         <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match body points</button><button type="button" class="chip" data-flip="1">Flip sideways</button></div>`
         : `
-        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Clothes follow the dots. Put the yellow dot on the ring finger of the hand on the right: rings go there.</p>
+        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Clothes follow the dots. Put the yellow dot on the ring finger of the hand on the right: rings go there. Photo taken from above or below? Place the head-top and ankle dots, then tap Auto-match to fit the rest between them.</p>
         <div class="fit-row"><label class="toggle sm"><input type="checkbox" id="fSym"${ui.fitting.sym ? ' checked' : ''}><span>Move left and right together</span></label></div>
+        <div class="fit-row"><label class="toggle sm"><input type="checkbox" id="fSnap"${ui.fitting.snap !== false ? ' checked' : ''}><span>Snap side dots to my outline</span></label></div>
         <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match</button><button type="button" class="chip" data-resetpts="1">Reset dots</button></div>`}
       </div>`;
       const size = $('#fSize'), turn = $('#fTurn'), sym = $('#fSym');
       if (size) size.addEventListener('input', e => { const f0 = clone(it.fit), a0 = it.anchors && clone(it.anchors); it.fit.h = +e.target.value; it.fit.w = it.fit.h * it.iw / it.ih; moveAnchors(it, f0, a0); redraw(); });
       if (turn) turn.addEventListener('input', e => { const f0 = clone(it.fit), a0 = it.anchors && clone(it.anchors); it.fit.r = +e.target.value; moveAnchors(it, f0, a0); redraw(); });
       if (sym) sym.addEventListener('change', e => { ui.fitting.sym = e.target.checked; });
+      const snap = $('#fSnap'); if (snap) snap.addEventListener('change', e => { ui.fitting.snap = e.target.checked; });
       for (const [id, k] of [['nSize', 's'], ['nTurn', 'a']]) {
         const el = $('#' + id); if (!el) continue;
         el.addEventListener('input', e => { const n = (it.nailPts || [])[ui.fitting.nsel]; if (!n) return; n[k] = k === 's' ? +e.target.value / it.fit.h : +e.target.value; redraw(); });
@@ -950,6 +1055,13 @@
       <label class="slider"><span>Size</span><input type="range" id="fSize" min="12" max="480" value="${Math.round(it.fit.w)}"></label>
       <label class="slider"><span>Stretch</span><input type="range" id="fStretch" min="40" max="260" value="${Math.max(40, Math.min(260, stretch))}"></label>
       <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-90" max="90" value="${Math.round(it.fit.r || 0)}"></label>
+      <details class="fit-angle"${ART.isBent(it.fit) || ui.fitting.pins ? ' open' : ''}><summary class="field-label">PHOTO TAKEN AT AN ANGLE?</summary>
+      <p class="fit-hint">Straighten a piece shot from the side, above or below. Lean slides the top across, Taper widens the top or the bottom, Side turn makes one side taller. Corner pins let you drag each corner into place.</p>
+      <label class="slider"><span>Lean</span><input type="range" id="fLean" min="-30" max="30" step=".5" value="${f1(it.fit.sk || 0)}"></label>
+      <label class="slider"><span>Taper</span><input type="range" id="fTaper" min="-50" max="50" value="${Math.round((it.fit.tp || 0) * 100)}"></label>
+      <label class="slider"><span>Side turn</span><input type="range" id="fSide" min="-50" max="50" value="${Math.round((it.fit.tl || 0) * 100)}"></label>
+      <div class="fit-row">${ART.isHeadItem(it) ? '' : `<button type="button" class="chip${ui.fitting.pins ? ' on' : ''}" data-pins="1" aria-pressed="${!!ui.fitting.pins}">Corner pins</button>`}<button type="button" class="chip" data-square="1">Square up</button></div>
+      </details>
       <div class="field-label">LAYER</div>
       <div class="seg sm" id="fLayer">${[-15, 0, 15].map((z, i) => `<button type="button" data-z="${z}" class="${(it.fit.z || 0) === z ? 'on' : ''}">${zl[i]}</button>`).join('')}</div>
       ${['tops', 'jackets', 'dresses', 'bottoms'].includes(it.cat) ? `<div class="field-label">DOLL'S ARMS</div>
@@ -959,6 +1071,9 @@
     $('#fSize').addEventListener('input', e => { const ratio = it.fit.h / it.fit.w; it.fit.w = +e.target.value; it.fit.h = it.fit.w * ratio; redraw(); });
     $('#fStretch').addEventListener('input', e => { it.fit.h = it.fit.w * asp0 * (+e.target.value) / 100; redraw(); });
     $('#fTurn').addEventListener('input', e => { it.fit.r = +e.target.value; redraw(); });
+    $('#fLean').addEventListener('input', e => { it.fit.sk = +e.target.value; redraw(); });
+    $('#fTaper').addEventListener('input', e => { it.fit.tp = +e.target.value / 100; redraw(); });
+    $('#fSide').addEventListener('input', e => { it.fit.tl = +e.target.value / 100; redraw(); });
   }
   function syncFitSliders() {
     const it = fitItem(); if (!it) return;
@@ -1023,6 +1138,15 @@
       ui.fitting.nsel = best; ui.fitting.drag = { nail: best, pid: e.pointerId };
       renderFitPanel(); return redrawStage();
     }
+    if (it && it.cat !== 'model' && ui.fitting.pins && !ART.isHeadItem(it)) {
+      const ci = nearestPin(it, e.clientX, e.clientY);
+      if (ci >= 0) {
+        e.preventDefault();
+        try { screenEl.setPointerCapture(e.pointerId); } catch (_) { }
+        ui.fitting.drag = { pin: ci, pid: e.pointerId };
+        return;
+      }
+    }
     if (it && it.cat === 'model' && ui.fitting.mode === 'points') {
       const key = nearestPoint(it, e.clientX, e.clientY);
       if (!key) return;
@@ -1030,6 +1154,7 @@
       try { screenEl.setPointerCapture(e.pointerId); } catch (_) { }
       if (!it.anchors) it.anchors = clone(ART.ANCHORS0);
       ui.fitting.drag = { key, pid: e.pointerId, a0: clone(it.anchors) };
+      modelAlpha(it).catch(() => { });   // ready for snapping on release
       return;
     }
     e.preventDefault();
@@ -1040,6 +1165,11 @@
   screenEl.addEventListener('pointermove', e => {
     if (!ui.fitting) return;
     const dr = ui.fitting.drag;
+    if (dr && dr.pid === e.pointerId && dr.pin != null) {
+      const it = fitItem(); if (!it) return;
+      movePin(it, dr.pin, toStage(e.clientX, e.clientY));
+      return redrawStage();
+    }
     if (dr && dr.pid === e.pointerId && dr.nail != null) {
       const it = fitItem(), n = it && (it.nailPts || [])[dr.nail]; if (!n) return;
       const p = stageToPhoto(it, toStage(e.clientX, e.clientY)); n.u = +p.u.toFixed(5); n.v = +p.v.toFixed(5);
@@ -1060,7 +1190,19 @@
     fitApply();
   });
   const fitUp = e => {
-    if (ui.fitting && ui.fitting.drag && ui.fitting.drag.pid === e.pointerId) { ui.fitting.drag = null; return; }
+    if (ui.fitting && ui.fitting.drag && ui.fitting.drag.pid === e.pointerId) {
+      const dr = ui.fitting.drag, it = fitItem(); ui.fitting.drag = null;
+      if (dr.key && it) {
+        const mv = ui.fitting.moved || (ui.fitting.moved = {}), side = dr.key.slice(-1), other = dr.key.slice(0, -1) + (side === 'L' ? 'R' : 'L');
+        const keys = [dr.key]; if (ui.fitting.sym && (side === 'L' || side === 'R') && dr.a0[other]) keys.push(other);
+        for (const k of keys) mv[k] = 1;
+        if (ui.fitting.snap !== false) {
+          const sides = keys.filter(k => /^(sh|wa|hi|kn|an)[LR]$/.test(k));
+          if (sides.length) Promise.all(sides.map(k => snapToOutline(it, k))).then(r => { if (r.some(Boolean) && fitItem() === it) redrawStage(); });
+        }
+      }
+      return;
+    }
     if (!fptr.has(e.pointerId)) return;
     fptr.delete(e.pointerId); fitBase(); syncFitSliders();
   };
@@ -1184,13 +1326,24 @@
     e.w = canvas.width; e.h = canvas.height; e.ok = ok; e.cut = ok; e.tol = tol;
     // drop stray bits around the piece; anything at least a quarter its size stays (the other shoe of a pair)
     e.mask = ok ? Cutout.keepMain(mask, e.w, e.h, .25) : mask;
-    const f = ok ? Cutout.analyze(e.mask, e.w, e.h, data) : null;
-    e.guess = Cutout.guess(f, e.file.name);
+    let pic = canvas, pdata = data;
+    // a piece shot at a slant is turned upright (it can be undone on the photo's page)
+    e.rot = 0;
+    if (ok && e.cat !== 'makeup' && !e.noStraighten) {
+      const up = Cutout.uprightAngle(e.mask, e.w, e.h);
+      if (up.angle) {
+        const t = Cutout.turn(canvas, e.mask, up.angle);
+        pic = t.canvas; e.mask = t.mask; e.w = pic.width; e.h = pic.height; e.rot = up.angle; pdata = Cutout.getData(pic);
+      }
+    }
+    const f = ok ? Cutout.analyze(e.mask, e.w, e.h, pdata) : null;
+    e.feat = Cutout.features(f);
+    e.guess = Cutout.guess(f, e.file.name, learnTypes());
     e.pairCut = f && f.pair ? f.pairCut : 0;
     if (!e.cat) e.cat = e.guess;
     if (!e.sub) e.sub = jewelSub(e.file.name || '');
-    e.color = Cutout.dominant(data, ok ? e.mask : new Uint8ClampedArray(e.w * e.h).fill(255));
-    e.canvas = canvas;
+    e.color = Cutout.dominant(pdata, ok ? e.mask : new Uint8ClampedArray(e.w * e.h).fill(255));
+    e.canvas = pic;
     e.thumb = thumbFor(e);
     if (imp.entries.length > BIG_BATCH && imp.entries[imp.i] !== e && !e.pinned) e.canvas = null;
   }
@@ -1199,7 +1352,10 @@
     const c = e.cat === 'makeup' || !e.cut ? Cutout.render(e.canvas, fullMask(e), 240) : Cutout.render(e.canvas, e.mask, 240);
     return c ? c.toDataURL('image/png') : '';
   }
-  async function canvasFor(e) { if (!e.canvas) e.canvas = await Cutout.loadFile(e.file, 1000); return e.canvas; }
+  async function canvasFor(e) {
+    if (!e.canvas) { const c = await Cutout.loadFile(e.file, 1000); e.canvas = e.rot ? Cutout.turn(c, null, e.rot).canvas : c; }
+    return e.canvas;
+  }
   // refresh just what an entry shows, without redrawing the whole sheet
   function updateEntry(e) {
     if (!imp.body || $('#sheet').hidden) return;
@@ -1279,7 +1435,9 @@
     if (!out) throw new Error('Nothing is left after the cutout. Tap Touch up and restore the piece.');
     const blob = await Cutout.toBlob(out);
     const sub = e.cat === 'jewelry' ? e.sub || 'neck' : null;
-    const item = await Store.addItem({ cat: e.cat, sub, name: e.name.trim() || defaultName(e.cat), iw: out.width, ih: out.height, fit: smartFit(e.cat, sub, out), fitV: 2 }, blob);
+    const raw = smartFit(e.cat, sub, out);
+    const item = await Store.addItem({ cat: e.cat, sub, name: e.name.trim() || defaultName(e.cat), iw: out.width, ih: out.height, fit: learnedFit(e.cat, raw), fitAuto: raw, fitV: 2 }, blob);
+    if (e.feat && e.guess && e.cat !== e.guess) learnType(e.feat, e.cat);
     ITEMS.unshift(item); imp.added.push(item); e.saved = true;
     if (imp.entries.length > BIG_BATCH && !e.pinned) e.canvas = null;
   }
@@ -1300,6 +1458,7 @@
       <div class="tri-preview${isMk ? ' pickable' : ' checker'}"><canvas id="triCanvas"></canvas>${isMk ? '<div class="tri-tap px">TAP THE COLOR YOU WANT</div>' : ''}</div>
       ${isMk ? `<div class="tri-row"><span class="pick-sw" style="--c:${e.color || 'transparent'}"></span><span>${e.color ? 'Colour ' + e.color.toUpperCase() + ' (tap the photo to change it)' : 'No color picked yet'}</span></div>`
         : `<div class="tri-row"><div class="seg" id="triCut"><button type="button" data-cut="1" class="${e.cut ? 'on' : ''}">Cut out</button><button type="button" data-cut="0" class="${e.cut ? '' : 'on'}">Whole photo</button></div><button type="button" class="btn" data-a="touch">Touch up</button></div>
+           ${e.cut && e.ok && (e.rot || e.noStraighten) ? `<div class="tri-row"><span class="dim">${e.rot ? `Turned ${Math.abs(e.rot)}° to stand it up straight.` : 'Left at the angle it was taken.'}</span><button type="button" class="chip" data-straight="${e.rot ? 0 : 1}">${e.rot ? 'Undo' : 'Straighten'}</button></div>` : ''}
            ${!e.ok && e.cut ? '<p class="note">The background wasn’t plain enough to cut out automatically. Tap <b>Touch up</b> and draw a <b>Lasso</b> around the piece, or tap the background with <b>Erase area</b>.</p>' : ''}`}
       <div class="field-label">WHAT IS IT?${e.auto && e.guess === cat ? ' <span class="autotag">AUTO</span>' : ''}</div>
       <div class="chips" id="triCat">${TYPE_CHOICES.map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-c="${c}">${catInfo(c).one}</button>`).join('')}</div>
@@ -1332,6 +1491,10 @@
       if (b.dataset.sub) { keepName(); e.sub = b.dataset.sub; return renderImp(); }
       if (b.dataset.mk) { keepName(); e.mkType = b.dataset.mk; return renderImp(); }
       if (b.dataset.cut) { keepName(); e.cut = b.dataset.cut === '1'; e.thumb = thumbFor(e); return renderImp(); }
+      if (b.dataset.straight) {
+        keepName(); e.noStraighten = b.dataset.straight === '0'; e.canvas = null; e.preview = null; e.pinned = false;
+        e.status = 'wait'; renderImp(); processQueue(); return;
+      }
       const a = b.dataset.a;
       if (a === 'touch') {
         keepName();
@@ -1340,8 +1503,8 @@
           if (res.canvas) { e.canvas = res.canvas; e.w = res.canvas.width; e.h = res.canvas.height; e.pinned = true; }
           e.mask = res.mask; e.tol = res.tol; e.cut = true; e.ok = true; e.preview = null;
           const f = Cutout.analyze(e.mask, e.w, e.h, Cutout.getData(e.canvas));
-          e.pairCut = f && f.pair ? f.pairCut : 0;
-          if (e.auto) { const g = Cutout.guess(f, e.file.name); e.guess = g; e.cat = g; }
+          e.pairCut = f && f.pair ? f.pairCut : 0; e.feat = Cutout.features(f);
+          if (e.auto) { const g = Cutout.guess(f, e.file.name, learnTypes()); e.guess = g; e.cat = g; }
           e.thumb = thumbFor(e);
         }
         return renderImp();
@@ -1808,7 +1971,7 @@
     if (b.dataset.nclear) { const it = fitItem(); if (it) { it.nailPts = []; ui.fitting.nsel = -1; renderFitPanel(); renderStage(); } return; }
     if (b.dataset.marknails) { const m = modelItem(); if (m) { startFit(m); ui.fitting.mode = 'nails'; renderDrawer(); renderStage(); applyVB(true); } return; }
     if (b.dataset.auto) { const it = fitItem(); if (it) { b.disabled = true; b.textContent = 'Reading photo…'; runAutoMatch(it); } return; }
-    if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; renderStage(); } return; }
+    if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; if (ui.fitting) ui.fitting.moved = {}; renderStage(); } return; }
     if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
     if (b.dataset.closet) { S.settings.closet = b.dataset.closet; applyCloset(); return changed(true); }
     if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
@@ -1817,14 +1980,17 @@
     if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; return changed(true); }
     if (b.dataset.arms !== undefined) { const it = fitItem(); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
     if (b.dataset.flip) { const it = fitItem(); if (it) { it.fit.flip = !it.fit.flip; renderStage(); } return; }
+    if (b.dataset.pins) { if (ui.fitting) { ui.fitting.pins = !ui.fitting.pins; renderFitPanel(); renderStage(); } return; }
+    if (b.dataset.square) { const it = fitItem(); if (it) { delete it.fit.sk; delete it.fit.tp; delete it.fit.tl; delete it.fit.q; renderFitPanel(); renderStage(); } return; }
     if (b.dataset.autofit) {
       const it = fitItem(); if (!it) return;
       b.disabled = true;
       imageCanvas(it).then(c => {
         if (fitItem() !== it) return;
-        const nf = smartFit(it.cat, it.sub, c);
+        const raw = smartFit(it.cat, it.sub, c), nf = learnedFit(it.cat, raw), L = learnOf(it.cat);
+        it.fitAuto = raw;
         it.fit = { ...nf, z: it.fit.z || 0, flip: it.fit.flip, arms: it.fit.arms };
-        renderStage(); renderFitPanel(); applyVB(true); toast('Sized to the doll from its shape.');
+        renderStage(); renderFitPanel(); applyVB(true); toast(L && L.n ? 'Sized from its shape and how you fit your other pieces.' : 'Sized to the doll from its shape.');
       }).catch(() => { b.disabled = false; toast('Couldn\'t read this photo.'); });
       return;
     }

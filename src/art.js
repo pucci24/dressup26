@@ -1800,16 +1800,59 @@ const ART = (() => {
   const ARMS_FRONT = { tops: 1, jackets: 1, dresses: 1, bottoms: 1 };
   // doll's arms in front of a photo piece? default only for bottoms (tops/jackets/dresses have their own sleeves)
   const armsFront = it => !!ARMS_FRONT[it.cat] && (it.fit && it.fit.arms != null ? it.fit.arms !== false : it.cat === 'bottoms');
+  /* Angle fixes for a piece photographed from the side, above or below. In the piece's own frame:
+     sk  lean (degrees): slides the top sideways against the bottom
+     tp  taper: + makes the top narrower and the bottom wider (a photo taken from above), − the reverse
+     tl  side turn: + makes the left edge taller than the right (the piece turned away on the right)
+     q   free corner pins: extra offsets for the corners TL, TR, BR, BL, in parts of the width / height */
+  const isBent = ft => !!ft && (Math.abs(ft.sk || 0) > .05 || Math.abs(ft.tp || 0) > .002 || Math.abs(ft.tl || 0) > .002 || (Array.isArray(ft.q) && ft.q.some(v => Math.abs(v) > .0005)));
+  const CORNER_U = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]];
+  // the four corners in the piece's own frame (centre at 0,0; flip not applied), without (pins = false) or with the free pins
+  function cornersLocal(ft, pins = true) {
+    const t = Math.tan((ft.sk || 0) * Math.PI / 180), tp = ft.tp || 0, tl = ft.tl || 0, q = Array.isArray(ft.q) ? ft.q : null;
+    return CORNER_U.map(([ux, uy], i) => {
+      const y = uy * ft.h * (1 - tl * ux * 2) ;
+      let x = ux * ft.w * (1 + tp * uy * 2) - y * t;
+      let yy = y;
+      if (pins && q) { x += (q[i * 2] || 0) * ft.w; yy += (q[i * 2 + 1] || 0) * ft.h; }
+      return [x, yy];
+    });
+  }
+  // the corners on the stage
+  function quadCorners(ft) {
+    const r = (ft.r || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), sx = ft.flip ? -1 : 1;
+    return cornersLocal(ft).map(([x, y]) => [ft.cx + c * x * sx - s * y, ft.cy + s * x * sx + c * y]);
+  }
+  let meshN = 0;
+  // the photo drawn over a grid of small pieces, each bent to its own patch of the four-corner shape
+  function bentImage(url, ft) {
+    const P = cornersLocal(ft), id = 'pm' + (++meshN).toString(36);
+    const at = (u, v) => [
+      (1 - u) * (1 - v) * P[0][0] + u * (1 - v) * P[1][0] + u * v * P[2][0] + (1 - u) * v * P[3][0],
+      (1 - u) * (1 - v) * P[0][1] + u * (1 - v) * P[1][1] + u * v * P[2][1] + (1 - u) * v * P[3][1]];
+    const NX = 8, NY = 10;
+    let out = `<defs><image id="${id}" href="${url}" width="1" height="1" preserveAspectRatio="none"/></defs>`;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const u0 = i / NX, v0 = j / NY, du = 1 / NX, dv = 1 / NY;
+      const o = at(u0, v0), a = at(u0 + du, v0), b = at(u0, v0 + dv);
+      const m = [a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1], o[0], o[1]].map(v => +v.toFixed(3));
+      // each patch reaches 2 units into its neighbours so no hairline shows between them
+      const ex = i < NX - 1 ? 1 + 2 / Math.max(1, Math.hypot(m[0], m[1])) : 1, ey = j < NY - 1 ? 1 + 2 / Math.max(1, Math.hypot(m[2], m[3])) : 1;
+      out += `<g transform="matrix(${m.join(' ')})"><svg width="${+ex.toFixed(4)}" height="${+ey.toFixed(4)}" viewBox="${+u0.toFixed(4)} ${+v0.toFixed(4)} ${+(du * ex).toFixed(5)} ${+(dv * ey).toFixed(5)}" preserveAspectRatio="none"><use href="#${id}"/></svg></g>`;
+    }
+    return out;
+  }
   function photo(it, url, dataCat, plain, ft = it.fit) {
     ft = ft || { cx: 200, cy: 400, w: 100, h: 100, r: 0, z: 0 };
     const sx = ft.flip ? -1 : 1;
-    const img = `<image href="${url}" x="${f1(-ft.w / 2)}" y="${f1(-ft.h / 2)}" width="${f1(ft.w)}" height="${f1(ft.h)}" preserveAspectRatio="none"/>`;
+    const img = isBent(ft) ? bentImage(url, ft) : `<image href="${url}" x="${f1(-ft.w / 2)}" y="${f1(-ft.h / 2)}" width="${f1(ft.w)}" height="${f1(ft.h)}" preserveAspectRatio="none"/>`;
     let s = `<g data-cat="${dataCat || it.cat}"${plain ? '' : ` data-id="${it.id}"`} transform="translate(${f1(ft.cx)} ${f1(ft.cy)}) rotate(${f1(ft.r || 0)})${sx < 0 ? ' scale(-1 1)' : ''}">${img}</g>`;
     if (it.cat === 'jewelry' && it.sub === 'ears') s += `<g data-cat="${it.cat}" transform="translate(${f1(W - ft.cx)} ${f1(ft.cy)}) rotate(${f1(-(ft.r || 0))}) scale(${-sx} 1)">${img}</g>`;
     if (armsFront({ cat: it.cat, fit: ft })) s = armclip(s);
     return s;
   }
   function selBox(ft) {
+    if (isBent(ft)) { const q = quadCorners(ft); return `<polygon pointer-events="none" points="${q.map(p => p.map(f1).join(',')).join(' ')}" fill="none" stroke="#ff4fae" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/>`; }
     return `<g pointer-events="none" transform="translate(${f1(ft.cx)} ${f1(ft.cy)}) rotate(${f1(ft.r || 0)})"><rect x="${f1(-ft.w / 2 - 4)}" y="${f1(-ft.h / 2 - 4)}" width="${f1(ft.w + 8)}" height="${f1(ft.h + 8)}" fill="none" stroke="#ff4fae" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/></g>`;
   }
   /* Dashed outline of the doll, used to line up a photo model; follows the body points. */
@@ -1982,7 +2025,7 @@ const ART = (() => {
   return {
     W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
     doll, headOnly, room, nailD, BRA_STYLES, PANTY_STYLES, UNDER_COLORS, underFit, underChoice, underIcon, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
-    ANCHORS0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront,
+    ANCHORS0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront, cornersLocal, quadCorners, isBent,
     leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
   };
 })();
