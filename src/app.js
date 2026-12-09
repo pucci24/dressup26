@@ -875,7 +875,12 @@
     const a = await autoMatch(it, ref);
     if (a && ref) { a.crown = clone(A0.crown); if (mv.anL || mv.anR) { a.anL = clone(A0.anL); a.anR = clone(A0.anR); } }
     if (!ui.fitting || fitItem() !== it) return;
-    if (a) { if (it.anchors && it.anchors.ring) a.ring = it.anchors.ring; it.anchors = a; ui.fitting.mode = 'points'; }
+    if (a) {
+      if (it.anchors && it.anchors.ring) a.ring = it.anchors.ring;
+      // arm joints the outline couldn't show (arms against the body) keep where the player put them
+      for (const k of ARM_KEYS) if (!a[k] && it.anchors && it.anchors[k]) a[k] = it.anchors[k];
+      it.anchors = a; ui.fitting.mode = 'points';
+    }
     renderStage(); renderDrawer();
     if (a && ref && !quiet) toast('Matched the body between your head and ankle dots. Drag any dot that\'s off.', { ms: 4500 });
     else if (!quiet || !a) toast(a ? 'Body points placed from your photo. Drag any dot that\'s off.' : 'Couldn\'t read the outline. Drag the dots into place.', { ms: 4500 });
@@ -926,6 +931,28 @@
     it.anchors[key] = m.toStage(best, v).map(f1);
     return true;
   }
+  // the solid stretches of the cut-out along photo row v: [[start, end], ...]
+  function runsOn(m, v, min = 3) {
+    const out = []; let st = -1;
+    for (let u = 0; u <= m.cw; u++) {
+      const on = u < m.cw && m.A(u, v) > 40;
+      if (on && st < 0) st = u;
+      if (!on && st >= 0) { if (u - st >= min) out.push([st, u - 1]); st = -1; }
+    }
+    return out;
+  }
+  // centre an elbow or wrist dot across the arm it was dropped on (only on a stretch narrow enough to be an arm)
+  async function snapToArm(it, key) {
+    if (!it.anchors || !it.anchors[key]) return false;
+    let m; try { m = await modelAlpha(it); } catch (e) { return false; }
+    const [u0, v0] = m.toPhoto(...it.anchors[key]), v = Math.round(v0);
+    if (v < 0 || v >= m.ch) return false;
+    const reach = Math.round(m.cw * .05), A = allPoints(it), body = Math.abs(m.toPhoto(...A.hiR)[0] - m.toPhoto(...A.hiL)[0]) || m.cw / 2;
+    const run = runsOn(m, v).find(r => r[0] - reach <= u0 && r[1] + reach >= u0 && r[1] - r[0] < body * .45);
+    if (!run) return false;
+    it.anchors[key] = m.toStage((run[0] + run[1]) / 2, v).map(f1);
+    return true;
+  }
   // Read the cut-out photo's outline to place the body points. With `ref`, the head-top and ankle dots
   // the player placed set the body's length (a photo taken from above or below) instead of the cut-out's ends.
   async function autoMatch(it, ref) {
@@ -960,22 +987,46 @@
       }
       res.crown = toStage(mid, rowAt(46)).map(f1);
       res.chin = toStage(mid, rowAt(161)).map(f1);
+      // elbows and wrists: where an arm hangs clear of the body, the middle of its own stretch on that row
+      const m = { cw, ch, A }, bodyW = Math.abs(toPhoto(...res.hiR)[0] - toPhoto(...res.hiL)[0]) || cw / 2;
+      for (const [k, y] of [['el', 360], ['wr', 519]]) {
+        const v = rowAt(y), runs = runsOn(m, v), mi = runs.findIndex(r => r[0] <= mid && r[1] >= mid);
+        if (mi < 0) continue;
+        const arm = r => r && r[1] - r[0] < bodyW * .45 && r[1] - r[0] > bodyW * .06;
+        const l = arm(runs[0]) && mi > 0 ? runs[0] : null, r = arm(runs[runs.length - 1]) && mi < runs.length - 1 ? runs[runs.length - 1] : null;
+        const pts = [l, r].filter(Boolean).map(q => toStage((q[0] + q[1]) / 2, v));
+        if (pts.length === 2) { pts.sort((a, b) => a[0] - b[0]); res[k + 'L'] = pts[0].map(f1); res[k + 'R'] = pts[1].map(f1); }
+        else if (pts.length === 1) { const c = toStage(mid, v)[0], p = pts[0]; res[k + (p[0] < c ? 'L' : 'R')] = p.map(f1); }
+      }
       return res;
     } catch (e) { return null; }
   }
   const PAIRS = [['shL', 'shR', 'Shoulders'], ['waL', 'waR', 'Waist'], ['hiL', 'hiR', 'Hips'], ['knL', 'knR', 'Knees'], ['anL', 'anR', 'Ankles']];
   // the ring-finger point: where it was marked, else where rings land by the body points
   const ringPoint = it => (it.anchors && it.anchors.ring) || ART.makeWarp(it.anchors).W(...ART.RING0).map(f1);
+  // every body point, the arm joints included (where they aren't placed yet: where the arms land now)
+  const allPoints = it => ART.makeWarp(it.anchors).A;
+  const ARM_KEYS = Object.keys(ART.ARM0), isArmKey = k => ARM_KEYS.includes(k);
   function handlesSVG(it) {
-    const A = { ...ART.ANCHORS0, ...(it.anchors || {}) }, k = stageScale() || 1, r = 9 / k, fs = 11 / k;
+    const A = allPoints(it), k = stageScale() || 1, r = 9 / k, fs = 11 / k;
     const dot = key => `<circle cx="${f1(A[key][0])}" cy="${f1(A[key][1])}" r="${f1(r)}" fill="#ff2f9a" fill-opacity=".9" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
     const ln = (a, b) => `<line x1="${f1(A[a][0])}" y1="${f1(A[a][1])}" x2="${f1(A[b][0])}" y2="${f1(A[b][1])}" stroke="#ff2f9a" stroke-width="2" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`;
     const label = (x, y, t, anchor) => `<text x="${f1(x)}" y="${f1(y + fs * .35)}" text-anchor="${anchor}" font-size="${f1(fs)}" font-family="Rubik, system-ui, sans-serif" font-weight="700" fill="#fff" stroke="#2b0e47" stroke-width="${f1(3 / k)}" paint-order="stroke">${t}</text>`;
     let out = '<g pointer-events="none">' + ln('crown', 'chin');
-    for (const [a, b, name] of PAIRS) out += ln(a, b) + dot(a) + dot(b) + label(A[a][0] - r * 1.8, A[a][1], name, 'end');
+    // a left-side label goes past any arm dot on its row, so the two never sit on each other
+    const leftOf = key => Math.min(A[key][0], ...['elL', 'wrL'].filter(k => Math.abs(A[k][1] - A[key][1]) < 22 && A[k][0] < A[key][0] + r).map(k => A[k][0] - r * .4));
+    for (const [a, b, name] of PAIRS) out += ln(a, b) + dot(a) + dot(b) + label(leftOf(a) - r * 1.8, A[a][1], name, 'end');
     out += dot('crown') + dot('chin') + label(A.crown[0] + r * 1.8, A.crown[1], 'Top of head', 'start') + label(A.chin[0] + r * 1.8, A.chin[1], 'Chin', 'start');
+    // arms: shoulder → elbow → wrist, in teal; hollow until the player (or Auto-match) places them
+    const set = key => !!(it.anchors && it.anchors[key]);
+    const tl = (a, b) => `<line x1="${f1(A[a][0])}" y1="${f1(A[a][1])}" x2="${f1(A[b][0])}" y2="${f1(A[b][1])}" stroke="#16c2b0" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
+    const tdot = key => `<circle cx="${f1(A[key][0])}" cy="${f1(A[key][1])}" r="${f1(r * .85)}" fill="${set(key) ? '#16c2b0' : '#fff'}" fill-opacity=".92" stroke="${set(key) ? '#fff' : '#16c2b0'}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+    for (const sd of ['L', 'R']) out += tl('sh' + sd, 'el' + sd) + tl('el' + sd, 'wr' + sd) + tdot('el' + sd) + tdot('wr' + sd);
+    out += label(A.elR[0] + r * 1.6, A.elR[1], 'Elbow', 'start') + label(A.wrR[0] + r * 1.6, A.wrR[1], 'Wrist', 'start');
     const rp = ringPoint(it);
-    out += `<circle cx="${f1(rp[0])}" cy="${f1(rp[1])}" r="${f1(r * .75)}" fill="#ffd84a" fill-opacity=".95" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` + label(rp[0] + r * 1.6, rp[1], 'Ring', 'start');
+    // the ring label drops below its dot when the wrist label would be on the same line
+    const ry = Math.abs(rp[1] - A.wrR[1]) < fs * 1.4 && Math.abs(rp[0] - A.wrR[0]) < 60 ? Math.max(rp[1], A.wrR[1]) + fs * 1.3 : rp[1];
+    out += `<circle cx="${f1(rp[0])}" cy="${f1(rp[1])}" r="${f1(r * .75)}" fill="#ffd84a" fill-opacity=".95" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` + label(rp[0] + r * 1.6, ry, 'Ring', 'start');
     return out + '</g>';
   }
   // corner pins for a piece shot at an angle: drag a corner to where that corner of the piece should sit
@@ -1031,7 +1082,7 @@
         <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-20" max="20" step=".5" value="${Math.round((it.fit.r || 0) * 2) / 2}"></label>
         <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match body points</button><button type="button" class="chip" data-flip="1">Flip sideways</button></div>`
         : `
-        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Clothes follow the dots. Put the yellow dot on the ring finger of the hand on the right: rings go there. Photo taken from above or below? Place the head-top and ankle dots, then tap Auto-match to fit the rest between them.</p>
+        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Drag the teal dots onto the middle of your elbows and wrists so sleeves, bracelets and bags follow your arms. Clothes follow the dots. Put the yellow dot on the ring finger of the hand on the right: rings go there. Photo taken from above or below? Place the head-top and ankle dots, then tap Auto-match to fit the rest between them.</p>
         <div class="fit-row"><label class="toggle sm"><input type="checkbox" id="fSym"${ui.fitting.sym ? ' checked' : ''}><span>Move left and right together</span></label></div>
         <div class="fit-row"><label class="toggle sm"><input type="checkbox" id="fSnap"${ui.fitting.snap !== false ? ' checked' : ''}><span>Snap side dots to my outline</span></label></div>
         <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match</button><button type="button" class="chip" data-resetpts="1">Reset dots</button></div>`}
@@ -1112,7 +1163,7 @@
     redrawStage();
   }
   function nearestPoint(it, x, y) {
-    const A = { ...ART.ANCHORS0, ...(it.anchors || {}), ring: ringPoint(it) }, ctm = stageEl.getScreenCTM();
+    const A = { ...allPoints(it), ring: ringPoint(it) }, ctm = stageEl.getScreenCTM();
     let best = null, bd = 40;
     for (const key of Object.keys(A)) {
       const p = stageEl.createSVGPoint(); p.x = A[key][0]; p.y = A[key][1];
@@ -1153,6 +1204,7 @@
       e.preventDefault();
       try { screenEl.setPointerCapture(e.pointerId); } catch (_) { }
       if (!it.anchors) it.anchors = clone(ART.ANCHORS0);
+      if (isArmKey(key)) { const A = allPoints(it), sd = key.slice(-1), o = sd === 'L' ? 'R' : 'L'; for (const k of [key, key.slice(0, -1) + o]) if (!it.anchors[k]) it.anchors[k] = clone(A[k]); }
       ui.fitting.drag = { key, pid: e.pointerId, a0: clone(it.anchors) };
       modelAlpha(it).catch(() => { });   // ready for snapping on release
       return;
@@ -1197,8 +1249,8 @@
         const keys = [dr.key]; if (ui.fitting.sym && (side === 'L' || side === 'R') && dr.a0[other]) keys.push(other);
         for (const k of keys) mv[k] = 1;
         if (ui.fitting.snap !== false) {
-          const sides = keys.filter(k => /^(sh|wa|hi|kn|an)[LR]$/.test(k));
-          if (sides.length) Promise.all(sides.map(k => snapToOutline(it, k))).then(r => { if (r.some(Boolean) && fitItem() === it) redrawStage(); });
+          const sides = keys.filter(k => /^(sh|wa|hi|kn|an)[LR]$/.test(k)), arms = keys.filter(isArmKey);
+          if (sides.length || arms.length) Promise.all([...sides.map(k => snapToOutline(it, k)), ...arms.map(k => snapToArm(it, k))]).then(r => { if (r.some(Boolean) && fitItem() === it) redrawStage(); });
         }
       }
       return;
@@ -1862,14 +1914,15 @@
       if (!a || typeof a !== 'object') return null;
       const out = {};
       for (const k of Object.keys(ART.ANCHORS0)) { const v = a[k]; if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite)) return null; out[k] = [f1(v[0]), f1(v[1])]; }
-      if (Array.isArray(a.ring) && a.ring.length === 2 && a.ring.every(Number.isFinite)) out.ring = [f1(a.ring[0]), f1(a.ring[1])];
+      for (const k of ['ring', ...Object.keys(ART.ARM0)]) if (Array.isArray(a[k]) && a[k].length === 2 && a[k].every(Number.isFinite)) out[k] = [f1(a[k][0]), f1(a[k][1])];
       return out;
     };
     // Pieces the pack has since re-fitted (its "was" lists the fits it gave before): move them, but only
     // while they still sit where the pack put them, so a player's own adjustments are kept.
     const near = (a, b) => Math.abs(a - b) < .6;
     const sameFit = (f, w) => f && w && ['cx', 'cy', 'w', 'h'].every(k => !Number.isFinite(w[k]) || near(f[k], w[k])) && near(f.r || 0, w.r || 0);
-    const sameAnchors = (a, w) => !w || (a && Object.keys(w).every(k => Array.isArray(a[k]) && near(a[k][0], w[k][0]) && near(a[k][1], w[k][1])));
+    // (arm joints the old points didn't have must still be missing: once placed, by the pack or the player, they stay)
+    const sameAnchors = (a, w) => !w || (a && Object.keys(w).every(k => Array.isArray(a[k]) && near(a[k][0], w[k][0]) && near(a[k][1], w[k][1])) && Object.keys(ART.ARM0).every(k => w[k] || !a[k]));
     const refitted = [];
     for (const p of pack.pieces) {
       const it = p && typeof p.id === 'string' && done[p.id] && ITEMS.find(i => i.id === done[p.id]);

@@ -1724,6 +1724,19 @@ const ART = (() => {
 
   /* ---------- body points: the realistic body → a photo model's proportions ---------- */
   const ANCHORS0 = { crown: [200, 46], chin: [200, 161], shL: [97, 240], shR: [303, 240], waL: [149, 357], waR: [251, 357], hiL: [115, 480], hiR: [285, 480], knL: [137, 683], knR: [263, 683], anL: [157, 880], anR: [243, 880] };
+  // Arm joints (the middle of the arm, not its edge): narrowest point of the elbow and the wrist.
+  // Optional on a model: without them the arms follow the body rows as before.
+  const ARM0 = { elL: [104, 360], elR: [296, 360], wrL: [74, 519], wrR: [326, 519] };
+  const ARM_KEYS = Object.keys(ARM0);
+  const okPt = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+  // how much a canonical left-side point belongs to the arm rather than the torso (0..1): left of the
+  // gap between the arm's inner edge and the torso's outline, below the shoulder cap
+  function armShare(x, y) {
+    if (y < 250 || y > 660) return 0;
+    const g = (interp(OUT_C, y) + interp(AI_C, Math.min(y, 588))) / 2;
+    const side = Math.max(0, Math.min(1, (g - x) / 8 + .5)), top = Math.max(0, Math.min(1, (y - 250) / 35)), bot = Math.max(0, Math.min(1, (660 - y) / 30));
+    return side * top * top * (3 - 2 * top) * bot;
+  }
   function makeWarp(anchors) {
     const A = {};
     for (const k of Object.keys(ANCHORS0)) A[k] = (anchors && anchors[k]) || ANCHORS0[k];
@@ -1747,13 +1760,51 @@ const ART = (() => {
     // below the ankles: the whole figure's height scale (the knee-to-ankle span alone is too sensitive to
     // where the knee points sit, and would lift or sink the feet)
     yp.push([FLOOR_Y, lv[5][4] + (FLOOR_Y - 880) * (lv[5][4] - A.crown[1]) / (880 - 46)]);
-    function Wf(x, y) {
+    function Wbody(x, y) {
       const Y = lerpTable(yp, y);
       let i = 0;
       while (i < lv.length - 2 && y > lv[i + 1][0]) i++;
       const a = lv[i], b = lv[i + 1], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])));
       const eC = a[1] + (b[1] - a[1]) * t, eL = a[2] + (b[2] - a[2]) * t, eR = a[3] + (b[3] - a[3]) * t, c = (eL + eR) / 2;
       return x <= 200 ? [c - (200 - x) * (c - eL) / (200 - eC), Y] : [c + (x - 200) * (eR - c) / (200 - eC), Y];
+    }
+    // Arms: where a model marks its elbows or wrists, points on the arm ride along the bones
+    // shoulder → elbow → wrist (→ hand), blended at the elbow and into the torso at the armpit.
+    for (const k of ARM_KEYS) A[k] = anchors && okPt(anchors[k]) ? anchors[k] : Wbody(...ARM0[k]).map(f1);
+    const bones = {};
+    for (const sd of ['L', 'R']) {
+      if (!anchors || !(okPt(anchors['el' + sd]) || okPt(anchors['wr' + sd]))) continue;
+      // the right arm is worked mirrored, in the left arm's canonical space, and mirrored back
+      const m = sd === 'L' ? p => p : p => [400 - p[0], p[1]];
+      bones[sd] = { s0: ANCHORS0.shL, e0: ARM0.elL, w0: ARM0.wrL, s1: m(A['sh' + sd]), e1: m(A['el' + sd]), w1: m(A['wr' + sd]) };
+    }
+    const frame = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return { u: [dx / L, dy / L], n: [-dy / L, dx / L], L }; };
+    // canonical point (left-side space) through one bone: along-bone distance scaled to the new bone, across scaled with the body
+    const viaBone = (P, a0, b0, a1, b1, along) => {
+      const f0 = frame(a0, b0), f1_ = frame(a1, b1), dx = P[0] - a0[0], dy = P[1] - a0[1];
+      const t = dx * f0.u[0] + dy * f0.u[1], d = dx * f0.n[0] + dy * f0.n[1], tt = along == null ? t * f1_.L / f0.L : t * along;
+      return [a1[0] + f1_.u[0] * tt + f1_.n[0] * d * hs, a1[1] + f1_.u[1] * tt + f1_.n[1] * d * hs];
+    };
+    function armPt(b, P) {
+      // forearm side of the elbow? (projection onto the forearm bone)
+      const fF = frame(b.e0, b.w0), tF = ((P[0] - b.e0[0]) * fF.u[0] + (P[1] - b.e0[1]) * fF.u[1]) / fF.L;
+      const up = viaBone(P, b.s0, b.e0, b.s1, b.e1);
+      let lo;
+      if (tF > 1) {   // the hand keeps its own size, turned with the forearm
+        const fw = frame(b.e1, b.w1), dx = P[0] - b.w0[0], dy = P[1] - b.w0[1];
+        const t = dx * fF.u[0] + dy * fF.u[1], d = dx * fF.n[0] + dy * fF.n[1];
+        lo = [b.w1[0] + (fw.u[0] * t + fw.n[0] * d) * hs, b.w1[1] + (fw.u[1] * t + fw.n[1] * d) * hs];
+      } else lo = viaBone(P, b.e0, b.w0, b.e1, b.w1);
+      const k = Math.max(0, Math.min(1, (tF + .15) / .3)), w = k * k * (3 - 2 * k);
+      return [up[0] + (lo[0] - up[0]) * w, up[1] + (lo[1] - up[1]) * w];
+    }
+    function Wf(x, y) {
+      const q = Wbody(x, y), sd = x <= 200 ? 'L' : 'R', b = bones[sd];
+      if (!b) return q;
+      const P = sd === 'L' ? [x, y] : [400 - x, y], w = armShare(P[0], P[1]);
+      if (w <= 0) return q;
+      const a = armPt(b, P), r = sd === 'L' ? a : [400 - a[0], a[1]];
+      return [q[0] + (r[0] - q[0]) * w, q[1] + (r[1] - q[1]) * w];
     }
     // body half-width at canonical row y: [drawn figure, this model]
     function halfW(y) {
@@ -2025,7 +2076,7 @@ const ART = (() => {
   return {
     W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
     doll, headOnly, room, nailD, BRA_STYLES, PANTY_STYLES, UNDER_COLORS, underFit, underChoice, underIcon, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
-    ANCHORS0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront, cornersLocal, quadCorners, isBent,
+    ANCHORS0, ARM0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront, cornersLocal, quadCorners, isBent,
     leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
   };
 })();

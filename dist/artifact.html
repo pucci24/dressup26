@@ -2208,6 +2208,19 @@ const ART = (() => {
 
   /* ---------- body points: the realistic body → a photo model's proportions ---------- */
   const ANCHORS0 = { crown: [200, 46], chin: [200, 161], shL: [97, 240], shR: [303, 240], waL: [149, 357], waR: [251, 357], hiL: [115, 480], hiR: [285, 480], knL: [137, 683], knR: [263, 683], anL: [157, 880], anR: [243, 880] };
+  // Arm joints (the middle of the arm, not its edge): narrowest point of the elbow and the wrist.
+  // Optional on a model: without them the arms follow the body rows as before.
+  const ARM0 = { elL: [104, 360], elR: [296, 360], wrL: [74, 519], wrR: [326, 519] };
+  const ARM_KEYS = Object.keys(ARM0);
+  const okPt = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+  // how much a canonical left-side point belongs to the arm rather than the torso (0..1): left of the
+  // gap between the arm's inner edge and the torso's outline, below the shoulder cap
+  function armShare(x, y) {
+    if (y < 250 || y > 660) return 0;
+    const g = (interp(OUT_C, y) + interp(AI_C, Math.min(y, 588))) / 2;
+    const side = Math.max(0, Math.min(1, (g - x) / 8 + .5)), top = Math.max(0, Math.min(1, (y - 250) / 35)), bot = Math.max(0, Math.min(1, (660 - y) / 30));
+    return side * top * top * (3 - 2 * top) * bot;
+  }
   function makeWarp(anchors) {
     const A = {};
     for (const k of Object.keys(ANCHORS0)) A[k] = (anchors && anchors[k]) || ANCHORS0[k];
@@ -2231,13 +2244,51 @@ const ART = (() => {
     // below the ankles: the whole figure's height scale (the knee-to-ankle span alone is too sensitive to
     // where the knee points sit, and would lift or sink the feet)
     yp.push([FLOOR_Y, lv[5][4] + (FLOOR_Y - 880) * (lv[5][4] - A.crown[1]) / (880 - 46)]);
-    function Wf(x, y) {
+    function Wbody(x, y) {
       const Y = lerpTable(yp, y);
       let i = 0;
       while (i < lv.length - 2 && y > lv[i + 1][0]) i++;
       const a = lv[i], b = lv[i + 1], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])));
       const eC = a[1] + (b[1] - a[1]) * t, eL = a[2] + (b[2] - a[2]) * t, eR = a[3] + (b[3] - a[3]) * t, c = (eL + eR) / 2;
       return x <= 200 ? [c - (200 - x) * (c - eL) / (200 - eC), Y] : [c + (x - 200) * (eR - c) / (200 - eC), Y];
+    }
+    // Arms: where a model marks its elbows or wrists, points on the arm ride along the bones
+    // shoulder → elbow → wrist (→ hand), blended at the elbow and into the torso at the armpit.
+    for (const k of ARM_KEYS) A[k] = anchors && okPt(anchors[k]) ? anchors[k] : Wbody(...ARM0[k]).map(f1);
+    const bones = {};
+    for (const sd of ['L', 'R']) {
+      if (!anchors || !(okPt(anchors['el' + sd]) || okPt(anchors['wr' + sd]))) continue;
+      // the right arm is worked mirrored, in the left arm's canonical space, and mirrored back
+      const m = sd === 'L' ? p => p : p => [400 - p[0], p[1]];
+      bones[sd] = { s0: ANCHORS0.shL, e0: ARM0.elL, w0: ARM0.wrL, s1: m(A['sh' + sd]), e1: m(A['el' + sd]), w1: m(A['wr' + sd]) };
+    }
+    const frame = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return { u: [dx / L, dy / L], n: [-dy / L, dx / L], L }; };
+    // canonical point (left-side space) through one bone: along-bone distance scaled to the new bone, across scaled with the body
+    const viaBone = (P, a0, b0, a1, b1, along) => {
+      const f0 = frame(a0, b0), f1_ = frame(a1, b1), dx = P[0] - a0[0], dy = P[1] - a0[1];
+      const t = dx * f0.u[0] + dy * f0.u[1], d = dx * f0.n[0] + dy * f0.n[1], tt = along == null ? t * f1_.L / f0.L : t * along;
+      return [a1[0] + f1_.u[0] * tt + f1_.n[0] * d * hs, a1[1] + f1_.u[1] * tt + f1_.n[1] * d * hs];
+    };
+    function armPt(b, P) {
+      // forearm side of the elbow? (projection onto the forearm bone)
+      const fF = frame(b.e0, b.w0), tF = ((P[0] - b.e0[0]) * fF.u[0] + (P[1] - b.e0[1]) * fF.u[1]) / fF.L;
+      const up = viaBone(P, b.s0, b.e0, b.s1, b.e1);
+      let lo;
+      if (tF > 1) {   // the hand keeps its own size, turned with the forearm
+        const fw = frame(b.e1, b.w1), dx = P[0] - b.w0[0], dy = P[1] - b.w0[1];
+        const t = dx * fF.u[0] + dy * fF.u[1], d = dx * fF.n[0] + dy * fF.n[1];
+        lo = [b.w1[0] + (fw.u[0] * t + fw.n[0] * d) * hs, b.w1[1] + (fw.u[1] * t + fw.n[1] * d) * hs];
+      } else lo = viaBone(P, b.e0, b.w0, b.e1, b.w1);
+      const k = Math.max(0, Math.min(1, (tF + .15) / .3)), w = k * k * (3 - 2 * k);
+      return [up[0] + (lo[0] - up[0]) * w, up[1] + (lo[1] - up[1]) * w];
+    }
+    function Wf(x, y) {
+      const q = Wbody(x, y), sd = x <= 200 ? 'L' : 'R', b = bones[sd];
+      if (!b) return q;
+      const P = sd === 'L' ? [x, y] : [400 - x, y], w = armShare(P[0], P[1]);
+      if (w <= 0) return q;
+      const a = armPt(b, P), r = sd === 'L' ? a : [400 - a[0], a[1]];
+      return [q[0] + (r[0] - q[0]) * w, q[1] + (r[1] - q[1]) * w];
     }
     // body half-width at canonical row y: [drawn figure, this model]
     function halfW(y) {
@@ -2509,7 +2560,7 @@ const ART = (() => {
   return {
     W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
     doll, headOnly, room, nailD, BRA_STYLES, PANTY_STYLES, UNDER_COLORS, underFit, underChoice, underIcon, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
-    ANCHORS0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront, cornersLocal, quadCorners, isBent,
+    ANCHORS0, ARM0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront, cornersLocal, quadCorners, isBent,
     leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
   };
 })();
@@ -4308,7 +4359,12 @@ const Cutout = (() => {
     const a = await autoMatch(it, ref);
     if (a && ref) { a.crown = clone(A0.crown); if (mv.anL || mv.anR) { a.anL = clone(A0.anL); a.anR = clone(A0.anR); } }
     if (!ui.fitting || fitItem() !== it) return;
-    if (a) { if (it.anchors && it.anchors.ring) a.ring = it.anchors.ring; it.anchors = a; ui.fitting.mode = 'points'; }
+    if (a) {
+      if (it.anchors && it.anchors.ring) a.ring = it.anchors.ring;
+      // arm joints the outline couldn't show (arms against the body) keep where the player put them
+      for (const k of ARM_KEYS) if (!a[k] && it.anchors && it.anchors[k]) a[k] = it.anchors[k];
+      it.anchors = a; ui.fitting.mode = 'points';
+    }
     renderStage(); renderDrawer();
     if (a && ref && !quiet) toast('Matched the body between your head and ankle dots. Drag any dot that\'s off.', { ms: 4500 });
     else if (!quiet || !a) toast(a ? 'Body points placed from your photo. Drag any dot that\'s off.' : 'Couldn\'t read the outline. Drag the dots into place.', { ms: 4500 });
@@ -4359,6 +4415,28 @@ const Cutout = (() => {
     it.anchors[key] = m.toStage(best, v).map(f1);
     return true;
   }
+  // the solid stretches of the cut-out along photo row v: [[start, end], ...]
+  function runsOn(m, v, min = 3) {
+    const out = []; let st = -1;
+    for (let u = 0; u <= m.cw; u++) {
+      const on = u < m.cw && m.A(u, v) > 40;
+      if (on && st < 0) st = u;
+      if (!on && st >= 0) { if (u - st >= min) out.push([st, u - 1]); st = -1; }
+    }
+    return out;
+  }
+  // centre an elbow or wrist dot across the arm it was dropped on (only on a stretch narrow enough to be an arm)
+  async function snapToArm(it, key) {
+    if (!it.anchors || !it.anchors[key]) return false;
+    let m; try { m = await modelAlpha(it); } catch (e) { return false; }
+    const [u0, v0] = m.toPhoto(...it.anchors[key]), v = Math.round(v0);
+    if (v < 0 || v >= m.ch) return false;
+    const reach = Math.round(m.cw * .05), A = allPoints(it), body = Math.abs(m.toPhoto(...A.hiR)[0] - m.toPhoto(...A.hiL)[0]) || m.cw / 2;
+    const run = runsOn(m, v).find(r => r[0] - reach <= u0 && r[1] + reach >= u0 && r[1] - r[0] < body * .45);
+    if (!run) return false;
+    it.anchors[key] = m.toStage((run[0] + run[1]) / 2, v).map(f1);
+    return true;
+  }
   // Read the cut-out photo's outline to place the body points. With `ref`, the head-top and ankle dots
   // the player placed set the body's length (a photo taken from above or below) instead of the cut-out's ends.
   async function autoMatch(it, ref) {
@@ -4393,22 +4471,46 @@ const Cutout = (() => {
       }
       res.crown = toStage(mid, rowAt(46)).map(f1);
       res.chin = toStage(mid, rowAt(161)).map(f1);
+      // elbows and wrists: where an arm hangs clear of the body, the middle of its own stretch on that row
+      const m = { cw, ch, A }, bodyW = Math.abs(toPhoto(...res.hiR)[0] - toPhoto(...res.hiL)[0]) || cw / 2;
+      for (const [k, y] of [['el', 360], ['wr', 519]]) {
+        const v = rowAt(y), runs = runsOn(m, v), mi = runs.findIndex(r => r[0] <= mid && r[1] >= mid);
+        if (mi < 0) continue;
+        const arm = r => r && r[1] - r[0] < bodyW * .45 && r[1] - r[0] > bodyW * .06;
+        const l = arm(runs[0]) && mi > 0 ? runs[0] : null, r = arm(runs[runs.length - 1]) && mi < runs.length - 1 ? runs[runs.length - 1] : null;
+        const pts = [l, r].filter(Boolean).map(q => toStage((q[0] + q[1]) / 2, v));
+        if (pts.length === 2) { pts.sort((a, b) => a[0] - b[0]); res[k + 'L'] = pts[0].map(f1); res[k + 'R'] = pts[1].map(f1); }
+        else if (pts.length === 1) { const c = toStage(mid, v)[0], p = pts[0]; res[k + (p[0] < c ? 'L' : 'R')] = p.map(f1); }
+      }
       return res;
     } catch (e) { return null; }
   }
   const PAIRS = [['shL', 'shR', 'Shoulders'], ['waL', 'waR', 'Waist'], ['hiL', 'hiR', 'Hips'], ['knL', 'knR', 'Knees'], ['anL', 'anR', 'Ankles']];
   // the ring-finger point: where it was marked, else where rings land by the body points
   const ringPoint = it => (it.anchors && it.anchors.ring) || ART.makeWarp(it.anchors).W(...ART.RING0).map(f1);
+  // every body point, the arm joints included (where they aren't placed yet: where the arms land now)
+  const allPoints = it => ART.makeWarp(it.anchors).A;
+  const ARM_KEYS = Object.keys(ART.ARM0), isArmKey = k => ARM_KEYS.includes(k);
   function handlesSVG(it) {
-    const A = { ...ART.ANCHORS0, ...(it.anchors || {}) }, k = stageScale() || 1, r = 9 / k, fs = 11 / k;
+    const A = allPoints(it), k = stageScale() || 1, r = 9 / k, fs = 11 / k;
     const dot = key => `<circle cx="${f1(A[key][0])}" cy="${f1(A[key][1])}" r="${f1(r)}" fill="#ff2f9a" fill-opacity=".9" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
     const ln = (a, b) => `<line x1="${f1(A[a][0])}" y1="${f1(A[a][1])}" x2="${f1(A[b][0])}" y2="${f1(A[b][1])}" stroke="#ff2f9a" stroke-width="2" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`;
     const label = (x, y, t, anchor) => `<text x="${f1(x)}" y="${f1(y + fs * .35)}" text-anchor="${anchor}" font-size="${f1(fs)}" font-family="Rubik, system-ui, sans-serif" font-weight="700" fill="#fff" stroke="#2b0e47" stroke-width="${f1(3 / k)}" paint-order="stroke">${t}</text>`;
     let out = '<g pointer-events="none">' + ln('crown', 'chin');
-    for (const [a, b, name] of PAIRS) out += ln(a, b) + dot(a) + dot(b) + label(A[a][0] - r * 1.8, A[a][1], name, 'end');
+    // a left-side label goes past any arm dot on its row, so the two never sit on each other
+    const leftOf = key => Math.min(A[key][0], ...['elL', 'wrL'].filter(k => Math.abs(A[k][1] - A[key][1]) < 22 && A[k][0] < A[key][0] + r).map(k => A[k][0] - r * .4));
+    for (const [a, b, name] of PAIRS) out += ln(a, b) + dot(a) + dot(b) + label(leftOf(a) - r * 1.8, A[a][1], name, 'end');
     out += dot('crown') + dot('chin') + label(A.crown[0] + r * 1.8, A.crown[1], 'Top of head', 'start') + label(A.chin[0] + r * 1.8, A.chin[1], 'Chin', 'start');
+    // arms: shoulder → elbow → wrist, in teal; hollow until the player (or Auto-match) places them
+    const set = key => !!(it.anchors && it.anchors[key]);
+    const tl = (a, b) => `<line x1="${f1(A[a][0])}" y1="${f1(A[a][1])}" x2="${f1(A[b][0])}" y2="${f1(A[b][1])}" stroke="#16c2b0" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
+    const tdot = key => `<circle cx="${f1(A[key][0])}" cy="${f1(A[key][1])}" r="${f1(r * .85)}" fill="${set(key) ? '#16c2b0' : '#fff'}" fill-opacity=".92" stroke="${set(key) ? '#fff' : '#16c2b0'}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+    for (const sd of ['L', 'R']) out += tl('sh' + sd, 'el' + sd) + tl('el' + sd, 'wr' + sd) + tdot('el' + sd) + tdot('wr' + sd);
+    out += label(A.elR[0] + r * 1.6, A.elR[1], 'Elbow', 'start') + label(A.wrR[0] + r * 1.6, A.wrR[1], 'Wrist', 'start');
     const rp = ringPoint(it);
-    out += `<circle cx="${f1(rp[0])}" cy="${f1(rp[1])}" r="${f1(r * .75)}" fill="#ffd84a" fill-opacity=".95" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` + label(rp[0] + r * 1.6, rp[1], 'Ring', 'start');
+    // the ring label drops below its dot when the wrist label would be on the same line
+    const ry = Math.abs(rp[1] - A.wrR[1]) < fs * 1.4 && Math.abs(rp[0] - A.wrR[0]) < 60 ? Math.max(rp[1], A.wrR[1]) + fs * 1.3 : rp[1];
+    out += `<circle cx="${f1(rp[0])}" cy="${f1(rp[1])}" r="${f1(r * .75)}" fill="#ffd84a" fill-opacity=".95" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` + label(rp[0] + r * 1.6, ry, 'Ring', 'start');
     return out + '</g>';
   }
   // corner pins for a piece shot at an angle: drag a corner to where that corner of the piece should sit
@@ -4464,7 +4566,7 @@ const Cutout = (() => {
         <label class="slider"><span>Turn</span><input type="range" id="fTurn" min="-20" max="20" step=".5" value="${Math.round((it.fit.r || 0) * 2) / 2}"></label>
         <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match body points</button><button type="button" class="chip" data-flip="1">Flip sideways</button></div>`
         : `
-        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Clothes follow the dots. Put the yellow dot on the ring finger of the hand on the right: rings go there. Photo taken from above or below? Place the head-top and ankle dots, then tap Auto-match to fit the rest between them.</p>
+        <p class="fit-hint">Drag the pink dots onto your photo: head, chin, shoulders, waist, hips, knees, ankles. Drag the teal dots onto the middle of your elbows and wrists so sleeves, bracelets and bags follow your arms. Clothes follow the dots. Put the yellow dot on the ring finger of the hand on the right: rings go there. Photo taken from above or below? Place the head-top and ankle dots, then tap Auto-match to fit the rest between them.</p>
         <div class="fit-row"><label class="toggle sm"><input type="checkbox" id="fSym"${ui.fitting.sym ? ' checked' : ''}><span>Move left and right together</span></label></div>
         <div class="fit-row"><label class="toggle sm"><input type="checkbox" id="fSnap"${ui.fitting.snap !== false ? ' checked' : ''}><span>Snap side dots to my outline</span></label></div>
         <div class="fit-row"><button type="button" class="chip" data-auto="1">Auto-match</button><button type="button" class="chip" data-resetpts="1">Reset dots</button></div>`}
@@ -4545,7 +4647,7 @@ const Cutout = (() => {
     redrawStage();
   }
   function nearestPoint(it, x, y) {
-    const A = { ...ART.ANCHORS0, ...(it.anchors || {}), ring: ringPoint(it) }, ctm = stageEl.getScreenCTM();
+    const A = { ...allPoints(it), ring: ringPoint(it) }, ctm = stageEl.getScreenCTM();
     let best = null, bd = 40;
     for (const key of Object.keys(A)) {
       const p = stageEl.createSVGPoint(); p.x = A[key][0]; p.y = A[key][1];
@@ -4586,6 +4688,7 @@ const Cutout = (() => {
       e.preventDefault();
       try { screenEl.setPointerCapture(e.pointerId); } catch (_) { }
       if (!it.anchors) it.anchors = clone(ART.ANCHORS0);
+      if (isArmKey(key)) { const A = allPoints(it), sd = key.slice(-1), o = sd === 'L' ? 'R' : 'L'; for (const k of [key, key.slice(0, -1) + o]) if (!it.anchors[k]) it.anchors[k] = clone(A[k]); }
       ui.fitting.drag = { key, pid: e.pointerId, a0: clone(it.anchors) };
       modelAlpha(it).catch(() => { });   // ready for snapping on release
       return;
@@ -4630,8 +4733,8 @@ const Cutout = (() => {
         const keys = [dr.key]; if (ui.fitting.sym && (side === 'L' || side === 'R') && dr.a0[other]) keys.push(other);
         for (const k of keys) mv[k] = 1;
         if (ui.fitting.snap !== false) {
-          const sides = keys.filter(k => /^(sh|wa|hi|kn|an)[LR]$/.test(k));
-          if (sides.length) Promise.all(sides.map(k => snapToOutline(it, k))).then(r => { if (r.some(Boolean) && fitItem() === it) redrawStage(); });
+          const sides = keys.filter(k => /^(sh|wa|hi|kn|an)[LR]$/.test(k)), arms = keys.filter(isArmKey);
+          if (sides.length || arms.length) Promise.all([...sides.map(k => snapToOutline(it, k)), ...arms.map(k => snapToArm(it, k))]).then(r => { if (r.some(Boolean) && fitItem() === it) redrawStage(); });
         }
       }
       return;
@@ -5295,14 +5398,15 @@ const Cutout = (() => {
       if (!a || typeof a !== 'object') return null;
       const out = {};
       for (const k of Object.keys(ART.ANCHORS0)) { const v = a[k]; if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite)) return null; out[k] = [f1(v[0]), f1(v[1])]; }
-      if (Array.isArray(a.ring) && a.ring.length === 2 && a.ring.every(Number.isFinite)) out.ring = [f1(a.ring[0]), f1(a.ring[1])];
+      for (const k of ['ring', ...Object.keys(ART.ARM0)]) if (Array.isArray(a[k]) && a[k].length === 2 && a[k].every(Number.isFinite)) out[k] = [f1(a[k][0]), f1(a[k][1])];
       return out;
     };
     // Pieces the pack has since re-fitted (its "was" lists the fits it gave before): move them, but only
     // while they still sit where the pack put them, so a player's own adjustments are kept.
     const near = (a, b) => Math.abs(a - b) < .6;
     const sameFit = (f, w) => f && w && ['cx', 'cy', 'w', 'h'].every(k => !Number.isFinite(w[k]) || near(f[k], w[k])) && near(f.r || 0, w.r || 0);
-    const sameAnchors = (a, w) => !w || (a && Object.keys(w).every(k => Array.isArray(a[k]) && near(a[k][0], w[k][0]) && near(a[k][1], w[k][1])));
+    // (arm joints the old points didn't have must still be missing: once placed, by the pack or the player, they stay)
+    const sameAnchors = (a, w) => !w || (a && Object.keys(w).every(k => Array.isArray(a[k]) && near(a[k][0], w[k][0]) && near(a[k][1], w[k][1])) && Object.keys(ART.ARM0).every(k => w[k] || !a[k]));
     const refitted = [];
     for (const p of pack.pieces) {
       const it = p && typeof p.id === 'string' && done[p.id] && ITEMS.find(i => i.id === done[p.id]);
