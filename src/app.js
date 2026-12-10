@@ -59,6 +59,8 @@
     pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>',
     star: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${ART.starPath(20, 21, 18, 8)}" fill="currentColor"/></svg>`,
     zoom: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    soundOn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5c1.3 1 1.3 6 0 7M18.6 6c2.6 2.2 2.6 9.8 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    soundOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="m16.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     zoomOut: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m15 15 5 5M7 10h6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
     expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     shrink: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -73,7 +75,7 @@
     outfit: { tops: 'b-cami-lilac', jackets: null, bottoms: 'b-flare-light', dresses: null, socks: null, shoes: 'b-sneaker-white', bags: null, hats: null, glasses: null, jewelry: ['b-hoops-gold'], rings: null, hair: null, tuck: false, shoesOver: false },
     makeup: { eyes: 'm-eyes-0', liner: 'm-liner-0', cheeks: 'm-cheeks-0', lips: 'm-lips-1', nails: null, toes: null },
     shades: [],
-    settings: { starter: true, tour: false, closet: 'grape', packs: null },
+    settings: { starter: true, tour: false, closet: 'grape', packs: null, sound: true },
   });
   // saves from before bras/panties had one "base" colour for both: carry it over
   function underColors(av, saved) {
@@ -264,6 +266,18 @@
     return c;
   }
 
+  /* ---------- sound effects ---------- */
+  const sfx = name => SFX.play(name);
+  function updateSoundBtn() {
+    const on = S.settings.sound !== false, b = $('#sndBtn');
+    SFX.setEnabled(on);
+    if (!b) return;
+    b.innerHTML = on ? ICON.soundOn : ICON.soundOff;
+    b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Sound effects on' : 'Sound effects off');
+    const o = $('#optSound'); if (o) o.checked = on;
+  }
+  function setSound(on) { S.settings.sound = !!on; updateSoundBtn(); if (on) sfx('toggle'); scheduleSave(); }
+
   /* ---------- status + toast ---------- */
   function setStatus(kind) {
     const labels = { loading: 'LOADING CLOSET…', saving: 'SAVING…', saved: Store.mode === 'cloud' ? 'SAVED TO ACCOUNT' : 'SAVED ON DEVICE', error: 'NOT SAVED', memory: 'NOT SAVING' };
@@ -272,7 +286,9 @@
     $('#saveStatus').textContent = labels[kind] || '';
   }
   let toastT = 0;
+  const BAD_MSG = /couldn[’']t|can[’']t|isn[’']t|wasn[’']t|not saved|failed|blocking|try again/i;
   function toast(msg, opt = {}) {
+    if (opt.bad || (opt.bad !== false && BAD_MSG.test(msg))) sfx('bonk');
     const t = $('#toast');
     t.innerHTML = `<span>${esc(msg)}</span>` + (opt.action ? `<button type="button">${esc(opt.action)}</button>` : '');
     t.hidden = false;
@@ -720,6 +736,7 @@
     else wearDirect(it);
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) navigator.vibrate(8); } catch (e) { }
     changed();
+    sfx(isWorn(id) ? 'wear' : 'off');
     if (isWorn(id)) burst(it.cat);
   }
   function changed(full) {
@@ -742,6 +759,7 @@
   }
   function cycle(dir) {
     if (ui.fitting || ui.cat === 'search') return;
+    sfx('swipe');
     const cat = ui.cat;
     if (cat === 'room' || cat === 'closet' || cat === 'bras' || cat === 'panties') {
       const under = cat === 'bras' || cat === 'panties', key = cat === 'room' ? 'room' : cat === 'closet' ? 'closet' : cat === 'bras' ? 'bra' : 'panty';
@@ -803,6 +821,7 @@
   ];
   let lastVibe = -1;
   function shuffle() {
+    sfx('shuffle');
     const before = clone({ outfit: S.outfit, makeup: S.makeup });
     const rand = a => a[Math.floor(Math.random() * a.length)];
     let vi; do vi = Math.floor(Math.random() * VIBES.length); while (vi === lastVibe);
@@ -836,6 +855,7 @@
   function undress() {
     const before = clone(S.outfit);
     S.outfit = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, bags: null, hats: null, glasses: null, jewelry: [], rings: null, hair: S.outfit.hair, tuck: S.outfit.tuck, shoesOver: S.outfit.shoesOver };
+    sfx('undress');
     changed(true);
     toast('Undressed', { action: 'Undo', onAction: () => { S.outfit = before; changed(true); } });
   }
@@ -863,7 +883,8 @@
     screenEl.classList.remove('fitting'); document.body.classList.remove('is-fitting');
     if (it && f) {
       if (!save) { it.fit = clone(f.orig); if (f.origA) it.anchors = clone(f.origA); else delete it.anchors; it.nailPts = clone(f.origN || []); }
-      if (save) { learnFit(it); Store.updateItem(it).catch(e => toast(errMsg(e))); }
+      if (save) { learnFit(it); sfx('ding'); Store.updateItem(it).catch(e => toast(errMsg(e))); }
+      else sfx('off');
     }
     renderCats(); renderStage(); renderDrawer(); applyVB(true);
   }
@@ -880,6 +901,7 @@
       // arm joints the outline couldn't show (arms against the body) keep where the player put them
       for (const k of ARM_KEYS) if (!a[k] && it.anchors && it.anchors[k]) a[k] = it.anchors[k];
       it.anchors = a; ui.fitting.mode = 'points';
+      sfx('magic');
     }
     renderStage(); renderDrawer();
     if (a && ref && !quiet) toast('Matched the body between your head and ankle dots. Drag any dot that\'s off.', { ms: 4500 });
@@ -1184,6 +1206,7 @@
       if (best < 0) {
         const p = stageToPhoto(it, toStage(e.clientX, e.clientY)), prev = nails[nails.length - 1];
         nails.push({ u: +p.u.toFixed(5), v: +p.v.toFixed(5), s: prev ? prev.s : 5 / it.fit.h, a: prev ? prev.a : 0 });
+        sfx('snap');
         best = nails.length - 1;
       }
       ui.fitting.nsel = best; ui.fitting.drag = { nail: best, pid: e.pointerId };
@@ -1250,9 +1273,10 @@
         for (const k of keys) mv[k] = 1;
         if (ui.fitting.snap !== false) {
           const sides = keys.filter(k => /^(sh|wa|hi|kn|an)[LR]$/.test(k)), arms = keys.filter(isArmKey);
-          if (sides.length || arms.length) Promise.all([...sides.map(k => snapToOutline(it, k)), ...arms.map(k => snapToArm(it, k))]).then(r => { if (r.some(Boolean) && fitItem() === it) redrawStage(); });
+          if (sides.length || arms.length) Promise.all([...sides.map(k => snapToOutline(it, k)), ...arms.map(k => snapToArm(it, k))]).then(r => { if (r.some(Boolean) && fitItem() === it) { sfx('snap'); redrawStage(); } });
         }
       }
+      if (dr.pin != null) sfx('snap');
       return;
     }
     if (!fptr.has(e.pointerId)) return;
@@ -1288,6 +1312,7 @@
   function openSheet(title, build) {
     const sh = $('#sheet');
     sh.innerHTML = `<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet-head"><h2 id="sheetTitle">${esc(title)}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div><div class="sheet-body"></div></div>`;
+    if (sh.hidden) sfx('open');
     sh.hidden = false;
     sh.onclick = e => { if (e.target === sh || e.target.closest('[data-close]')) closeSheet(); };
     build($('.sheet-body', sh));
@@ -1296,6 +1321,7 @@
   function closeSheet() {
     const sh = $('#sheet');
     if (sh.hidden) return;
+    sfx('close');
     sh.hidden = true; sh.innerHTML = '';
     imp.entries = []; imp.body = null; imp.run++;
   }
@@ -1539,12 +1565,12 @@
   function bindDetail(body, e, keepName = () => { }) {
     body.onclick = async ev => {
       const b = ev.target.closest('button'); if (!b || !body.contains(b)) return;
-      if (b.dataset.c) { keepName(); e.cat = b.dataset.c; e.auto = false; e.thumb = e.canvas ? thumbFor(e) : e.thumb; return renderImp(); }
+      if (b.dataset.c) { keepName(); sfx('tick'); e.cat = b.dataset.c; e.auto = false; e.thumb = e.canvas ? thumbFor(e) : e.thumb; return renderImp(); }
       if (b.dataset.sub) { keepName(); e.sub = b.dataset.sub; return renderImp(); }
       if (b.dataset.mk) { keepName(); e.mkType = b.dataset.mk; return renderImp(); }
       if (b.dataset.cut) { keepName(); e.cut = b.dataset.cut === '1'; e.thumb = thumbFor(e); return renderImp(); }
       if (b.dataset.straight) {
-        keepName(); e.noStraighten = b.dataset.straight === '0'; e.canvas = null; e.preview = null; e.pinned = false;
+        keepName(); e.noStraighten = b.dataset.straight === '0'; sfx(e.noStraighten ? 'flip' : 'magic'); e.canvas = null; e.preview = null; e.pinned = false;
         e.status = 'wait'; renderImp(); processQueue(); return;
       }
       const a = b.dataset.a;
@@ -1575,6 +1601,7 @@
   const defaultName = cat => `${catInfo(cat).one} ${ITEMS.filter(i => i.cat === cat).length + 1}`;
   function renderAddDone(body) {
     const n = imp.added.length, m = imp.shades;
+    if (n || m) sfx('fanfare');
     const parts = [];
     if (n) parts.push(`${n} piece${n > 1 ? 's' : ''}`);
     if (m) parts.push(`${m} makeup color${m > 1 ? 's' : ''}`);
@@ -1645,6 +1672,7 @@
           else if (a === 'really') {
             b.disabled = true;
             await Store.deleteItem(it);
+            sfx('trash');
             ITEMS = ITEMS.filter(i => i.id !== it.id);
             unwear(it.id);
             closeSheet(); renderAll(); scheduleSave(); toast('Deleted from your closet');
@@ -1715,7 +1743,7 @@
       const look = { ...currentLook(), name: `Look ${String(LOOKS.length + 1).padStart(2, '0')}` };
       try { look.thumb = (await renderLookCanvas(look, 200)).toDataURL('image/jpeg', .8); } catch (e) { look.thumb = ''; }
       const rec = await Store.addLook(look);
-      LOOKS.unshift(rec); updateLooksCount(); flash();
+      LOOKS.unshift(rec); updateLooksCount(); flash(); sfx('sparkle');
       toast(`Saved “${rec.name}”`, { action: 'See looks', onAction: openLooks });
     } catch (e) { toast(errMsg(e)); }
     finally { btn.disabled = false; }
@@ -1743,6 +1771,7 @@
     toast('Drawing your look…');
     const c = await renderLookCanvas(look, 880);
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    sfx('camera');
     await saveFile(blob, `${(look.name || 'my-look').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`);
   }
   function updateLooksCount() { $('#looksCount').textContent = LOOKS.length ? LOOKS.length : ''; }
@@ -1775,7 +1804,7 @@
             if (look.avatar) S.avatar = underColors(merge(DEFAULT_STATE().avatar, clone(look.avatar)), look.avatar);
             if (!modelItem()) S.avatar.model = 'doll';
             if (look.avatar) underSig = null;
-            closeSheet(); flash(); changed(true);
+            closeSheet(); flash(); sfx('magic'); changed(true);
             toast(`Wearing “${look.name}”`, { action: 'Undo', onAction: () => { Object.assign(S, before); underSig = null; changed(true); } });
           } else if (a === 'rename') {
             const meta = card.querySelector('.look-meta');
@@ -1796,7 +1825,7 @@
           else if (a === 'del') {
             card.querySelector('.look-acts').innerHTML = `<span class="confirm">Delete?</span><button type="button" class="mini" data-a="keep">Keep</button><button type="button" class="mini danger" data-a="really">Delete</button>`;
           } else if (a === 'keep') draw();
-          else if (a === 'really') { await Store.deleteLook(look.id); LOOKS = LOOKS.filter(l => l.id !== look.id); updateLooksCount(); draw(); }
+          else if (a === 'really') { sfx('trash'); await Store.deleteLook(look.id); LOOKS = LOOKS.filter(l => l.id !== look.id); updateLooksCount(); draw(); }
         } catch (err) { b.disabled = false; toast(errMsg(err)); }
       };
     });
@@ -1813,11 +1842,13 @@
       }[Store.mode];
       body.innerHTML = `
         <section class="menu-sec"><div class="field-label">STORAGE</div><p>${modeTxt}</p><p class="dim">${ITEMS.length} photo piece${ITEMS.length === 1 ? '' : 's'} · ${LOOKS.length} saved look${LOOKS.length === 1 ? '' : 's'} · ${S.shades.length} custom color${S.shades.length === 1 ? '' : 's'}</p></section>
+        <section class="menu-sec"><label class="toggle"><input type="checkbox" id="optSound"${S.settings.sound !== false ? ' checked' : ''}><span>Sound effects</span></label></section>
         <section class="menu-sec"><label class="toggle"><input type="checkbox" id="optStarter"${S.settings.starter ? ' checked' : ''}><span>Show the starter rack of built-in clothes</span></label></section>
         <section class="menu-sec"><div class="field-label">BACKUP</div><p>Save your whole closet (photos, looks and colors) as one file, or load a backup onto this device. Loading adds to what's here and deletes nothing.</p>
           <div class="btn-row"><button type="button" class="btn" data-a="export">Save backup</button><label class="btn">Load backup<input type="file" id="importFile" accept="application/json,.json" class="vh"></label></div><div id="importZone"></div></section>
         ${Store.mode === 'local' && !isStandalone() ? `<section class="menu-sec"><div class="field-label">INSTALL ON YOUR PHONE</div><p><b>iPhone:</b> tap Share, then <i>Add to Home Screen</i>.<br><b>Android:</b> open the browser menu and tap <i>Install app</i>.</p></section>` : ''}
         <section class="menu-sec"><div class="field-label">HELP</div><div class="btn-row"><button type="button" class="btn" data-a="tour">Replay the tour</button><button type="button" class="btn" data-a="resetdoll">Reset doll's look</button></div></section>`;
+      $('#optSound', body).addEventListener('change', e => setSound(e.target.checked));
       $('#optStarter', body).addEventListener('change', e => { S.settings.starter = e.target.checked; renderDrawer(); scheduleSave(); });
       $('#importFile', body).addEventListener('change', async e => {
         const f = e.target.files[0]; e.target.value = '';
@@ -2003,8 +2034,8 @@
 
   /* ---------- events ---------- */
   catsEl.addEventListener('click', e => {
-    const g = e.target.closest('[data-grp]'); if (g) return openGroup(g.dataset.grp);
-    const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat);
+    const g = e.target.closest('[data-grp]'); if (g) { sfx('group'); return openGroup(g.dataset.grp); }
+    const b = e.target.closest('[data-cat]'); if (b) { sfx('tick'); setCat(b.dataset.cat); }
   });
   drawerIn.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -2013,28 +2044,28 @@
     if (b.dataset.qdone) return closeSearch();
     if (b.dataset.edit) return openItem(b.dataset.edit);
     if (b.dataset.add) return openAdd(b.dataset.add);
-    if (b.dataset.none) { const c = b.dataset.none; S.outfit[c] = c === 'jewelry' ? [] : null; return changed(); }
-    if (b.dataset.mk) { ui.mk = b.dataset.mk; renderDrawer(); return updateLabel(); }
-    if (b.dataset.btab) { ui.btab = b.dataset.btab; return renderDrawer(); }
-    if (b.dataset.htab) { ui.htab = b.dataset.htab; return renderDrawer(); }
-    if (b.dataset.shade !== undefined) { const t = b.dataset.mtype || ui.mk, v = b.dataset.shade || null; ui.mk = t; S.makeup[t] = S.makeup[t] === v ? null : v; changed(true); return applyVB(true); }
-    if (b.dataset.fmode) { ui.fitting.mode = b.dataset.fmode; renderDrawer(); renderStage(); return applyVB(true); }
+    if (b.dataset.none) { const c = b.dataset.none; S.outfit[c] = c === 'jewelry' ? [] : null; sfx('off'); return changed(); }
+    if (b.dataset.mk) { ui.mk = b.dataset.mk; sfx('tick'); renderDrawer(); return updateLabel(); }
+    if (b.dataset.btab) { ui.btab = b.dataset.btab; sfx('tick'); return renderDrawer(); }
+    if (b.dataset.htab) { ui.htab = b.dataset.htab; sfx('tick'); return renderDrawer(); }
+    if (b.dataset.shade !== undefined) { const t = b.dataset.mtype || ui.mk, v = b.dataset.shade || null; ui.mk = t; S.makeup[t] = S.makeup[t] === v ? null : v; sfx(S.makeup[t] ? 'shimmer' : 'off'); changed(true); return applyVB(true); }
+    if (b.dataset.fmode) { ui.fitting.mode = b.dataset.fmode; sfx('tick'); renderDrawer(); renderStage(); return applyVB(true); }
     if (b.dataset.nview) { ui.fitting.nview = b.dataset.nview; renderFitPanel(); return applyVB(true); }
     if (b.dataset.ndel) { const it = fitItem(); if (it && it.nailPts) { it.nailPts.splice(ui.fitting.nsel, 1); ui.fitting.nsel = -1; renderFitPanel(); renderStage(); } return; }
     if (b.dataset.nclear) { const it = fitItem(); if (it) { it.nailPts = []; ui.fitting.nsel = -1; renderFitPanel(); renderStage(); } return; }
     if (b.dataset.marknails) { const m = modelItem(); if (m) { startFit(m); ui.fitting.mode = 'nails'; renderDrawer(); renderStage(); applyVB(true); } return; }
     if (b.dataset.auto) { const it = fitItem(); if (it) { b.disabled = true; b.textContent = 'Reading photo…'; runAutoMatch(it); } return; }
     if (b.dataset.resetpts) { const it = fitItem(); if (it) { it.anchors = null; if (ui.fitting) ui.fitting.moved = {}; renderStage(); } return; }
-    if (b.dataset.delshade) { const id = b.dataset.delshade; S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
-    if (b.dataset.closet) { S.settings.closet = b.dataset.closet; applyCloset(); return changed(true); }
-    if (b.dataset.model) { S.avatar.model = b.dataset.model; return changed(true); }
-    if (b.dataset.pmk) { S.avatar.pmk = { dy: 0, sx: 1, op: .8, ...S.avatar.pmk, on: !(S.avatar.pmk && S.avatar.pmk.on) }; return changed(true); }
-    if (b.dataset.av) { const k = b.dataset.av; S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; if (k.startsWith('nail')) { ui.mk = 'nails'; applyVB(true); } return changed(true); }
-    if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; return changed(true); }
-    if (b.dataset.arms !== undefined) { const it = fitItem(); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
-    if (b.dataset.flip) { const it = fitItem(); if (it) { it.fit.flip = !it.fit.flip; renderStage(); } return; }
-    if (b.dataset.pins) { if (ui.fitting) { ui.fitting.pins = !ui.fitting.pins; renderFitPanel(); renderStage(); } return; }
-    if (b.dataset.square) { const it = fitItem(); if (it) { delete it.fit.sk; delete it.fit.tp; delete it.fit.tl; delete it.fit.q; renderFitPanel(); renderStage(); } return; }
+    if (b.dataset.delshade) { const id = b.dataset.delshade; sfx('trash'); S.shades = S.shades.filter(s => s.id !== id); for (const [t] of MK) if (S.makeup[t] === id) S.makeup[t] = null; return changed(true); }
+    if (b.dataset.closet) { S.settings.closet = b.dataset.closet; applyCloset(); sfx('group'); return changed(true); }
+    if (b.dataset.model) { S.avatar.model = b.dataset.model; sfx('wear'); return changed(true); }
+    if (b.dataset.pmk) { sfx('shimmer'); S.avatar.pmk = { dy: 0, sx: 1, op: .8, ...S.avatar.pmk, on: !(S.avatar.pmk && S.avatar.pmk.on) }; return changed(true); }
+    if (b.dataset.av) { const k = b.dataset.av; sfx(k.startsWith('nail') || k === 'skin' || k === 'eyes' ? 'shimmer' : 'wear'); S.avatar[k] = k === 'skin' ? +b.dataset.v : b.dataset.v; if (k === 'hair') S.outfit.hair = null; if (k.startsWith('nail')) { ui.mk = 'nails'; applyVB(true); } return changed(true); }
+    if (b.dataset.layer) { S.outfit[b.dataset.layer] = b.dataset.v === '1'; sfx('flip'); return changed(true); }
+    if (b.dataset.arms !== undefined) { const it = fitItem(); sfx('tick'); if (it) { it.fit.arms = b.dataset.arms === '1'; $$('#fArms button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
+    if (b.dataset.flip) { const it = fitItem(); if (it) { it.fit.flip = !it.fit.flip; sfx('flip'); renderStage(); } return; }
+    if (b.dataset.pins) { sfx('tick'); if (ui.fitting) { ui.fitting.pins = !ui.fitting.pins; renderFitPanel(); renderStage(); } return; }
+    if (b.dataset.square) { const it = fitItem(); sfx('flip'); if (it) { delete it.fit.sk; delete it.fit.tp; delete it.fit.tl; delete it.fit.q; renderFitPanel(); renderStage(); } return; }
     if (b.dataset.autofit) {
       const it = fitItem(); if (!it) return;
       b.disabled = true;
@@ -2043,35 +2074,36 @@
         const raw = smartFit(it.cat, it.sub, c), nf = learnedFit(it.cat, raw), L = learnOf(it.cat);
         it.fitAuto = raw;
         it.fit = { ...nf, z: it.fit.z || 0, flip: it.fit.flip, arms: it.fit.arms };
-        renderStage(); renderFitPanel(); applyVB(true); toast(L && L.n ? 'Sized from its shape and how you fit your other pieces.' : 'Sized to the doll from its shape.');
+        sfx('magic'); renderStage(); renderFitPanel(); applyVB(true); toast(L && L.n ? 'Sized from its shape and how you fit your other pieces.' : 'Sized to the doll from its shape.');
       }).catch(() => { b.disabled = false; toast('Couldn\'t read this photo.'); });
       return;
     }
     if (b.dataset.pair) {
       const it = fitItem(); if (!it) return;
       const f = it.fit, k = f.pair ? 1 / .45 : .45, bottom = f.cy + f.h / 2;
-      f.pair = !f.pair; f.w *= k; f.h *= k; f.cx = f.pair ? 172 : 200; f.cy = bottom - f.h / 2;
+      sfx('flip'); f.pair = !f.pair; f.w *= k; f.h *= k; f.cx = f.pair ? 172 : 200; f.cy = bottom - f.h / 2;
       renderStage(); renderFitPanel(); return;
     }
-    if (b.dataset.z !== undefined) { const it = fitItem(); if (it) { it.fit.z = +b.dataset.z; $$('#fLayer button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
+    if (b.dataset.z !== undefined) { const it = fitItem(); sfx('tick'); if (it) { it.fit.z = +b.dataset.z; $$('#fLayer button').forEach(x => x.classList.toggle('on', x === b)); renderStage(); } return; }
   });
   $('#fitBar').addEventListener('click', e => {
     const b = e.target.closest('[data-f]'), it = fitItem();
     if (!b || !it) return;
-    if (b.dataset.f === 'reset') { it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih); if (it.cat === 'model') { it.anchors = null; runAutoMatch(it, true); } renderStage(); renderFitPanel(); applyVB(true); }
+    if (b.dataset.f === 'reset') { sfx('flip'); it.fit = defaultFit(it.cat, it.sub, it.iw, it.ih); if (it.cat === 'model') { it.anchors = null; runAutoMatch(it, true); } renderStage(); renderFitPanel(); applyVB(true); }
     if (b.dataset.f === 'cancel') cancelFit();
     if (b.dataset.f === 'save') { endFit(true); toast('Fit saved'); }
   });
   stageEl.addEventListener('click', e => {
     if (ui.fitting) return;
     const g = e.target.closest('[data-cat]');
-    if (g && g.dataset.cat !== ui.cat) setCat(g.dataset.cat);
+    if (g && g.dataset.cat !== ui.cat) { sfx('tick'); setCat(g.dataset.cat); }
   });
   $('#prevBtn').addEventListener('click', () => cycle(-1));
   $('#nextBtn').addEventListener('click', () => cycle(1));
-  $('#zoomBtn').addEventListener('click', () => { const zoomed = wantVB() !== FULL; if (ui.fitting) return; ui.zoom = !zoomed; applyVB(true); });
+  $('#zoomBtn').addEventListener('click', () => { const zoomed = wantVB() !== FULL; if (ui.fitting) return; ui.zoom = !zoomed; sfx(zoomed ? 'zoomOut' : 'zoomIn'); applyVB(true); });
   $('#fsBtn').innerHTML = ICON.expand;
-  $('#fsBtn').addEventListener('click', () => setFull(!document.body.classList.contains('full-preview')));
+  $('#fsBtn').addEventListener('click', () => { const on = !document.body.classList.contains('full-preview'); sfx(on ? 'zoomIn' : 'zoomOut'); setFull(on); });
+  $('#sndBtn').addEventListener('click', () => setSound(S.settings.sound === false));
   $('#shuffleBtn').addEventListener('click', shuffle);
   $('#clearBtn').addEventListener('click', undress);
   $('#saveLookBtn').addEventListener('click', saveLook);
@@ -2154,6 +2186,7 @@
   }
   $('#tour').addEventListener('click', e => {
     const b = e.target.closest('[data-t]'); if (!b) return;
+    sfx(b.dataset.t === 'skip' ? 'close' : 'tick');
     if (b.dataset.t === 'skip') endTour();
     else tourStep(b.dataset.t === 'back' ? -1 : 1);
   });
@@ -2176,6 +2209,7 @@
     }
     applyCloset();
     renderAll();
+    updateSoundBtn();
     setStatus('loading');
     const mode = await Store.init();
     try {
@@ -2183,6 +2217,7 @@
       if (data.state) { S = merge(DEFAULT_STATE(), data.state); underColors(S.avatar, data.state.avatar); }
       ITEMS = data.items || [];
       LOOKS = data.looks || [];
+      updateSoundBtn();
       ui.ready = true;
       setStatus(mode === 'memory' ? 'memory' : 'saved');
       if (mode === 'memory') toast('This browser is blocking storage, so changes won’t be kept after you close the page.', { ms: 6000 });
