@@ -2113,7 +2113,8 @@ const ART = (() => {
     })());
 
     add('tops', 'peplum-cherry', 'Peplum Top · Cherry', top({ fill: '#c8102e', stroke: '#6a0a1c', neck: 'scoop', hem: 432, gloss: true }) +
-      skirt({ fill: '#c8102e', stroke: '#6a0a1c', waist: 426, hem: 488, flare: 22, band: false, pleat: 7 }) + g(bandD(424, 7, 3), '#a50d26', { stroke: '#6a0a1c', flat: true }));
+      '\x3c!--tuck--\x3e' + armclip(skirt({ fill: '#c8102e', stroke: '#6a0a1c', waist: 426, hem: 488, flare: 22, band: false, pleat: 7 })) + '\x3c!--/tuck--\x3e' +
+      armclip(g(bandD(424, 7, 3), '#a50d26', { stroke: '#6a0a1c', flat: true })));
 
     add('tops', 'waistcoat-pin', 'Pinstripe Waistcoat', top({ fill: 'url(#pat-pinstripe)', stroke: '#16161c', neck: 'vest', hem: 474,
       extra: armclip([352, 378, 404, 430, 456].map(y => `<circle cx="200" cy="${y}" r="2.7" fill="#16161c" stroke="#9a9aa6" stroke-width=".7"/>`).join('') +
@@ -2906,6 +2907,100 @@ const ART = (() => {
     return `translate(200 ${f.bot}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-200 ${-f.bot})`;
   }
 
+  /* ---------- layering clean-up: a piece never pokes out from under the piece worn over it ----------
+     Everything here is in canonical body units. Where each built-in jacket's sleeves and body end
+     (measured from the drawings: [cuff, hem]), keyed by id or by the id's first word. A jacket that is
+     not listed falls back to DEF_ENDS; photo pieces are estimated from their fit box. */
+  const JACKET_ENDS = {
+    blazer: [515, 483], denim: [515, 384], fur: [515, 623], moto: [515, 397], puffer: [515, 383], cardigan: [515, 439], cardi: [515, 439],
+    trench: [515, 637], shrug: [515, 318], camo: [515, 460], 'bomber-souvenir': [504, 385], 'blazer-oversize': [522, 568], 'suede-fringe': [511, 415],
+    'coat-furcollar': [519, 681], 'track-retro': [508, 392], 'teddy-camel': [519, 580], 'puffer-cloud': [501, 394], 'cardi-strawb': [511, 367],
+  };
+  const DEF_ENDS = [515, 470];
+  // the top of each built-in boot's shaft; shoes not listed here are not boots
+  const BOOT_TOP = { boots: 669, 'boots-thigh': 568, 'boots-ankle': 846, 'boots-ankle-w': 846, 'boots-cowgirl': 748, fluffy: 766, sockboots: 794, 'boots-snake': 837 };
+  const keyed = (t, id) => { const k = id.replace(/^b-/, ''); return t[k] || t[k.split('-')[0]] || null; };
+  const fitBox = it => { const f = it.fit || {}; return { top: (f.cy || 0) - (f.h || 0) / 2, bot: (f.cy || 0) + (f.h || 0) / 2, h: f.h || 0 }; };
+  function jacketEnds(it) {
+    if (it.builtin) return keyed(JACKET_ENDS, it.id) || DEF_ENDS;
+    const b = fitBox(it);
+    return b.h ? [b.bot - b.h * .03, b.bot - b.h * .12] : DEF_ENDS;
+  }
+  // where bottoms start (their waistband), read from the drawing's own outline
+  function waistOf(it) {
+    if (!it.builtin) { const b = fitBox(it); return b.h ? b.top + b.h * .02 : 380; }
+    if (it.waistY == null) {
+      let m = Infinity;
+      for (const d of String(it.svg).matchAll(/\sd="([^"]*)"/g)) {
+        const n = (d[1].match(/-?\d*\.?\d+(?:e-?\d+)?/g) || []).map(Number);
+        for (let i = 0; i + 1 < n.length; i += 2) if (n[i] > 150 && n[i] < 250 && n[i + 1] > 300) m = Math.min(m, n[i + 1]);
+      }
+      it.waistY = m === Infinity ? 380 : m;
+    }
+    return it.waistY;
+  }
+  const hasLegs = it => !/skirt|mini|midi|maxi|dress|tutu/i.test(it.name || '');
+  function bootCut(it) {
+    if (it.builtin) return keyed(BOOT_TOP, it.id) || 0;
+    const b = fitBox(it);
+    return b.h && b.top < 860 ? b.top + b.h * .04 : 0;
+  }
+  const aoC = y => interp(AO_C, y), aiC = y => interp(AI_C, y), sideC = y => interp(OUT_C.slice(7), y);
+  // the body's shoulder line raised 2.5: every jacket's shoulder sits at least that far above it
+  const SHOULDER_UP = [[160, 194.9], [150, 199.5], [117, 207.5], [105, 214.5], [100, 220.5], [96.5, 226]];
+  const zoneD = pts => 'M' + pts.map(p => f1(p[0]) + ' ' + f1(p[1])).join(' L') + ' Z';
+  const mirrorPts = pts => pts.map(p => [W - p[0], p[1]]).reverse();
+  const rows = (y0, y1, fx) => { const o = []; for (let y = y0; y < y1; y += 10) o.push([fx(y), y]); o.push([fx(y1), y1]); return o; };
+  /* Under a jacket: the inner piece is hidden outside the arms (above the shoulder too) and in the
+     gap between arm and body, down to where the jacket covers it. Its sleeve inside the arm is left
+     alone, so a longer sleeve still peeks out at the wrist, and so is anything below the jacket's hem.
+     A dress is only tidied above the waist, so a full skirt shows around an open coat as it would;
+     bottoms only in the gap beside the waist and hips (a photo's waistband is often wider than the body). */
+  function underJacketZone(cuff, hem, kind) {
+    const yS = kind === 'tops' ? Math.max(cuff, hem) : kind === 'dresses' ? Math.min(cuff, 410) : 0;
+    const yG = kind === 'tops' ? hem : Math.min(hem, kind === 'dresses' ? 410 : 470);
+    const L = [];
+    if (yS) L.push([[-40, 100], [160, 100], ...SHOULDER_UP, ...rows(228, yS, y => aoC(y) - 6), [-40, yS]]);
+    // (a sleeve's padding comes out narrower on the inside of the arm, where the gap to the body is tight)
+    if (yG > 286) L.push([...rows(281, yG, y => aiC(y) + 2.5), ...rows(281, yG, y => Math.max(aiC(y) + 2.5, sideC(y) - 5)).reverse()]);
+    return L.map(p => zoneD(p) + ' ' + zoneD(mirrorPts(p))).join(' ');
+  }
+  // a tucked-in top is hidden below the waistband, between the arms
+  function tuckZone(waist) {
+    const y0 = waist + 3, p = [...rows(y0, 1100, y => aiC(y) + 6), ...rows(y0, 1100, y => W - aiC(y) - 6).reverse()];
+    return zoneD(p);
+  }
+  // trousers tucked into boots end at the top of the boot shaft
+  const bootZone = cut => zoneD([...[-40, 40, 120, 200, 280, 360, 440].map(x => [x, cut]), [440, 1100], [-40, 1100]]);
+  let clipSeq = 0;
+  /* Clips for the pieces that sit under another piece: {wrap: {cat: [clip ids]}, defs}. bodyMap moves
+     the zones onto a photo model's body exactly as it moves the clothes. */
+  function layerClips(worn, lay, bodyMap) {
+    const of = cat => worn.find(w => w.item.cat === cat);
+    const jk = of('jackets'), bt = of('bottoms'), sh = of('shoes');
+    const wrap = {}, defs = [];
+    const clip = (cats, zone) => {
+      const id = 'lc' + (++clipSeq), m = /\sd="([^"]*)"/.exec(bodyMap(`<path d="${zone}"/>`));
+      defs.push(`<clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="M-2000 -2000 H3000 V4000 H-2000 Z ${m ? m[1] : zone}"/></clipPath>`);
+      for (const c of cats) (wrap[c] = wrap[c] || []).push(id);
+    };
+    if (jk) {
+      const [cuff, hem] = jacketEnds(jk.item);
+      for (const k of ['tops', 'dresses', 'bottoms']) if (of(k)) { const z = underJacketZone(cuff, hem, k); if (z) clip([k], z); }
+    }
+    if (lay.tuck && bt && of('tops')) clip(['tops'], tuckZone(waistOf(bt.item)));
+    if (lay.shoesOver && bt && sh && hasLegs(bt.item)) { const c = bootCut(sh.item); if (c) clip(['bottoms'], bootZone(c)); }
+    return defs.length ? { wrap, defs: `<defs>${defs.join('')}</defs>` } : null;
+  }
+  /* Jewelry is worn one piece per spot: ears, choker, necklace, wrist, or in the hair. */
+  function jewelSlot(it) {
+    if (!it.builtin) return it.sub || 'neck';
+    if (it.z === 86) return 'ears';
+    if (it.z === 88) return 'hair';
+    if (it.z === 64) return 'wrist';
+    return /choker/.test(it.id) ? 'choker' : 'neck';
+  }
+
   /* Build the full doll. worn: [{item, url}] (built-in or photo pieces).
      opts: {fitId, withRoom, model: {item, url} for a photo model, guide, layers}
      A photo model's body points (item.anchors) reshape every body-anchored piece. */
@@ -2917,6 +3012,9 @@ const ART = (() => {
     const reArm = s => model ? s.replace(/ clip-path="url\(#noarms\)"/g, '') : s;
     const bodyMap = s => reArm(warp ? mapSVG(s, warp.W) : s);
     const inHead = s => warp ? `<g transform="${warp.headT}">${s}</g>` : s;
+    const hatOn = worn.some(w => w.item.cat === 'hats'), lastIn = new Map();
+    worn.forEach((w, i) => { if (w.item.cat === 'jewelry') lastIn.set(jewelSlot(w.item), i); });
+    worn = worn.filter((w, i) => w.item.cat !== 'jewelry' || (lastIn.get(jewelSlot(w.item)) === i && !(hatOn && jewelSlot(w.item) === 'hair')));
     const photoHair = worn.some(w => !w.item.builtin && w.item.cat === 'hair');
     const layers = [];
     // The face always sits above clothing (z 78): collars and tops stop under the chin.
@@ -2953,8 +3051,10 @@ const ART = (() => {
         const hf = it.cat === 'hats' && !model && !photoHair ? hatFit(it, HAIR[av.hair] ? av.hair : 'long') : '';
         const wrap = s => it.anchor === 'head' ? `<g data-cat="${it.cat}" transform="${headT}">${hf ? `<g transform="${hf}">${s}</g>` : s}</g>` :
           it.cat === 'rings' && warp && warp.ringT ? `<g data-cat="rings" transform="${warp.ringT}">${s}</g>` : `<g data-cat="${it.cat}">${bodyMap(s)}</g>`;
-        if (it.parts) for (const p of it.parts) layers.push({ z: p.z || zOf(it), s: wrap(p.svg) });
-        else layers.push({ z: zOf(it), s: wrap(it.svg) });
+        // a tucked-in top drops the parts marked as going inside the waistband (a peplum's flare)
+        const tk = s => it.cat === 'tops' && lay.tuck ? s.replace(/\x3c!--tuck--\x3e[\s\S]*?\x3c!--\/tuck--\x3e/g, '') : s;
+        if (it.parts) for (const p of it.parts) layers.push({ z: p.z || zOf(it), s: wrap(tk(p.svg)), cat: it.cat });
+        else layers.push({ z: zOf(it), s: wrap(tk(it.svg)), cat: it.cat });
         continue;
       }
       if (opts.fitId === it.id) sel = it;
@@ -2967,12 +3067,17 @@ const ART = (() => {
         if (z === 0) layers.push({ z: 81, s: inHead(`<g clip-path="url(#hairtop)">${photo(it, w.url, 'hair', true)}</g>`) });
         continue;
       }
-      layers.push({ z: zOf(it) + z, s: ph() });
+      layers.push({ z: zOf(it) + z, s: ph(), cat: it.cat });
       // one shoe or sock photo worn on both feet: draw a mirrored copy on the right
       if (it.fit && it.fit.pair && !hd) {
         const f = it.fit, mf = { ...f, cx: W - f.cx, r: -(f.r || 0), flip: !f.flip };
-        layers.push({ z: zOf(it) + z, s: reArm(photo(it, w.url, it.cat, true, displayFit({ ...it, fit: mf }, warp))) });
+        layers.push({ z: zOf(it) + z, s: reArm(photo(it, w.url, it.cat, true, displayFit({ ...it, fit: mf }, warp))), cat: it.cat });
       }
+    }
+    const lc = layerClips(worn, lay, bodyMap);
+    if (lc) {
+      for (const l of layers) for (const id of (l.cat && lc.wrap[l.cat]) || []) l.s = `<g clip-path="url(#${id})">${l.s}</g>`;
+      layers.push({ z: -1, s: lc.defs });
     }
     if (sel && sel.fit && sel.cat !== 'model') layers.push({ z: 998, s: isHeadItem(sel) ? inHead(selBox(sel.fit)) : selBox(displayFit(sel, warp)) });
     if (opts.guide) layers.push({ z: 999, s: opts.guide === 'faint' ? `<g opacity=".45">${guide(warp)}</g>` : guide(warp) });
@@ -3029,7 +3134,7 @@ const ART = (() => {
   return {
     W, VB, DEFS, CATALOG: C, MAKEUP, HAIR, SKIN, HAIR_COLORS, EYE_COLORS, BASE_COLORS, ROOMS,
     doll, headOnly, room, nailD, BRA_STYLES, PANTY_STYLES, UNDER_COLORS, underFit, underChoice, underIcon, NAIL_SHAPES, mix, dk, lt, starPath, heartPath, CAT_Z,
-    ANCHORS0, ARM0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront, cornersLocal, quadCorners, isBent,
+    ANCHORS0, ARM0, RING0, makeWarp, displayFit, itemScale, isHeadItem, armsFront, cornersLocal, quadCorners, isBent, jewelSlot,
     leoSVG: () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${leoTile(64, '#e2b06c', '#2d190f', '#b8702e', 7)}</svg>`,
   };
 })();
@@ -4856,11 +4961,29 @@ const SFX = (() => {
   }
 
   /* ---------- wearing ---------- */
+  // jewelry is worn one piece per spot (ears, choker, necklace, wrist, hair); clips and hats share the hair
+  const notIn = (ids, slot) => ids.filter(id => { const j = itemById(id); return !j || ART.jewelSlot(j) !== slot; });
+  function tidyOutfit(o = S.outfit) {
+    const seen = new Set(o.hats ? ['hair'] : []), keep = [];
+    for (const id of (o.jewelry || []).slice().reverse()) {
+      const j = itemById(id), slot = j && ART.jewelSlot(j);
+      if (slot && seen.has(slot)) continue;
+      if (slot) seen.add(slot);
+      keep.unshift(id);
+    }
+    o.jewelry = keep;
+  }
   function wearDirect(it) {
     const cat = it.cat;
     if (cat === 'model') { S.avatar.model = it.id; return; }
-    if (cat === 'jewelry') { if (!S.outfit.jewelry.includes(it.id)) S.outfit.jewelry = [...S.outfit.jewelry, it.id].slice(-8); return; }
+    if (cat === 'jewelry') {
+      const slot = ART.jewelSlot(it);
+      S.outfit.jewelry = [...notIn(S.outfit.jewelry, slot), it.id];
+      if (slot === 'hair') S.outfit.hats = null;
+      return;
+    }
     S.outfit[cat] = it.id;
+    if (cat === 'hats') S.outfit.jewelry = notIn(S.outfit.jewelry, 'hair');
     if (cat === 'dresses') { S.outfit.tops = null; S.outfit.bottoms = null; }
     if (cat === 'tops' || cat === 'bottoms') S.outfit.dresses = null;
   }
@@ -4868,9 +4991,8 @@ const SFX = (() => {
     const it = itemById(id);
     if (!it) return;
     if (it.cat === 'jewelry') {
-      const a = S.outfit.jewelry.slice(), i = a.indexOf(id);
-      if (i >= 0) a.splice(i, 1); else a.push(id);
-      S.outfit.jewelry = a.slice(-8);
+      if (S.outfit.jewelry.includes(id)) S.outfit.jewelry = S.outfit.jewelry.filter(x => x !== id);
+      else wearDirect(it);
     } else if (S.outfit[it.cat] === id) S.outfit[it.cat] = null;
     else wearDirect(it);
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) navigator.vibrate(8); } catch (e) { }
@@ -4879,7 +5001,7 @@ const SFX = (() => {
     if (isWorn(id)) burst(it.cat);
   }
   function changed(full) {
-    autoUnder(); renderStage(); renderCats();
+    tidyOutfit(); autoUnder(); renderStage(); renderCats();
     if (full) renderDrawer(); else updateSelection();
     scheduleSave();
   }
@@ -4989,8 +5111,11 @@ const SFX = (() => {
     else { o.tops = pick('tops', true); o.bottoms = pick('bottoms', true); }
     o.shoes = pick('shoes', true);
     for (const c of ['socks', 'jackets', 'hats', 'glasses', 'bags', 'rings']) o[c] = maybe(c);
-    const jp = pool('jewelry').filter(suits), jAll = jp.length ? jp : pool('jewelry');
-    for (let i = 0, n = Math.floor(Math.random() * (P.jewelry + 1)); i < n && jAll.length; i++) { const id = rand(jAll).id; if (!o.jewelry.includes(id)) o.jewelry.push(id); }
+    const jp = pool('jewelry').filter(suits), jAll = jp.length ? jp : pool('jewelry'), slots = new Set(o.hats ? ['hair'] : []);
+    for (let i = 0, n = Math.floor(Math.random() * (P.jewelry + 1)); i < n && jAll.length; i++) {
+      const j = rand(jAll), slot = ART.jewelSlot(j);
+      if (!slots.has(slot)) { slots.add(slot); o.jewelry.push(j.id); }
+    }
     S.outfit = o;
     const mk = (t, p) => { if (Math.random() >= p) return null; const all = allShades(t), re = V.mk[t], m = re ? all.filter(x => re.test(x.name)) : []; return all.length ? rand(m.length ? m : all).id : null; };
     S.makeup = { eyes: mk('eyes', .8), liner: mk('liner', .6), cheeks: mk('cheeks', .8), lips: mk('lips', .9), nails: mk('nails', .6), toes: mk('toes', .5) };
@@ -6373,7 +6498,7 @@ const SFX = (() => {
       toast((e && e.message) || 'Could not load your closet. Reload to try again.', { ms: 7000 });
     }
     try { const c = localStorage.getItem('dressup26.cat'); if (c && CATS.some(x => x.id === c)) ui.cat = c; } catch (e) { }
-    underSig = null; autoUnder(); ui.group = undefined; applyCloset(); renderAll();
+    tidyOutfit(); underSig = null; autoUnder(); ui.group = undefined; applyCloset(); renderAll();
     registerSW();
     if (ui.ready && !S.settings.tour) setTimeout(startTour, 350);
     seedPack();

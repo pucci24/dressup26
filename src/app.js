@@ -722,11 +722,29 @@
   }
 
   /* ---------- wearing ---------- */
+  // jewelry is worn one piece per spot (ears, choker, necklace, wrist, hair); clips and hats share the hair
+  const notIn = (ids, slot) => ids.filter(id => { const j = itemById(id); return !j || ART.jewelSlot(j) !== slot; });
+  function tidyOutfit(o = S.outfit) {
+    const seen = new Set(o.hats ? ['hair'] : []), keep = [];
+    for (const id of (o.jewelry || []).slice().reverse()) {
+      const j = itemById(id), slot = j && ART.jewelSlot(j);
+      if (slot && seen.has(slot)) continue;
+      if (slot) seen.add(slot);
+      keep.unshift(id);
+    }
+    o.jewelry = keep;
+  }
   function wearDirect(it) {
     const cat = it.cat;
     if (cat === 'model') { S.avatar.model = it.id; return; }
-    if (cat === 'jewelry') { if (!S.outfit.jewelry.includes(it.id)) S.outfit.jewelry = [...S.outfit.jewelry, it.id].slice(-8); return; }
+    if (cat === 'jewelry') {
+      const slot = ART.jewelSlot(it);
+      S.outfit.jewelry = [...notIn(S.outfit.jewelry, slot), it.id];
+      if (slot === 'hair') S.outfit.hats = null;
+      return;
+    }
     S.outfit[cat] = it.id;
+    if (cat === 'hats') S.outfit.jewelry = notIn(S.outfit.jewelry, 'hair');
     if (cat === 'dresses') { S.outfit.tops = null; S.outfit.bottoms = null; }
     if (cat === 'tops' || cat === 'bottoms') S.outfit.dresses = null;
   }
@@ -734,9 +752,8 @@
     const it = itemById(id);
     if (!it) return;
     if (it.cat === 'jewelry') {
-      const a = S.outfit.jewelry.slice(), i = a.indexOf(id);
-      if (i >= 0) a.splice(i, 1); else a.push(id);
-      S.outfit.jewelry = a.slice(-8);
+      if (S.outfit.jewelry.includes(id)) S.outfit.jewelry = S.outfit.jewelry.filter(x => x !== id);
+      else wearDirect(it);
     } else if (S.outfit[it.cat] === id) S.outfit[it.cat] = null;
     else wearDirect(it);
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) navigator.vibrate(8); } catch (e) { }
@@ -745,7 +762,7 @@
     if (isWorn(id)) burst(it.cat);
   }
   function changed(full) {
-    autoUnder(); renderStage(); renderCats();
+    tidyOutfit(); autoUnder(); renderStage(); renderCats();
     if (full) renderDrawer(); else updateSelection();
     scheduleSave();
   }
@@ -855,8 +872,11 @@
     else { o.tops = pick('tops', true); o.bottoms = pick('bottoms', true); }
     o.shoes = pick('shoes', true);
     for (const c of ['socks', 'jackets', 'hats', 'glasses', 'bags', 'rings']) o[c] = maybe(c);
-    const jp = pool('jewelry').filter(suits), jAll = jp.length ? jp : pool('jewelry');
-    for (let i = 0, n = Math.floor(Math.random() * (P.jewelry + 1)); i < n && jAll.length; i++) { const id = rand(jAll).id; if (!o.jewelry.includes(id)) o.jewelry.push(id); }
+    const jp = pool('jewelry').filter(suits), jAll = jp.length ? jp : pool('jewelry'), slots = new Set(o.hats ? ['hair'] : []);
+    for (let i = 0, n = Math.floor(Math.random() * (P.jewelry + 1)); i < n && jAll.length; i++) {
+      const j = rand(jAll), slot = ART.jewelSlot(j);
+      if (!slots.has(slot)) { slots.add(slot); o.jewelry.push(j.id); }
+    }
     S.outfit = o;
     const mk = (t, p) => { if (Math.random() >= p) return null; const all = allShades(t), re = V.mk[t], m = re ? all.filter(x => re.test(x.name)) : []; return all.length ? rand(m.length ? m : all).id : null; };
     S.makeup = { eyes: mk('eyes', .8), liner: mk('liner', .6), cheeks: mk('cheeks', .8), lips: mk('lips', .9), nails: mk('nails', .6), toes: mk('toes', .5) };
@@ -2239,7 +2259,7 @@
       toast((e && e.message) || 'Could not load your closet. Reload to try again.', { ms: 7000 });
     }
     try { const c = localStorage.getItem('dressup26.cat'); if (c && CATS.some(x => x.id === c)) ui.cat = c; } catch (e) { }
-    underSig = null; autoUnder(); ui.group = undefined; applyCloset(); renderAll();
+    tidyOutfit(); underSig = null; autoUnder(); ui.group = undefined; applyCloset(); renderAll();
     registerSW();
     if (ui.ready && !S.settings.tour) setTimeout(startTour, 350);
     seedPack();
