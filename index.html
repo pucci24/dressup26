@@ -781,15 +781,17 @@ const ART = (() => {
   const FOOT_DETAIL = TOES.slice(0, 4).map(([, b], i) => `M${f1(b)} ${f1(TOE_NOTCH[i + 1])} L${f1(b - .3)} ${f1(TOE_NOTCH[i + 1] - 3.2)}`).join(' ');
 
   // garments are clipped around the arms down from the bust; the hand part follows the drawn hand
-  const ARM_EX_PC = (() => {
+  // the arm and hand outline pushed out by pad (arm) and hp (hand)
+  function armCut(pad, hp) {
     const band = p => p[1] >= 305 && p[1] < 519;
-    const up = ARM_OC.filter(band).map(p => [p[0] - 1.6, p[1]]), down = ARM_IC.filter(band).reverse().map(p => [p[0] + 1.6, p[1]]);
+    const up = ARM_OC.filter(band).map(p => [p[0] - pad, p[1]]), down = ARM_IC.filter(band).reverse().map(p => [p[0] + pad, p[1]]);
     const hand = HAND_PTS.map((p, i) => {
       const a = HAND_PTS[Math.max(0, i - 1)], b = HAND_PTS[Math.min(HAND_PTS.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
-      return [p[0] - ty / l * 1.2, p[1] + tx / l * 1.2];
+      return [p[0] - ty / l * hp, p[1] + tx / l * hp];
     });
     return [...up, ...hand, ...down];
-  })();
+  }
+  const ARM_EX_PC = armCut(1.6, 1.2);
   function armExPath(fn) {
     const l = fn ? ARM_EX_PC.map(p => fn(p[0], p[1])) : ARM_EX_PC, r = fn ? mir(ARM_EX_PC).map(p => fn(p[0], p[1])) : mir(ARM_EX_PC);
     return M(l[0]) + cr(l) + ' Z ' + M(r[0]) + cr(r) + ' Z';
@@ -943,6 +945,7 @@ const ART = (() => {
   <pattern id="pat-puff" width="40" height="23" patternUnits="userSpaceOnUse" y="6"><rect width="40" height="23" fill="url(#puff-ch)"/><path d="M0 22.6 H40" stroke="#7a5cc0" stroke-width="1.1" opacity=".75"/></pattern>
   <clipPath id="eyeclip"><path d="${EYE_D}"/></clipPath>
   <clipPath id="noarms" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="M-600 -600 H1000 V1600 H-600 Z ${armExPath()}"/></clipPath>
+  <filter id="inkblack" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
   <clipPath id="capclip" clipPathUnits="userSpaceOnUse"><path d="${CAP_D}"/></clipPath>
   <clipPath id="headclip" clipPathUnits="userSpaceOnUse"><path d="${HEAD_D}" transform="${HEAD_T}"/></clipPath>
   <clipPath id="hairtop" clipPathUnits="userSpaceOnUse"><rect x="-600" y="-600" width="1600" height="${(600 + HEAD_TY + 110 * HEAD_SY).toFixed(1)}"/></clipPath>
@@ -1049,6 +1052,8 @@ const ART = (() => {
   }
   const both = s => s + `<g transform="${MIRROR}">${s}</g>`;
   const armclip = s => `<g clip-path="url(#noarms)">${s}</g>`;
+  // marks a pair of sleeves, so a dress that is cut around the arms keeps its sleeves on them
+  const sleeves = s => '\x3c!--slv--\x3e' + s + '\x3c!--/slv--\x3e';
   // a part drawn on a different layer than the rest of the piece (e.g. a collar behind the neck)
   const backPart = s => `<g data-part="back">${s}</g>`;
   const line = (d, c, w = 1.6, op = .6, extra = '') => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" opacity="${op}"${extra}/>`;
@@ -1081,13 +1086,18 @@ const ART = (() => {
     return M(left[0]) + cr(left) + hemQ(right[0], hem + 6) + cr(right) +
       (neck === 'v' ? L([200, depth]) + ' Z' : ` Q200 ${depth} ${pt(left[0])} Z`);
   }
+  // Every sleeve outline drawn is noted here; add() files them with the item being built, so bags
+  // can tuck behind the sleeve's real shape.
+  const SLV = [];
   function sleeveD(len, { pad = 3, puff = 0, bell = 0 } = {}) {
     const o = ARM_O.filter(p => p[1] < len - 6).map(p => [p[0] - pad - (p[1] < 360 ? puff : 0), p[1]]);
     o.push([AO(len) - pad - bell, len]);
     const i = ARM_I.filter(p => p[1] < len - 6).map(p => [p[0] + pad, p[1]]);
     i.push([AI(len) + pad + bell * .4, len]);
     const top = [158, 279];
-    return M(top) + cr([top, ...o]) + L(i.at(-1)) + cr(rev(i)) + ' Z';
+    const d = M(top) + cr([top, ...o]) + L(i.at(-1)) + cr(rev(i)) + ' Z';
+    SLV.push(d);
+    return d;
   }
   function pantsD({ waist = 446, hem = 888, flare = 0, wide = 0, pad = 3, barrel = 0 }) {
     const Bw = y => barrel * Math.sin(Math.PI * Math.min(1, Math.max(0, (y - 520) / (hem - 520))));
@@ -1136,7 +1146,7 @@ const ART = (() => {
   function top({ fill, stroke, hem = 470, neck = 'crew', sleeve = 0, puff = 0, bell = 0, pad = 3, gloss = false, extra = '' }) {
     const st = stroke || (String(fill).startsWith('url') ? INK : dk(fill, .45));
     let s = '';
-    if (sleeve) s += both(g(sleeveD(sleeve, { pad, puff, bell }), fill, { stroke: st, gloss }));
+    if (sleeve) s += sleeves(both(g(sleeveD(sleeve, { pad, puff, bell }), fill, { stroke: st, gloss })));
     s += armclip(g(torsoD({ hem, neck, pad }), fill, { stroke: st, gloss }));
     if (neck === 'cami') s += both(`<path d="M163 329 L173 262" stroke="${st}" stroke-width="3.2" stroke-linecap="round"/>`);
     if (neck === 'turtle') s += g('M183 224 L217 224 L218 262 Q200 270 182 262 Z', fill, { stroke: st }) + line('M184 236 L216 236 M184 248 L216 248', dk(fill === '#ffffff' ? '#d8d0e0' : fill, .25), 1.4, .7);
@@ -1170,6 +1180,8 @@ const ART = (() => {
   const BACK_RE = /<g data-part="back">([\s\S]*?)<\/g>/;
   const add = (cat, id, name, svg, z) => {
     const it = { id: 'b-' + id, cat, name, svg, builtin: true, z };
+    const sl = SLV.splice(0);
+    if (sl.length && (cat === 'tops' || cat === 'dresses' || cat === 'jackets')) it.slv = both(sl.map(d => `<path d="${d}"/>`).join(''));
     const m = BACK_RE.exec(svg);
     if (m) it.parts = [{ z: BACK_Z[cat] || 5, svg: m[1] }, { z: z || 0, svg: svg.replace(m[0], '') }];
     C.push(it);
@@ -1368,10 +1380,10 @@ const ART = (() => {
   const baguette = (fill, st, strap) => armclip(`<path d="M154 336 C146 292 130 246 117 215" fill="none" stroke="${strap}" stroke-width="4.4" stroke-linecap="round"/>` +
     g(BAG_B, fill, { stroke: st, gloss: true }) + shade('M92 344 Q92 334 100 334 L166 334 Q174 334 174 344 L174 352 L92 352 Z') +
     `<rect x="146" y="349" width="14" height="8" rx="2.4" fill="url(#silver)" stroke="#6d7686" stroke-width=".8"/>`);
-  // tote: over the left shoulder, hanging at the hip behind the arm
+  // tote: over the left shoulder, hanging at the hip in front of the arm
   const TOTE = 'M50 400 L150 400 L156 506 Q156 515 147 515 L53 515 Q44 515 44 506 Z';
-  const tote = (fill, st, strap, extra = '') => armclip(`<path d="M98 402 C101 330 104 262 106 217 M126 402 C124 330 121 262 118 217" fill="none" stroke="${strap}" stroke-width="5.2" stroke-linecap="round"/>` +
-    g(TOTE, fill, { stroke: st }) + line('M50 412 L150 412', st, 1.4, .5) + extra);
+  const tote = (fill, st, strap, extra = '') => `<path d="M98 402 C101 330 104 262 106 217 M126 402 C124 330 121 262 118 217" fill="none" stroke="${strap}" stroke-width="5.2" stroke-linecap="round"/>` +
+    g(TOTE, fill, { stroke: st }) + line('M50 412 L150 412', st, 1.4, .5) + extra;
   addBag('purse-pink', 'Mini Purse · Pink', purse('#ff8cc6', '#b0417f', '#ff4fae'), '18 538 108 122');
   addBag('purse-black', 'Quilted Mini Purse', purse('#231a27', '#0b070c', '#c99a2e', line('M44 652 L72 622 L101 652 M38 636 L58 616 M106 636 L86 616 M58 652 L72 638 L86 652', '#4a3f4d', 1.2, .9)), '18 538 108 122');
   addBag('cross-leo', 'Crossbody · Leopard', crossbody('url(#pat-cheetah)', '#5a3a1f', '#2d190f'), '222 380 110 110');
@@ -1902,7 +1914,9 @@ const ART = (() => {
     const o = [[AO(y0) - pad - puff, y0], ...ARM_O.filter(p => p[1] > y0 + 8 && p[1] < len - 6).map(p => [p[0] - pad - (p[1] < 380 ? puff : 0), p[1]]), [AO(len) - pad, len]];
     const iy = Math.max(y0 + 14, 336);
     const i = [[AI(iy) + pad, iy], ...ARM_I.filter(p => p[1] > iy + 8 && p[1] < len - 6).map(p => [p[0] + pad, p[1]]), [AI(len) + pad, len]];
-    return M(o[0]) + cr(o) + L(i.at(-1)) + cr(rev(i)) + ' Z';
+    const d = M(o[0]) + cr(o) + L(i.at(-1)) + cr(rev(i)) + ' Z';
+    SLV.push(d);
+    return d;
   }
   const cuffD = (y, h, p) => M([AO(y) - p, y]) + L([AI(y) + p, y]) + L([AI(y + h) + p - .5, y + h]) + L([AO(y + h) - p + .5, y + h]) + ' Z';
   const hemLine = (y, p, dip = 6) => `M${f1(LX(y) - p)} ${y} Q200 ${y + dip} ${f1(W - LX(y) + p)} ${y}`;
@@ -1939,7 +1953,7 @@ const ART = (() => {
       let folds = '';
       for (let i = 1; i < n; i++) { const t = i / n, xt = x0 + (W - 2 * x0) * t, xb = x1 + (W - 2 * x1) * t; folds += `M${f1(xt)} ${f1(306 + 20 * t * (1 - t))} L${f1(xb)} ${f1(yb(xb) + 3)} `; }
       return armclip(g(torsoD({ hem, neck: 'bandeau', pad: 3 }), fill, { stroke: st })) +
-        both(g(sleeveFrom(322, 372, { pad: 5, puff: 6 }), fill, { stroke: st })) +
+        sleeves(both(g(sleeveFrom(322, 372, { pad: 5, puff: 6 }), fill, { stroke: st }))) +
         g(d + ' Z', fill, { stroke: st }) + line(folds, st, 1.1, .4) + line(`M${f1(x0 + 2)} 307 Q200 317 ${f1(W - x0 - 2)} 307`, st, 1.3, .45);
     }
     add('tops', 'bardot-stripe', 'Bardot Ruffle Top · Stripe', bardot('url(#pat-breton)', '#1a2a5c'));
@@ -2033,7 +2047,7 @@ const ART = (() => {
       for (let i = 0; i < 8; i++) { const a = 219 - 38 * i / 8, b = 219 - 38 * (i + 1) / 8; frill += ` Q${f1((a + b) / 2)} 243 ${f1(b)} 250`; }
       return skirt({ fill, stroke: st, waist, hem, flare, band: false, extra: line(tier(575) + ' ' + tier(688), st, 1.4, .6) }) +
         top({ fill, stroke: st, neck: 'crew', hem: waist + 10, sleeve: 372, puff: 14 }) + g(bandD(waist, 8, 4), '#e0566b', { stroke: '#8a2a3a', flat: true }) +
-        g(frill + ' Z', fill, { stroke: st, sw: 1.2, flat: true }) + both(g(cuffD(364, 8, 3), '#fbf3e4', { stroke: st, flat: true }));
+        g(frill + ' Z', fill, { stroke: st, sw: 1.2, flat: true }) + sleeves(both(g(cuffD(364, 8, 3), '#fbf3e4', { stroke: st, flat: true })));
     })());
 
     add('hats', 'band-padded', 'Padded Headband · Pearl', (() => {
@@ -2287,7 +2301,14 @@ const ART = (() => {
     })(), 56);
   });
 
-  for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclip(it.svg);
+  // Bottoms and dresses pass behind the arms; a dress's own sleeves stay on top of them.
+  const gBal = s => (s.match(/<g[\s>]/g) || []).length === (s.match(/<\/g>/g) || []).length;
+  function armclipBody(svg) {
+    const ch = svg.split(/(\x3c!--slv--\x3e[\s\S]*?\x3c!--\/slv--\x3e)/);
+    if (ch.length < 2 || !ch.every(gBal)) return armclip(svg);
+    return ch.map((c, i) => i % 2 || !c ? c : armclip(c)).join('');
+  }
+  for (const it of C) if (it.cat === 'bottoms' || it.cat === 'dresses') it.svg = armclipBody(it.svg);
   const HEAD_BUILTIN = new Set(['b-hoops-gold', 'b-hoops-silver', 'b-star-drops', 'b-butterflies', 'b-hoops-big', 'b-hoops-pink', 'b-studs-pearl', 'b-heart-drops', 'b-cherry-ears', 'b-pearl-drops', 'b-star-clips', 'b-pearl-clips', 'b-huggies-gold']);
   for (const it of C) {
     it.anchor = it.cat === 'hats' || it.cat === 'glasses' || HEAD_BUILTIN.has(it.id) ? 'head' : 'body';
@@ -2295,6 +2316,7 @@ const ART = (() => {
       if (it.cat === 'shoes' || it.cat === 'socks') it.svg = mapSVG(it.svg, NARROW);
       it.svg = toCanon(it.svg);
       if (it.parts) it.parts = it.parts.map(p => ({ z: p.z, svg: toCanon(p.svg) }));
+      if (it.slv) it.slv = toCanon(it.slv);
     }
   }
 
@@ -2992,6 +3014,33 @@ const ART = (() => {
     if (lay.shoesOver && bt && sh && hasLegs(bt.item)) { const c = bootCut(sh.item); if (c) clip(['bottoms'], bootZone(c)); }
     return defs.length ? { wrap, defs: `<defs>${defs.join('')}</defs>` } : null;
   }
+  /* A bag slung beside the arm passes behind it (the noarms clip). The bare arm is narrower than a
+     sleeve, so the bag would still cover the sleeve's edges: it is masked by the arm and by the worn
+     sleeves, below the shoulder (the strap lies over the shoulder). Drawn sleeves are known by shape;
+     a photo garment's are read from its picture inside a narrow column around each arm. */
+  const ARM_COL = (() => {
+    const L = [...rows(300, 625, y => aoC(y) - 40), ...rows(300, 625, y => aiC(y) + 40).reverse()];
+    return zoneD(L) + ' ' + zoneD(mirrorPts(L));
+  })();
+  const PHOTO_COL = (() => {
+    const L = [...rows(300, 625, y => aoC(y) - 40), ...rows(300, 625, y => Math.max(aiC(y) + 1, Math.min(aiC(y) + 10, sideC(y) - 8))).reverse()];
+    return zoneD(L) + ' ' + zoneD(mirrorPts(L));
+  })();
+  // (the bag meets the arm's drawn outline exactly, with no sliver of background between them)
+  const ARM_TIGHT = (() => { const l = armCut(.9, .6), r = mir(l); return M(l[0]) + cr(l) + ' Z ' + M(r[0]) + cr(r) + ' Z'; })();
+  function behindSleeves(layers) {
+    const bags = layers.filter(l => l.cat === 'bags' && l.s.includes('url(#noarms)'));
+    if (!bags.length) return;
+    const sl = layers.filter(l => l.cat === 'tops' || l.cat === 'dresses' || l.cat === 'jackets');
+    const drawn = [...new Set(sl.map(l => l.slv).filter(Boolean))].join(''), photos = sl.filter(l => l.slv === undefined).map(l => l.s).join('');
+    const n = ++clipSeq, B = 'x="-600" y="-600" width="1600" height="2200"';
+    layers.push({ z: -1, s: `<defs><clipPath id="ac${n}" clipPathUnits="userSpaceOnUse"><path d="${ARM_COL}"/></clipPath>` +
+      (photos ? `<clipPath id="pc${n}" clipPathUnits="userSpaceOnUse"><path d="${PHOTO_COL}"/></clipPath>` : '') +
+      `<mask id="bm${n}" maskUnits="userSpaceOnUse" ${B}><rect ${B} fill="#fff"/><path d="${ARM_TIGHT}" fill="#000"/>` +
+      (drawn ? `<g clip-path="url(#ac${n})" fill="#000" stroke="#000" stroke-width="1.8">${drawn}</g>` : '') +
+      (photos ? `<g clip-path="url(#pc${n})" filter="url(#inkblack)">${photos}</g>` : '') + `</mask></defs>` });
+    for (const l of bags) l.s = l.s.replace(/ clip-path="url\(#noarms\)"/g, ` mask="url(#bm${n})"`);
+  }
   /* Jewelry is worn one piece per spot: ears, choker, necklace, wrist, or in the hair. */
   function jewelSlot(it) {
     if (!it.builtin) return it.sub || 'neck';
@@ -3053,8 +3102,8 @@ const ART = (() => {
           it.cat === 'rings' && warp && warp.ringT ? `<g data-cat="rings" transform="${warp.ringT}">${s}</g>` : `<g data-cat="${it.cat}">${bodyMap(s)}</g>`;
         // a tucked-in top drops the parts marked as going inside the waistband (a peplum's flare)
         const tk = s => it.cat === 'tops' && lay.tuck ? s.replace(/\x3c!--tuck--\x3e[\s\S]*?\x3c!--\/tuck--\x3e/g, '') : s;
-        if (it.parts) for (const p of it.parts) layers.push({ z: p.z || zOf(it), s: wrap(tk(p.svg)), cat: it.cat });
-        else layers.push({ z: zOf(it), s: wrap(tk(it.svg)), cat: it.cat });
+        if (it.parts) for (const p of it.parts) layers.push({ z: p.z || zOf(it), s: wrap(tk(p.svg)), cat: it.cat, slv: it.slv || '' });
+        else layers.push({ z: zOf(it), s: wrap(tk(it.svg)), cat: it.cat, slv: it.slv || '' });
         continue;
       }
       if (opts.fitId === it.id) sel = it;
@@ -3079,6 +3128,7 @@ const ART = (() => {
       for (const l of layers) for (const id of (l.cat && lc.wrap[l.cat]) || []) l.s = `<g clip-path="url(#${id})">${l.s}</g>`;
       layers.push({ z: -1, s: lc.defs });
     }
+    if (!model) behindSleeves(layers);
     if (sel && sel.fit && sel.cat !== 'model') layers.push({ z: 998, s: isHeadItem(sel) ? inHead(selBox(sel.fit)) : selBox(displayFit(sel, warp)) });
     if (opts.guide) layers.push({ z: 999, s: opts.guide === 'faint' ? `<g opacity=".45">${guide(warp)}</g>` : guide(warp) });
     layers.sort((a, b) => a.z - b.z);
