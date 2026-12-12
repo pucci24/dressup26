@@ -548,12 +548,15 @@
     : svgTile(`data-wear="${i.id}"`, vbFor(i), i.svg.replace(/ clip-path="url\(#noarms\)"/g, ''), i.name, on);
   const itemTile = (i, on) => i.builtin ? starterTile(i, on) : photoTile(i, on);
   // Search the whole closet: every piece whose name (or section) holds all the words typed.
-  const Q_TRY = ['leopard', 'pink', 'pearl', 'plaid', 'satin', 'fuzzy', 'boots', 'sequin', 'denim', 'strawberry', 'gold', 'black'];
+  const Q_TRY = ['runway', '2026', 'original', 'leopard', 'pink', 'pearl', 'plaid', 'satin', 'fuzzy', 'boots', 'sequin', 'denim', 'strawberry', 'gold'];
+  // built-in collections, newest first; each piece's it.era names its collection
+  const ERAS = [['2026', '2026 RUNWAY'], ['2019', '2019 RUNWAY'], ['2016', '2016 RUNWAY'], ['orig', 'ORIGINALS']];
+  const ERA_WORDS = { 2026: '2026 runway', 2019: '2019 runway', 2016: '2016 runway', orig: 'original originals' };
   function searchHits(q) {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
     const all = [...ITEMS.filter(i => CLOTHING.includes(i.cat)), ...(S.settings.starter ? ART.CATALOG : [])];
-    return all.filter(i => { const c = catInfo(i.cat), t = `${i.name} ${c.label} ${c.one}`.toLowerCase(); return words.every(w => t.includes(w)); });
+    return all.filter(i => { const c = catInfo(i.cat), t = `${i.name} ${c.label} ${c.one} ${ERA_WORDS[i.era] || ''}`.toLowerCase(); return words.every(w => t.includes(w)); });
   }
   function searchResults() {
     const q = ui.q || '';
@@ -593,7 +596,9 @@
     h += iconTile(`data-add="${cat}"`, ICON.plus, 'Add photos');
     h += iconTile(`data-none="${cat}"`, ICON.none, 'None', !worn.size, 'none');
     h += mine.map(i => photoTile(i, worn.has(i.id))).join('');
-    if (starter.length) h += groupLabel('STARTER') + starter.map(i => starterTile(i, worn.has(i.id))).join('');
+    for (const [era, label] of ERAS) { const e = starter.filter(i => i.era === era); if (e.length) h += groupLabel(label) + e.map(i => starterTile(i, worn.has(i.id))).join(''); }
+    const plain = starter.filter(i => !i.era);
+    if (plain.length) h += groupLabel('STARTER') + plain.map(i => starterTile(i, worn.has(i.id))).join('');
     drawerIn.innerHTML = h + '</div>';
   }
   // a fingertip (or big toe) pointing down, as on the doll, with its nail growing toward the tip
@@ -817,6 +822,14 @@
       mk: { eyes: /pink|peach|lilac|rose/i, cheeks: /pink|peach|rose/i, lips: /bubblegum|pink|peach|clear/i, nails: /bubblegum|lilac|baby|french|hot pink/i } },
     { name: 'Western', re: /cowgirl|denim|leopard|cow|plaid|boots|flares|bandana|suede|gold hoops|turquoise/i, p: { hats: .65, jackets: .4, dresses: .15 },
       mk: { eyes: /bronze|gold|peach|sunset/i, lips: /brick|mocha|cherry|red|coral/i, nails: /cherry|red|coral/i } },
+    { name: '2026 Runway', era: '2026', p: { jackets: .5, glasses: .4, bags: .65, jewelry: 1.5, dresses: .3 },
+      mk: { eyes: /bronze|champagne|gold|peach/i, lips: /cherry|brick|mocha|berry/i, nails: /cherry|nude|french/i } },
+    { name: '2019 Runway', era: '2019', p: { jackets: .45, hats: .45, glasses: .5, bags: .6, jewelry: 1, dresses: .25 },
+      mk: { eyes: /lilac|pink|shimmer|peach/i, lips: /gloss|peach|nude|clear/i, nails: /lime|lilac|baby|sky/i } },
+    { name: '2016 Runway', era: '2016', p: { jackets: .5, glasses: .4, hats: .3, bags: .5, jewelry: 1, dresses: .25 },
+      mk: { eyes: /bronze|smoky|champagne/i, lips: /mocha|nude|berry|brick/i, nails: /nude|black|navy/i } },
+    { name: 'Originals', era: 'orig', p: { jackets: .4, hats: .45, glasses: .5, bags: .55, socks: .45, jewelry: 1.5, dresses: .35 },
+      mk: { eyes: /glitter|lilac|shimmer|ice/i, lips: /gloss|bubblegum|lavender|frost/i, nails: /holo|chrome|glitter|lilac/i } },
     { name: 'Anything goes', re: null, p: {}, mk: {} },
   ];
   let lastVibe = -1;
@@ -827,7 +840,7 @@
     let vi; do vi = Math.floor(Math.random() * VIBES.length); while (vi === lastVibe);
     lastVibe = vi;
     const V = VIBES[vi], P = { dresses: .25, socks: .4, jackets: .35, hats: .3, glasses: .3, bags: .4, rings: .3, jewelry: 2, ...V.p };
-    const suits = i => !V.re || V.re.test(i.name);
+    const suits = i => V.era ? i.era === V.era : !V.re || V.re.test(i.name);
     // must: always fill this section; otherwise leave it empty when nothing suits the style
     const pick = (cat, must) => {
       const mine = ITEMS.filter(i => i.cat === cat), st = S.settings.starter ? ART.CATALOG.filter(i => i.cat === cat) : [];
@@ -836,7 +849,7 @@
       if (!p.length && must) p = mine.length && (Math.random() < .7 || !st.length) ? mine : st;
       return p.length ? rand(p).id : null;
     };
-    const maybe = cat => Math.random() < P[cat] ? pick(cat, !V.re) : null;
+    const maybe = cat => Math.random() < P[cat] ? pick(cat, !V.re && !V.era) : null;
     const o = { tops: null, jackets: null, bottoms: null, dresses: null, socks: null, shoes: null, bags: null, hats: null, glasses: null, jewelry: [], rings: null, hair: S.outfit.hair, tuck: Math.random() < .3, shoesOver: Math.random() < .3 };
     if (pool('dresses').length && (Math.random() < P.dresses || !pool('tops').length)) o.dresses = pick('dresses', true);
     else { o.tops = pick('tops', true); o.bottoms = pick('bottoms', true); }
@@ -850,7 +863,7 @@
     flash();
     changed(true);
     burst(null, true);
-    toast(V.re ? `${V.name} look!` : 'New look!', { action: 'Undo', onAction: () => { S.outfit = before.outfit; S.makeup = before.makeup; changed(true); } });
+    toast(V.re || V.era ? `${V.name} look!` : 'New look!', { action: 'Undo', onAction: () => { S.outfit = before.outfit; S.makeup = before.makeup; changed(true); } });
   }
   function undress() {
     const before = clone(S.outfit);
